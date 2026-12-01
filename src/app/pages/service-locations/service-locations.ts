@@ -13,15 +13,20 @@ import { normalizePhone } from '../../shared/phone.util';
 import { ServiceLocationService } from '../../services/service-location.service';
 import { ScrollLockDirective } from '../../shared/scroll-lock.directive';
 import { ServiceLocation, ServiceLocationType, CreateServiceLocationPayload } from '../../models/service-location.model';
-import { TerritorySelectComponent, toTerritoryOptions } from '../../shared/territory-select/territory-select';
+import { City, Arrondissement, Sector, Quartier } from '../../models/countries-org.model';
+import { TerritorySelectComponent, toTerritoryOptionsById } from '../../shared/territory-select/territory-select';
 
 interface ServiceLocationForm {
   name: string;
   type: ServiceLocationType | '';
   city: string;
+  cityId: string;
   arrondissement: string;
+  arrondissementId: string;
   sector: string;
+  sectorId: string;
   neighborhood: string;
+  neighborhoodId: string;
   street: string;
   doorNumber: string;
   doorColor: string;
@@ -37,9 +42,13 @@ const EMPTY_FORM: ServiceLocationForm = {
   name: '',
   type: '',
   city: '',
+  cityId: '',
   arrondissement: '',
+  arrondissementId: '',
   sector: '',
+  sectorId: '',
   neighborhood: '',
+  neighborhoodId: '',
   street: '',
   doorNumber: '',
   doorColor: '',
@@ -50,6 +59,15 @@ const EMPTY_FORM: ServiceLocationForm = {
   onSiteContactPhone: '',
   accessInstructions: '',
 };
+
+interface SavedTerritories {
+  arrondissement: string;
+  arrondissementId: string;
+  sector: string;
+  sectorId: string;
+  neighborhood: string;
+  neighborhoodId: string;
+}
 
 interface TypeOption {
   value: ServiceLocationType;
@@ -77,7 +95,7 @@ const TYPE_OPTIONS: TypeOption[] = [
   styleUrl: './service-locations.scss',
 })
 export class ServiceLocationsComponent implements OnInit, OnDestroy {
-  readonly toTerritoryOptions = toTerritoryOptions;
+  readonly toTerritoryOptionsById = toTerritoryOptionsById;
   private auth = inject(AuthService);
 
   readonly breadcrumbItems: BreadcrumbItem[] = [
@@ -100,14 +118,18 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
   filteredLocations: ServiceLocation[] = [];
   search = '';
 
-  cities: any[] = [];
-  arrondissements: any[] = [];
-  sectors: any[] = [];
-  neighborhoods: any[] = [];
+  cities: City[] = [];
+  arrondissements: Arrondissement[] = [];
+  sectors: Sector[] = [];
+  neighborhoods: Quartier[] = [];
   isLoadingCities = false;
   isLoadingArrondissements = false;
   isLoadingSectors = false;
   isLoadingNeighborhoods = false;
+  territoryError: string | null = null;
+  private territoryCatalogError: string | null = null;
+  private territoryRequestId = 0;
+  private restoringEdit = false;
 
   showForm = false;
   editingId: string | null = null;
@@ -157,6 +179,22 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
     this.locationMap?.remove();
   }
 
+  get showArrondissementField(): boolean {
+    return this.arrondissements.length > 0;
+  }
+
+  get showSectorField(): boolean {
+    return this.sectors.length > 0;
+  }
+
+  get showNeighborhoodField(): boolean {
+    return this.neighborhoods.length > 0;
+  }
+
+  get isLoadingTerritory(): boolean {
+    return this.isLoadingArrondissements || this.isLoadingSectors || this.isLoadingNeighborhoods;
+  }
+
   reessayer(): void {
     this.charger();
   }
@@ -183,10 +221,13 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
       next: (cities) => {
         this.cities = cities;
         this.isLoadingCities = false;
+        this.territoryCatalogError = null;
       },
       error: () => {
         this.cities = [];
         this.isLoadingCities = false;
+        this.territoryCatalogError = 'Impossible de charger la liste des villes.';
+        if (this.showForm) this.territoryError = this.territoryCatalogError;
       },
     });
   }
@@ -196,90 +237,354 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
     this.filteredLocations = !terme
       ? this.locations
       : this.locations.filter((loc) =>
-          `${loc.name} ${loc.type} ${loc.address.city} ${loc.address.neighborhood}`.toLowerCase().includes(terme),
+          `${loc.name} ${loc.type} ${loc.address.city} ${loc.address.neighborhood ?? ''}`.toLowerCase().includes(terme),
         );
   }
 
   // ── Cascade géographique (Ville → Arrondissement → Secteur → Quartier) ──
 
-  onCityChange(city: string, preserveDownstream = false): void {
+  onCityChange(value: string | number | null, preserveDownstream = false): void {
+    const saved = preserveDownstream ? this.currentSavedTerritories() : null;
+    const requestId = ++this.territoryRequestId;
+    this.restoringEdit = preserveDownstream && this.editingId !== null;
     this.arrondissements = [];
     this.sectors = [];
     this.neighborhoods = [];
+    this.territoryError = null;
+    this.isLoadingArrondissements = false;
+    this.isLoadingSectors = false;
+    this.isLoadingNeighborhoods = false;
+    const city = value === null ? undefined : this.cities.find((item) => item.id === String(value));
     this.form = {
       ...this.form,
-      city,
-      arrondissement: preserveDownstream ? this.form.arrondissement : '',
-      sector: preserveDownstream ? this.form.sector : '',
-      neighborhood: preserveDownstream ? this.form.neighborhood : '',
+      city: city?.name ?? '',
+      cityId: city?.id ?? '',
+      arrondissement: '',
+      arrondissementId: '',
+      sector: '',
+      sectorId: '',
+      neighborhood: '',
+      neighborhoodId: '',
     };
-    if (!city) return;
-    const cityObj = this.cities.find((c: any) => c.name === city);
-    if (!cityObj?.id) return;
+    if (!city) {
+      if (value !== null) this.territoryError = 'La ville sélectionnée n’est plus disponible.';
+      this.finishTerritoryRestore(requestId);
+      return;
+    }
 
     this.isLoadingArrondissements = true;
-    this.territoryService.getArrondissementsByCity(cityObj.id).subscribe({
+    this.territoryService.getArrondissementsByCity(city.id).subscribe({
       next: (arr) => {
-        this.arrondissements = arr;
+        if (requestId !== this.territoryRequestId || this.form.cityId !== city.id) return;
+        this.arrondissements = arr.filter((item) => this.arrondissementCityId(item) === city.id);
         this.isLoadingArrondissements = false;
-        if (this.form.arrondissement) this.onArrondissementChange(this.form.arrondissement, preserveDownstream);
+        if (this.arrondissements.length) {
+          const arrondissement = saved
+            ? this.findSavedTerritory(this.arrondissements, saved.arrondissementId, saved.arrondissement)
+            : undefined;
+          if (arrondissement) {
+            this.onArrondissementChange(arrondissement.id, true, saved);
+          } else {
+            if (saved?.arrondissement || saved?.sector || saved?.neighborhood) {
+              this.territoryError = 'Les subdivisions enregistrées ne correspondent plus à cette ville. Veuillez les sélectionner à nouveau.';
+            }
+            this.finishTerritoryRestore(requestId);
+          }
+          return;
+        }
+
+        if (saved?.arrondissement) {
+          this.territoryError = 'L’arrondissement enregistré n’existe plus dans cette ville.';
+        }
+        this.loadCitySectors(city, requestId, saved);
       },
       error: () => {
+        if (requestId !== this.territoryRequestId) return;
         this.arrondissements = [];
         this.isLoadingArrondissements = false;
+        this.territoryError = 'Impossible de charger le découpage territorial de cette ville.';
+        this.finishTerritoryRestore(requestId);
       },
     });
   }
 
-  onArrondissementChange(arrondissement: string, preserveDownstream = false): void {
+  onArrondissementChange(
+    value: string | number | null,
+    preserveDownstream = false,
+    savedOverride?: SavedTerritories | null,
+  ): void {
+    const requestId = ++this.territoryRequestId;
+    this.restoringEdit = preserveDownstream && this.editingId !== null;
+    const saved = savedOverride ?? (preserveDownstream ? this.currentSavedTerritories() : null);
+    const arrondissement = value === null
+      ? undefined
+      : this.arrondissements.find((item) => item.id === String(value));
     this.sectors = [];
     this.neighborhoods = [];
+    this.territoryError = null;
+    this.isLoadingSectors = false;
+    this.isLoadingNeighborhoods = false;
     this.form = {
       ...this.form,
-      arrondissement,
-      sector: preserveDownstream ? this.form.sector : '',
-      neighborhood: preserveDownstream ? this.form.neighborhood : '',
+      arrondissement: arrondissement?.name ?? '',
+      arrondissementId: arrondissement?.id ?? '',
+      sector: '',
+      sectorId: '',
+      neighborhood: '',
+      neighborhoodId: '',
     };
-    if (!arrondissement) return;
-    const arrObj = this.arrondissements.find((a: any) => a.name === arrondissement);
-    if (!arrObj?.id) return;
+    if (!arrondissement) {
+      if (value !== null) this.territoryError = 'L’arrondissement sélectionné n’est plus disponible.';
+      this.finishTerritoryRestore(requestId);
+      return;
+    }
 
     this.isLoadingSectors = true;
-    this.territoryService.getSectorsByArrondissement(arrObj.id).subscribe({
+    this.territoryService.getSectorsByArrondissement(arrondissement.id).subscribe({
       next: (sectors) => {
-        this.sectors = sectors;
+        if (requestId !== this.territoryRequestId || this.form.arrondissementId !== arrondissement.id) return;
+        this.sectors = sectors.filter((sector) => this.sectorArrondissementId(sector) === arrondissement.id);
         this.isLoadingSectors = false;
-        if (this.form.sector) this.onSectorChange(this.form.sector, preserveDownstream);
+        if (this.sectors.length) {
+          const sector = saved
+            ? this.findSavedTerritory(this.sectors, saved.sectorId, saved.sector)
+            : undefined;
+          if (sector) {
+            this.onSectorChange(sector.id, true, saved);
+          } else {
+            if (saved?.sector || saved?.neighborhood) {
+              this.territoryError = 'Le secteur ou le quartier enregistré ne correspond plus à cet arrondissement.';
+            }
+            this.finishTerritoryRestore(requestId);
+          }
+          return;
+        }
+
+        if (saved?.sector) {
+          this.territoryError = 'Le secteur enregistré n’existe plus dans cet arrondissement.';
+        }
+        this.loadDirectNeighborhoodsForArrondissement(arrondissement.id, requestId, saved);
       },
       error: () => {
+        if (requestId !== this.territoryRequestId) return;
         this.sectors = [];
         this.isLoadingSectors = false;
+        this.territoryError = 'Impossible de charger les secteurs de cet arrondissement.';
+        this.finishTerritoryRestore(requestId);
       },
     });
   }
 
-  onSectorChange(sector: string, preserveDownstream = false): void {
+  onSectorChange(
+    value: string | number | null,
+    preserveDownstream = false,
+    savedOverride?: SavedTerritories | null,
+  ): void {
+    const requestId = ++this.territoryRequestId;
+    this.restoringEdit = preserveDownstream && this.editingId !== null;
+    const saved = savedOverride ?? (preserveDownstream ? this.currentSavedTerritories() : null);
+    const sector = value === null ? undefined : this.sectors.find((item) => item.id === String(value));
     this.neighborhoods = [];
+    this.territoryError = null;
+    this.isLoadingNeighborhoods = false;
     this.form = {
       ...this.form,
-      sector,
-      neighborhood: preserveDownstream ? this.form.neighborhood : '',
+      sector: sector?.name ?? '',
+      sectorId: sector?.id ?? '',
+      neighborhood: '',
+      neighborhoodId: '',
     };
-    if (!sector) return;
-    const sectorObj = this.sectors.find((s: any) => s.name === sector);
-    if (!sectorObj?.id) return;
+    if (!sector) {
+      if (value !== null) this.territoryError = 'Le secteur sélectionné n’est plus disponible.';
+      this.finishTerritoryRestore(requestId);
+      return;
+    }
 
     this.isLoadingNeighborhoods = true;
-    this.territoryService.getNeighborhoodsBySector(sectorObj.id).subscribe({
+    this.territoryService.getNeighborhoodsBySector(sector.id).subscribe({
       next: (n) => {
-        this.neighborhoods = n;
+        if (requestId !== this.territoryRequestId || this.form.sectorId !== sector.id) return;
+        this.neighborhoods = n.filter((item) => item.sectorId === sector.id);
         this.isLoadingNeighborhoods = false;
+        const neighborhood = saved
+          ? this.findSavedTerritory(this.neighborhoods, saved.neighborhoodId, saved.neighborhood)
+          : undefined;
+        if (neighborhood) {
+          this.form = {
+            ...this.form,
+            neighborhood: neighborhood.name,
+            neighborhoodId: neighborhood.id,
+          };
+        } else if (saved?.neighborhood) {
+          this.territoryError = 'Le quartier enregistré n’existe plus dans ce secteur.';
+        }
+        this.finishTerritoryRestore(requestId);
       },
       error: () => {
+        if (requestId !== this.territoryRequestId) return;
         this.neighborhoods = [];
         this.isLoadingNeighborhoods = false;
+        this.territoryError = 'Impossible de charger les quartiers de ce secteur.';
+        this.finishTerritoryRestore(requestId);
       },
     });
+  }
+
+  onNeighborhoodChange(value: string | number | null): void {
+    const neighborhood = value === null
+      ? undefined
+      : this.neighborhoods.find((item) => item.id === String(value));
+    this.territoryError = null;
+    this.form = {
+      ...this.form,
+      neighborhood: neighborhood?.name ?? '',
+      neighborhoodId: neighborhood?.id ?? '',
+    };
+  }
+
+  private loadCitySectors(city: City, requestId: number, saved: SavedTerritories | null): void {
+    this.isLoadingSectors = true;
+    this.territoryService.getAllSectors().subscribe({
+      next: (sectors) => {
+        if (requestId !== this.territoryRequestId || this.form.cityId !== city.id) return;
+        this.sectors = sectors.filter((sector) =>
+          !this.sectorArrondissementId(sector) && this.sectorCityId(sector) === city.id,
+        );
+        this.isLoadingSectors = false;
+        const sector = saved
+          ? this.findSavedTerritory(this.sectors, saved.sectorId, saved.sector)
+          : undefined;
+        if (sector) {
+          this.onSectorChange(sector.id, true, saved);
+          return;
+        }
+        if (saved?.sector) {
+          this.territoryError = 'Le secteur enregistré n’existe plus dans cette ville.';
+        }
+        if (this.sectors.length) {
+          if (saved?.neighborhood) {
+            this.territoryError = 'Le quartier enregistré ne correspond plus au découpage de cette ville.';
+          }
+          this.finishTerritoryRestore(requestId);
+          return;
+        }
+        this.loadDirectNeighborhoodsForCity(city.id, requestId, saved);
+      },
+      error: () => {
+        if (requestId !== this.territoryRequestId) return;
+        this.sectors = [];
+        this.isLoadingSectors = false;
+        this.territoryError = 'Impossible de charger les secteurs de cette ville.';
+        this.finishTerritoryRestore(requestId);
+      },
+    });
+  }
+
+  private loadDirectNeighborhoodsForCity(cityId: string, requestId: number, saved: SavedTerritories | null): void {
+    this.isLoadingNeighborhoods = true;
+    this.territoryService.getAllNeighborhoods().subscribe({
+      next: (neighborhoods) => {
+        if (requestId !== this.territoryRequestId || this.form.cityId !== cityId) return;
+        this.neighborhoods = neighborhoods.filter((item) =>
+          !item.sectorId && !item.arrondissementId && item.cityId === cityId,
+        );
+        this.restoreNeighborhood(saved, requestId);
+      },
+      error: () => {
+        if (requestId !== this.territoryRequestId) return;
+        this.neighborhoods = [];
+        this.isLoadingNeighborhoods = false;
+        this.territoryError = 'Impossible de charger les quartiers de cette ville.';
+        this.finishTerritoryRestore(requestId);
+      },
+    });
+  }
+
+  private loadDirectNeighborhoodsForArrondissement(
+    arrondissementId: string,
+    requestId: number,
+    saved: SavedTerritories | null,
+  ): void {
+    this.isLoadingNeighborhoods = true;
+    this.territoryService.getAllNeighborhoods().subscribe({
+      next: (neighborhoods) => {
+        if (requestId !== this.territoryRequestId || this.form.arrondissementId !== arrondissementId) return;
+        this.neighborhoods = neighborhoods.filter((item) =>
+          !item.sectorId && item.arrondissementId === arrondissementId,
+        );
+        this.restoreNeighborhood(saved, requestId);
+      },
+      error: () => {
+        if (requestId !== this.territoryRequestId) return;
+        this.neighborhoods = [];
+        this.isLoadingNeighborhoods = false;
+        this.territoryError = 'Impossible de charger les quartiers de cet arrondissement.';
+        this.finishTerritoryRestore(requestId);
+      },
+    });
+  }
+
+  private restoreNeighborhood(saved: SavedTerritories | null, requestId: number): void {
+    this.isLoadingNeighborhoods = false;
+    const neighborhood = saved
+      ? this.findSavedTerritory(this.neighborhoods, saved.neighborhoodId, saved.neighborhood)
+      : undefined;
+    if (neighborhood) {
+      this.form = {
+        ...this.form,
+        neighborhood: neighborhood.name,
+        neighborhoodId: neighborhood.id,
+      };
+    } else if (saved?.neighborhood) {
+      this.territoryError = 'Le quartier enregistré ne correspond plus au découpage de cette ville.';
+    }
+    this.finishTerritoryRestore(requestId);
+  }
+
+  private currentSavedTerritories(): SavedTerritories {
+    return {
+      arrondissement: this.form.arrondissement,
+      arrondissementId: this.form.arrondissementId,
+      sector: this.form.sector,
+      sectorId: this.form.sectorId,
+      neighborhood: this.form.neighborhood,
+      neighborhoodId: this.form.neighborhoodId,
+    };
+  }
+
+  private findSavedTerritory<T extends { id: string; name: string }>(
+    items: T[],
+    id: string,
+    name: string,
+  ): T | undefined {
+    if (id) return items.find((item) => item.id === id);
+    const matches = items.filter((item) => item.name === name);
+    return matches.length === 1 ? matches[0] : undefined;
+  }
+
+  private arrondissementCityId(arrondissement: Arrondissement): string {
+    return arrondissement.cityId || arrondissement.city?.id || '';
+  }
+
+  private sectorArrondissementId(sector: Sector): string {
+    return sector.arrondissementId || sector.arrondissement?.id || '';
+  }
+
+  private sectorCityId(sector: Sector): string {
+    return sector.cityId || sector.arrondissement?.cityId || sector.arrondissement?.city?.id || '';
+  }
+
+  private finishTerritoryRestore(requestId: number): void {
+    if (this.restoringEdit && requestId === this.territoryRequestId) {
+      this.originalForm = JSON.parse(JSON.stringify(this.form));
+      this.restoringEdit = false;
+    }
+  }
+
+  addressSummary(address: ServiceLocation['address']): string {
+    return [address.neighborhood, address.sector, address.arrondissement, address.city]
+      .filter((part): part is string => !!part)
+      .join(', ');
   }
 
   setField<K extends keyof ServiceLocationForm>(field: K, value: ServiceLocationForm[K]): void {
@@ -361,6 +666,9 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
     this.editingId = null;
     this.form = { ...EMPTY_FORM };
     this.originalForm = null;
+    this.territoryError = this.territoryCatalogError;
+    this.restoringEdit = false;
+    this.territoryRequestId++;
     this.arrondissements = [];
     this.sectors = [];
     this.neighborhoods = [];
@@ -369,13 +677,21 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
 
   ouvrirEdition(loc: ServiceLocation): void {
     this.editingId = loc._id;
+    const cityMatches = this.cities.filter((city) => city.name === loc.address.city);
+    const city = loc.address.cityId
+      ? this.cities.find((item) => item.id === loc.address.cityId)
+      : cityMatches.length === 1 ? cityMatches[0] : undefined;
     this.form = {
       name: loc.name,
       type: loc.type,
-      city: loc.address.city,
-      arrondissement: loc.address.arrondissement,
-      sector: loc.address.sector,
-      neighborhood: loc.address.neighborhood,
+      city: city?.name ?? loc.address.city,
+      cityId: city?.id ?? '',
+      arrondissement: loc.address.arrondissement ?? '',
+      arrondissementId: loc.address.arrondissementId ?? '',
+      sector: loc.address.sector ?? '',
+      sectorId: loc.address.sectorId ?? '',
+      neighborhood: loc.address.neighborhood ?? '',
+      neighborhoodId: loc.address.neighborhoodId ?? '',
       street: loc.address.street ?? '',
       doorNumber: loc.address.doorNumber ?? '',
       doorColor: loc.address.doorColor ?? '',
@@ -388,8 +704,14 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
     };
     this.showDetail = false;
     this.showForm = true;
-    this.onCityChange(loc.address.city, true);
-    this.originalForm = JSON.parse(JSON.stringify(this.form));
+    if (city) {
+      this.onCityChange(city.id, true);
+    } else {
+      this.territoryError = cityMatches.length > 1
+        ? 'Plusieurs villes portent ce nom. Sélectionnez la bonne ville avant de continuer.'
+        : 'La ville enregistrée n’est plus disponible. Sélectionnez une ville avant de continuer.';
+      this.originalForm = JSON.parse(JSON.stringify(this.form));
+    }
   }
 
   fermerForm(): void {
@@ -404,13 +726,33 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
   }
 
   enregistrer(): void {
-    const { name, type, city, arrondissement, sector, neighborhood } = this.form;
+    const { name, type, city, cityId } = this.form;
     if (!name.trim() || !type) {
       this.notificationService.showError('Erreur', 'Le nom et le type de lieu sont obligatoires.');
       return;
     }
-    if (!city || !arrondissement || !sector || !neighborhood) {
-      this.notificationService.showError('Erreur', "L'adresse (ville, arrondissement, secteur, quartier) est obligatoire.");
+    if (!city || !cityId) {
+      this.notificationService.showError('Erreur', 'Veuillez sélectionner une ville.');
+      return;
+    }
+    if (this.territoryError) {
+      this.notificationService.showError('Erreur', this.territoryError);
+      return;
+    }
+    if (this.isLoadingTerritory) {
+      this.notificationService.showError('Erreur', 'Veuillez attendre le chargement du découpage territorial.');
+      return;
+    }
+    if (this.showArrondissementField && !this.form.arrondissementId) {
+      this.notificationService.showError('Erreur', 'Veuillez sélectionner un arrondissement.');
+      return;
+    }
+    if (this.showSectorField && !this.form.sectorId) {
+      this.notificationService.showError('Erreur', 'Veuillez sélectionner un secteur.');
+      return;
+    }
+    if (this.showNeighborhoodField && !this.form.neighborhoodId) {
+      this.notificationService.showError('Erreur', 'Veuillez sélectionner un quartier.');
       return;
     }
     if (this.form.latitude == null || this.form.longitude == null) {
@@ -426,9 +768,19 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
       type: type as ServiceLocationType,
       address: {
         city,
-        arrondissement,
-        sector,
-        neighborhood,
+        cityId,
+        ...(this.form.arrondissementId ? {
+          arrondissement: this.form.arrondissement,
+          arrondissementId: this.form.arrondissementId,
+        } : {}),
+        ...(this.form.sectorId ? {
+          sector: this.form.sector,
+          sectorId: this.form.sectorId,
+        } : {}),
+        ...(this.form.neighborhoodId ? {
+          neighborhood: this.form.neighborhood,
+          neighborhoodId: this.form.neighborhoodId,
+        } : {}),
         street: this.form.street.trim() || undefined,
         doorNumber: this.form.doorNumber.trim() || undefined,
         doorColor: this.form.doorColor.trim() || undefined,

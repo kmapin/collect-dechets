@@ -8,7 +8,7 @@
           <p class="page-subtitle">Gérez les adresses où vous souhaitez que nos équipes interviennent (maison, boutique, bureau...).</p>
         </div>
         <div class="quick-actions">
-          <button type="button" class="sl-new-btn" (click)="ouvrirCreation()">
+          <button type="button" class="sl-new-btn" [disabled]="isLoadingCities" (click)="ouvrirCreation()">
             <i class="material-icons">add_location_alt</i>
             Ajouter un lieu
           </button>
@@ -49,7 +49,7 @@
               </div>
               <div class="sl-card__address">
                 <i class="material-icons">location_on</i>
-                <span>{{ loc.address.neighborhood }}, {{ loc.address.sector }}, {{ loc.address.city }}</span>
+                <span>{{ addressSummary(loc.address) }}</span>
               </div>
               <div class="sl-card__badges">
                 @if (loc.isPrimary) {
@@ -62,7 +62,7 @@
                 <button type="button" class="sl-action-btn" (click)="voir(loc)" title="Voir">
                   <i class="material-icons">visibility</i> Voir
                 </button>
-                <button type="button" class="sl-action-btn" (click)="ouvrirEdition(loc)" title="Modifier">
+                <button type="button" class="sl-action-btn" [disabled]="isLoadingCities" (click)="ouvrirEdition(loc)" title="Modifier">
                   <i class="material-icons">edit</i> Modifier
                 </button>
                 @if (loc.status === 'active') {
@@ -84,7 +84,7 @@
           <i class="material-icons">location_off</i>
           <h3>Aucun lieu de service</h3>
           <p>Ajoutez votre premier lieu (maison, boutique, bureau...) pour organiser vos collectes.</p>
-          <button type="button" class="btn btn-primary" (click)="ouvrirCreation()">
+          <button type="button" class="btn btn-primary" [disabled]="isLoadingCities" (click)="ouvrirCreation()">
             <i class="material-icons">add_location_alt</i>
             Ajouter un lieu
           </button>
@@ -134,45 +134,64 @@
               <div class="sl-form-group">
                 <label for="sl-city">Ville *</label>
                 <app-territory-select
-                  [options]="toTerritoryOptions(cities)"
-                  [value]="form.city"
-                  placeholder="Choisir une ville"
-                  (valueChange)="onCityChange($any($event))"
-                  />
-              </div>
-              <div class="sl-form-group">
-                <label for="sl-arrondissement">Arrondissement *</label>
-                <app-territory-select
-                  [options]="toTerritoryOptions(arrondissements)"
-                  [value]="form.arrondissement"
-                  placeholder="Choisir un arrondissement"
-                  [disabled]="!form.city"
-                  (valueChange)="onArrondissementChange($any($event))"
+                  [options]="toTerritoryOptionsById(cities)"
+                  [value]="form.cityId"
+                  inputId="sl-city"
+                  [placeholder]="isLoadingCities ? 'Chargement des villes…' : 'Choisir une ville'"
+                  [disabled]="isLoadingCities"
+                  (valueChange)="onCityChange($event)"
                   />
               </div>
             </div>
-            <div class="sl-form-row">
-              <div class="sl-form-group">
-                <label for="sl-sector">Secteur *</label>
-                <app-territory-select
-                  [options]="toTerritoryOptions(sectors)"
-                  [value]="form.sector"
-                  placeholder="Choisir un secteur"
-                  [disabled]="!form.arrondissement"
-                  (valueChange)="onSectorChange($any($event))"
-                  />
+            @if (showArrondissementField || showSectorField || showNeighborhoodField) {
+              <div class="sl-form-row">
+                @if (showArrondissementField) {
+                  <div class="sl-form-group">
+                    <label for="sl-arrondissement">Arrondissement *</label>
+                    <app-territory-select
+                      [options]="toTerritoryOptionsById(arrondissements)"
+                      [value]="form.arrondissementId"
+                      inputId="sl-arrondissement"
+                      placeholder="Choisir un arrondissement"
+                      [disabled]="isLoadingArrondissements"
+                      (valueChange)="onArrondissementChange($event)"
+                    />
+                  </div>
+                }
+                @if (showSectorField) {
+                  <div class="sl-form-group">
+                    <label for="sl-sector">Secteur *</label>
+                    <app-territory-select
+                      [options]="toTerritoryOptionsById(sectors)"
+                      [value]="form.sectorId"
+                      inputId="sl-sector"
+                      placeholder="Choisir un secteur"
+                      [disabled]="isLoadingSectors"
+                      (valueChange)="onSectorChange($event)"
+                    />
+                  </div>
+                }
+                @if (showNeighborhoodField) {
+                  <div class="sl-form-group">
+                    <label for="sl-neighborhood">Quartier *</label>
+                    <app-territory-select
+                      [options]="toTerritoryOptionsById(neighborhoods)"
+                      [value]="form.neighborhoodId"
+                      inputId="sl-neighborhood"
+                      placeholder="Choisir un quartier"
+                      [disabled]="isLoadingNeighborhoods"
+                      (valueChange)="onNeighborhoodChange($event)"
+                    />
+                  </div>
+                }
               </div>
-              <div class="sl-form-group">
-                <label for="sl-neighborhood">Quartier *</label>
-                <app-territory-select
-                  [options]="toTerritoryOptions(neighborhoods)"
-                  [value]="form.neighborhood"
-                  placeholder="Choisir un quartier"
-                  [disabled]="!form.sector"
-                  (valueChange)="setField('neighborhood', $any($event))"
-                  />
-              </div>
-            </div>
+            }
+            @if (isLoadingTerritory) {
+              <p class="sl-form-hint" role="status">Chargement du découpage territorial…</p>
+            }
+            @if (territoryError) {
+              <p class="sl-territory-error" role="alert">{{ territoryError }}</p>
+            }
             <div class="sl-form-row">
               <div class="sl-form-group">
                 <label for="sl-street">Rue (optionnel)</label>
@@ -292,15 +311,20 @@
               <div class="sl-info-item">
                 <i class="material-icons">location_on</i>
                 <div>
-                  <span class="sl-info-label">Quartier</span>
-                  <span class="sl-info-value">{{ detailLocation.address.neighborhood }}, {{ detailLocation.address.sector }}</span>
-                </div>
-              </div>
-              <div class="sl-info-item">
-                <i class="material-icons">location_city</i>
-                <div>
+                  @if (detailLocation.address.neighborhood) {
+                    <span class="sl-info-label">Quartier</span>
+                    <span class="sl-info-value">{{ detailLocation.address.neighborhood }}</span>
+                  }
+                  @if (detailLocation.address.sector) {
+                    <span class="sl-info-label">Secteur</span>
+                    <span class="sl-info-value">{{ detailLocation.address.sector }}</span>
+                  }
+                  @if (detailLocation.address.arrondissement) {
+                    <span class="sl-info-label">Arrondissement</span>
+                    <span class="sl-info-value">{{ detailLocation.address.arrondissement }}</span>
+                  }
                   <span class="sl-info-label">Ville</span>
-                  <span class="sl-info-value">{{ detailLocation.address.arrondissement }}, {{ detailLocation.address.city }}</span>
+                  <span class="sl-info-value">{{ detailLocation.address.city }}</span>
                 </div>
               </div>
               @if (detailLocation.address.street) {
@@ -385,7 +409,7 @@
         <div class="drawer-footer">
           <div class="drawer-actions">
             <button type="button" class="btn btn-outline" (click)="fermerDetail()">Fermer</button>
-            <button type="button" class="btn btn-primary" (click)="modifierDepuisDetail()">
+            <button type="button" class="btn btn-primary" [disabled]="isLoadingCities" (click)="modifierDepuisDetail()">
               <i class="material-icons">edit</i>
               Modifier
             </button>

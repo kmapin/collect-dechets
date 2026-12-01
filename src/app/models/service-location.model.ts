@@ -7,9 +7,9 @@ export type ServiceLocationType =
 export type CoverageStatus = 'covered' | 'pending' | 'not_covered';
 export type ServiceLocationStatus = 'active' | 'inactive' | 'deleted';
 
-// Phase 10 (harmonisation) — alias de l'interface Address commune (voir address.model.ts),
-// dont la forme reprend exactement celle-ci (ServiceLocationAddress en était la base).
-export type ServiceLocationAddress = Address;
+// L'adresse d'un lieu suit les subdivisions réellement définies pour sa ville.
+export type ServiceLocationAddress = Omit<Address, 'arrondissement' | 'sector' | 'neighborhood'>
+  & Partial<Pick<Address, 'arrondissement' | 'sector' | 'neighborhood'>>;
 
 export interface ServiceLocation {
   _id: string;
