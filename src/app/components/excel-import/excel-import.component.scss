@@ -117,7 +117,14 @@
 .ei-template-btn {
   width: 100%;
   justify-content: center;
-  margin-bottom: 16px;
+  margin-bottom: 8px;
+}
+
+.ei-import-guidance {
+  margin: 0 0 16px;
+  color: #64748b;
+  font-size: 0.8rem;
+  line-height: 1.5;
 }
 
 // ── Dropzone ────────────────────────────────────────────────────────────
@@ -276,6 +283,21 @@
   white-space: normal;
   color: #64748b;
   font-size: 0.78rem;
+}
+
+.ei-territory-cell {
+  min-width: 170px;
+  white-space: normal;
+  font-size: 0.78rem;
+
+  span {
+    display: block;
+  }
+}
+
+.ei-error-list {
+  display: grid;
+  gap: 4px;
 }
 
 .ei-hint-inline {

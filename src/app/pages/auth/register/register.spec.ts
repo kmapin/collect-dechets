@@ -7,7 +7,7 @@ import { AgencyService } from '../../../services/agency.service';
 import { AuthService } from '../../../services/auth.service';
 import { NotificationService } from '../../../services/notification.service';
 import { TerritoryHttpService } from '../../../services/territory-http.service';
-import { Arrondissement, City, Quartier, Sector } from '../../../models/countries-org.model';
+import { Arrondissement, City, Country, Quartier, Sector } from '../../../models/countries-org.model';
 import { RegisterResponse, UserRole } from '../../../models/user.model';
 import { Register } from './register';
 
@@ -17,20 +17,24 @@ describe('Register - adresse de localisation', () => {
   let territoryService: jasmine.SpyObj<TerritoryHttpService>;
   let authService: jasmine.SpyObj<AuthService>;
 
+  const country: Country = { id: 'country-1', name: 'Pays' };
   const cityA: City = {
     id: 'city-a',
     name: 'Ville A',
-    country: { id: 'country-1', name: 'Pays' },
+    country,
+    countryId: country.id,
   };
   const cityB: City = {
     id: 'city-b',
     name: 'Ville B',
-    country: { id: 'country-1', name: 'Pays' },
+    country,
+    countryId: country.id,
   };
   const cityC: City = {
     id: 'city-c',
     name: 'Ville C',
-    country: { id: 'country-1', name: 'Pays' },
+    country,
+    countryId: country.id,
   };
   const arrondissementA: Arrondissement = {
     id: 'arr-a',
@@ -61,6 +65,7 @@ describe('Register - adresse de localisation', () => {
   } as Quartier;
   beforeEach(async () => {
     territoryService = jasmine.createSpyObj<TerritoryHttpService>('TerritoryHttpService', [
+      'getCountries',
       'getAllCities',
       'getArrondissementsByCity',
       'getAllSectors',
@@ -68,6 +73,7 @@ describe('Register - adresse de localisation', () => {
       'getNeighborhoodsBySector',
       'getAllNeighborhoods',
     ]);
+    territoryService.getCountries.and.returnValue(of([country]));
     territoryService.getAllCities.and.returnValue(of([cityA, cityB, cityC]));
     territoryService.getArrondissementsByCity.and.callFake((id: string) =>
       of(id === cityA.id ? [arrondissementA] : []),
@@ -174,6 +180,7 @@ describe('Register - adresse de localisation', () => {
     component.userData.password = 'motdepasse123';
     component.userData.confirmPassword = 'motdepasse123';
     component.userData.acceptTerms = true;
+    component.onCountryChange(country.id);
     component.onCityChange(cityC.name);
     component.currentStep = 3;
 
@@ -185,6 +192,12 @@ describe('Register - adresse de localisation', () => {
     component.submitCurrentStep(form);
 
     expect(authService.register).toHaveBeenCalledTimes(1);
+    expect(authService.register).toHaveBeenCalledWith(jasmine.objectContaining({
+      address: jasmine.objectContaining({
+        countryId: country.id,
+        cityId: cityC.id,
+      }),
+    }));
     expect(component.isLoading).toBeTrue();
     response.next({ success: false, error: 'Erreur de test' });
     response.complete();
@@ -192,6 +205,7 @@ describe('Register - adresse de localisation', () => {
   });
 
   it('charge la hiérarchie Ville → Arrondissement → Secteur → Quartier', () => {
+    component.onCountryChange(country.id);
     component.userData.address.city = cityA.name;
     component.onCityChange(cityA.name);
 
@@ -208,6 +222,7 @@ describe('Register - adresse de localisation', () => {
   });
 
   it('n’impose pas d’arrondissement et charge les secteurs rattachés directement à la ville', () => {
+    component.onCountryChange(country.id);
     component.userData.address.city = cityB.name;
     component.onCityChange(cityB.name);
 
@@ -221,6 +236,7 @@ describe('Register - adresse de localisation', () => {
   });
 
   it('réinitialise le secteur et le quartier quand leurs parents sont effacés', () => {
+    component.onCountryChange(country.id);
     component.userData.address.city = cityA.name;
     component.onCityChange(cityA.name);
     component.userData.address.arrondissement = arrondissementA.name;
@@ -238,6 +254,7 @@ describe('Register - adresse de localisation', () => {
 
   it('propose les quartiers rattachés directement à la ville quand elle n’a pas de secteur', () => {
     territoryService.getAllNeighborhoods.and.returnValue(of([quartierDirectC]));
+    component.onCountryChange(country.id);
     component.userData.address.city = cityC.name;
     component.onCityChange(cityC.name);
 
@@ -246,6 +263,7 @@ describe('Register - adresse de localisation', () => {
   });
 
   it('réinitialise les sélections enfants au changement de ville et n’invente pas de subdivision', () => {
+    component.onCountryChange(country.id);
     component.userData.address.city = cityA.name;
     component.userData.address.arrondissement = arrondissementA.name;
     component.userData.address.sector = secteurA.name;
@@ -275,6 +293,7 @@ describe('Register - adresse de localisation', () => {
 
   it('signale une erreur API de chargement territorial sans conserver de subdivisions périmées', () => {
     territoryService.getArrondissementsByCity.and.returnValue(throwError(() => new Error('API indisponible')));
+    component.onCountryChange(country.id);
     component.userData.address.city = cityA.name;
     component.userData.address.arrondissement = arrondissementA.name;
     component.onCityChange(cityA.name);

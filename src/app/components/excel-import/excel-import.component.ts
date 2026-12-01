@@ -7,7 +7,7 @@ import { ScrollLockDirective } from '../../shared/scroll-lock.directive';
 
 type Etape = 'depot' | 'apercu' | 'resultat';
 
-/** Drawer d'import Excel réutilisable — `type` détermine uniquement le libellé et
+/** Drawer d'import réutilisable — `type` détermine uniquement le libellé et
  * l'endpoint appelé (voir AgencyImportService), toute la logique est partagée entre
  * Clients et Employés (même contrat backend, voir services/agencyImport.js). */
 @Component({
@@ -65,8 +65,15 @@ export class ExcelImportComponent {
   }
 
   get aDesLignesRejetees(): boolean {
-    const lignes = this.resultat?.lignes ?? this.apercu?.lignes ?? [];
-    return lignes.some((l) => l.statut === 'erreur' || l.statut === 'doublon');
+    return this.lignesPourRapport.length > 0;
+  }
+
+  private get lignesPourRapport(): ImportRow[] {
+    const parNumero = new Map<number, ImportRow>();
+    for (const ligne of [...(this.apercu?.lignes ?? []), ...(this.resultat?.lignes ?? [])]) {
+      parNumero.set(ligne.ligne, ligne);
+    }
+    return [...parNumero.values()].filter((ligne) => ligne.statut === 'erreur' || ligne.statut === 'doublon');
   }
 
   fermerDrawer(): void {
@@ -109,8 +116,8 @@ export class ExcelImportComponent {
   }
 
   private selectionnerFichier(fichier: File): void {
-    if (!/\.(xlsx|xls)$/i.test(fichier.name)) {
-      this.notificationService.showError('Fichier invalide', 'Sélectionnez un fichier Excel (.xlsx ou .xls).');
+    if (!/\.(xlsx|xls|csv)$/i.test(fichier.name)) {
+      this.notificationService.showError('Fichier invalide', 'Sélectionnez un fichier Excel (.xlsx, .xls) ou CSV (.csv).');
       return;
     }
     this.fichierSelectionne = fichier;
@@ -165,9 +172,8 @@ export class ExcelImportComponent {
   }
 
   telechargerRapportErreurs(): void {
-    const lignes = this.resultat?.lignes ?? this.apercu?.lignes ?? [];
     this.isDownloadingReport = true;
-    this.importService.downloadErrorReport$(lignes).subscribe({
+    this.importService.downloadErrorReport$(this.lignesPourRapport).subscribe({
       next: (blob) => {
         this.declencherTelechargement(blob, 'rapport_erreurs_import.xlsx');
         this.isDownloadingReport = false;

@@ -10,10 +10,15 @@
  */
 export interface Address {
   street?: string;
+  countryId?: string;
+  cityId?: string;
   city: string;
   arrondissement: string;
+  arrondissementId?: string;
   sector: string;
+  sectorId?: string;
   neighborhood: string;
+  neighborhoodId?: string;
   doorNumber?: string;
   doorColor?: string;
   postalCode?: string;

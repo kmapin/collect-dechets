@@ -98,15 +98,35 @@
           <h3>Adresse de localisation</h3>
           <div class="form-row">
             <div class="form-group">
+              <label class="form-label" for="country">
+                <i class="material-icons">public</i>
+                Pays <span class="required">*</span>
+              </label>
+              <select
+                id="country"
+                name="country"
+                class="form-control"
+                [value]="selectedCountryId"
+                [disabled]="isLoadingCities || !countries.length"
+                (change)="onCountryChange($any($event.target).value || null)"
+              >
+                <option value="">Sélectionner un pays</option>
+                @for (country of countries; track country.id) {
+                  <option [value]="country.id">{{ country.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
               <label class="form-label" for="city">
                 <i class="material-icons">location_city</i>
                 Ville <span class="required">*</span>
               </label>
               <app-territory-select
-                [options]="toTerritoryOptions(cities)"
+                [options]="toTerritoryOptions(citiesForSelectedCountry)"
                 [value]="userData.address.city"
+                [disabled]="isLoadingCities || !selectedCountryId"
                 placeholder="Sélectionner"
-                (valueChange)="userData.address.city = $any($event); onCityChange($any($event))"
+                (valueChange)="onCityChange($any($event))"
                 />
             </div>
             <div class="form-group">
@@ -124,47 +144,58 @@
               />
             </div>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="arrondissement">
-                <i class="material-icons">map</i>
-                Arrondiss... <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(arrondissementss)"
-                [value]="userData.address.arrondissement"
-                placeholder="Sélectionner"
-                [disabled]="!arrondissementss.length"
-                (valueChange)="userData.address.arrondissement = $any($event); onArrondissementChange($any($event))"
-                />
+          @if (isLoadingCities) {
+            <p class="form-hint" role="status">Chargement du découpage territorial…</p>
+          }
+          @if (territoryError) {
+            <div class="form-error" role="alert">{{ territoryError }}</div>
+          }
+          @if (arrondissementss.length || secteurss.length || quartierss.length) {
+            <div class="form-row">
+              @if (arrondissementss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="arrondissement">
+                    <i class="material-icons">map</i>
+                    Arrondissement <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(arrondissementss)"
+                    [value]="userData.address.arrondissement"
+                    placeholder="Sélectionner"
+                    (valueChange)="onArrondissementChange($any($event))"
+                  />
+                </div>
+              }
+              @if (secteurss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="sector">
+                    <i class="material-icons">location_city</i>
+                    Secteur <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(secteurss)"
+                    [value]="userData.address.sector"
+                    placeholder="Sélectionner"
+                    (valueChange)="onSecteurChange($any($event))"
+                  />
+                </div>
+              }
+              @if (quartierss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="neighborhood">
+                    <i class="material-icons">location_city</i>
+                    Quartier <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(quartierss)"
+                    [value]="userData.address.neighborhood"
+                    placeholder="Sélectionner"
+                    (valueChange)="userData.address.neighborhood = $any($event)"
+                  />
+                </div>
+              }
             </div>
-            <div class="form-group">
-              <label class="form-label" for="sector">
-                <i class="material-icons">location_city</i>
-                Secteur <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(secteurss)"
-                [value]="userData.address.sector"
-                placeholder="Sélectionner"
-                [disabled]="!secteurss.length"
-                (valueChange)="userData.address.sector = $any($event); onSecteurChange($any($event))"
-                />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="neighborhood">
-                <i class="material-icons">location_city</i>
-                Quartier <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(quartierss)"
-                [value]="userData.address.neighborhood"
-                placeholder="Sélectionner"
-                [disabled]="!quartierss.length"
-                (valueChange)="userData.address.neighborhood = $any($event)"
-                />
-            </div>
-          </div>
+          }
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="street">
@@ -312,15 +343,35 @@
           <h3>Adresse de localisation</h3>
           <div class="form-row">
             <div class="form-group">
+              <label class="form-label" for="country">
+                <i class="material-icons">public</i>
+                Pays <span class="required">*</span>
+              </label>
+              <select
+                id="country"
+                name="country"
+                class="form-control"
+                [value]="selectedCountryId"
+                [disabled]="isLoadingCities || !countries.length"
+                (change)="onCountryChange($any($event.target).value || null)"
+              >
+                <option value="">Sélectionner un pays</option>
+                @for (country of countries; track country.id) {
+                  <option [value]="country.id">{{ country.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
               <label class="form-label" for="city">
                 <i class="material-icons">location_city</i>
                 Ville <span class="required">*</span>
               </label>
               <app-territory-select
-                [options]="toTerritoryOptions(cities)"
+                [options]="toTerritoryOptions(citiesForSelectedCountry)"
                 [value]="userData.address.city"
+                [disabled]="isLoadingCities || !selectedCountryId"
                 placeholder="Sélectionner"
-                (valueChange)="userData.address.city = $any($event); onCityChange($any($event))"
+                (valueChange)="onCityChange($any($event))"
                 />
             </div>
             <div class="form-group">
@@ -338,47 +389,58 @@
               />
             </div>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="arrondissement">
-                <i class="material-icons">map</i>
-                Arrondiss... <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(arrondissementss)"
-                [value]="userData.address.arrondissement"
-                placeholder="Sélectionner"
-                [disabled]="!arrondissementss.length"
-                (valueChange)="userData.address.arrondissement = $any($event); onArrondissementChange($any($event))"
-                />
+          @if (isLoadingCities) {
+            <p class="form-hint" role="status">Chargement du découpage territorial…</p>
+          }
+          @if (territoryError) {
+            <div class="form-error" role="alert">{{ territoryError }}</div>
+          }
+          @if (arrondissementss.length || secteurss.length || quartierss.length) {
+            <div class="form-row">
+              @if (arrondissementss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="arrondissement">
+                    <i class="material-icons">map</i>
+                    Arrondissement <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(arrondissementss)"
+                    [value]="userData.address.arrondissement"
+                    placeholder="Sélectionner"
+                    (valueChange)="onArrondissementChange($any($event))"
+                  />
+                </div>
+              }
+              @if (secteurss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="sector">
+                    <i class="material-icons">location_city</i>
+                    Secteur <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(secteurss)"
+                    [value]="userData.address.sector"
+                    placeholder="Sélectionner"
+                    (valueChange)="onSecteurChange($any($event))"
+                  />
+                </div>
+              }
+              @if (quartierss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="neighborhood">
+                    <i class="material-icons">location_city</i>
+                    Quartier <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(quartierss)"
+                    [value]="userData.address.neighborhood"
+                    placeholder="Sélectionner"
+                    (valueChange)="userData.address.neighborhood = $any($event)"
+                  />
+                </div>
+              }
             </div>
-            <div class="form-group">
-              <label class="form-label" for="sector">
-                <i class="material-icons">location_city</i>
-                Secteur <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(secteurss)"
-                [value]="userData.address.sector"
-                placeholder="Sélectionner"
-                [disabled]="!secteurss.length"
-                (valueChange)="userData.address.sector = $any($event); onSecteurChange($any($event))"
-                />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="neighborhood">
-                <i class="material-icons">location_city</i>
-                Quartier <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(quartierss)"
-                [value]="userData.address.neighborhood"
-                placeholder="Sélectionner"
-                [disabled]="!quartierss.length"
-                (valueChange)="userData.address.neighborhood = $any($event)"
-                />
-            </div>
-          </div>
+          }
         </div>
         <div class="drawer-footer">
           <button
@@ -448,15 +510,35 @@
           <h3>Adresse de localisation</h3>
           <div class="form-row">
             <div class="form-group">
+              <label class="form-label" for="country">
+                <i class="material-icons">public</i>
+                Pays <span class="required">*</span>
+              </label>
+              <select
+                id="country"
+                name="country"
+                class="form-control"
+                [value]="selectedCountryId"
+                [disabled]="isLoadingCities || !countries.length"
+                (change)="onCountryChange($any($event.target).value || null)"
+              >
+                <option value="">Sélectionner un pays</option>
+                @for (country of countries; track country.id) {
+                  <option [value]="country.id">{{ country.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
               <label class="form-label" for="city">
                 <i class="material-icons">location_city</i>
                 Ville <span class="required">*</span>
               </label>
               <app-territory-select
-                [options]="toTerritoryOptions(cities)"
+                [options]="toTerritoryOptions(citiesForSelectedCountry)"
                 [value]="userData.address.city"
+                [disabled]="isLoadingCities || !selectedCountryId"
                 placeholder="Sélectionner"
-                (valueChange)="userData.address.city = $any($event); onCityChange($any($event))"
+                (valueChange)="onCityChange($any($event))"
                 />
             </div>
             <div class="form-group">
@@ -474,47 +556,58 @@
               />
             </div>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="arrondissement">
-                <i class="material-icons">map</i>
-                Arrondiss... <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(arrondissementss)"
-                [value]="userData.address.arrondissement"
-                placeholder="Sélectionner"
-                [disabled]="!arrondissementss.length"
-                (valueChange)="userData.address.arrondissement = $any($event); onArrondissementChange($any($event))"
-                />
+          @if (isLoadingCities) {
+            <p class="form-hint" role="status">Chargement du découpage territorial…</p>
+          }
+          @if (territoryError) {
+            <div class="form-error" role="alert">{{ territoryError }}</div>
+          }
+          @if (arrondissementss.length || secteurss.length || quartierss.length) {
+            <div class="form-row">
+              @if (arrondissementss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="arrondissement">
+                    <i class="material-icons">map</i>
+                    Arrondissement <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(arrondissementss)"
+                    [value]="userData.address.arrondissement"
+                    placeholder="Sélectionner"
+                    (valueChange)="onArrondissementChange($any($event))"
+                  />
+                </div>
+              }
+              @if (secteurss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="sector">
+                    <i class="material-icons">location_city</i>
+                    Secteur <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(secteurss)"
+                    [value]="userData.address.sector"
+                    placeholder="Sélectionner"
+                    (valueChange)="onSecteurChange($any($event))"
+                  />
+                </div>
+              }
+              @if (quartierss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="neighborhood">
+                    <i class="material-icons">location_city</i>
+                    Quartier <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(quartierss)"
+                    [value]="userData.address.neighborhood"
+                    placeholder="Sélectionner"
+                    (valueChange)="userData.address.neighborhood = $any($event)"
+                  />
+                </div>
+              }
             </div>
-            <div class="form-group">
-              <label class="form-label" for="sector">
-                <i class="material-icons">location_city</i>
-                Secteur <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(secteurss)"
-                [value]="userData.address.sector"
-                placeholder="Sélectionner"
-                [disabled]="!secteurss.length"
-                (valueChange)="userData.address.sector = $any($event); onSecteurChange($any($event))"
-                />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="neighborhood">
-                <i class="material-icons">location_city</i>
-                Quartier <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(quartierss)"
-                [value]="userData.address.neighborhood"
-                placeholder="Sélectionner"
-                [disabled]="!quartierss.length"
-                (valueChange)="userData.address.neighborhood = $any($event)"
-                />
-            </div>
-          </div>
+          }
         </div>
         <div class="drawer-footer">
           <button
@@ -584,15 +677,35 @@
           <h3>Adresse de localisation</h3>
           <div class="form-row">
             <div class="form-group">
+              <label class="form-label" for="country">
+                <i class="material-icons">public</i>
+                Pays <span class="required">*</span>
+              </label>
+              <select
+                id="country"
+                name="country"
+                class="form-control"
+                [value]="selectedCountryId"
+                [disabled]="isLoadingCities || !countries.length"
+                (change)="onCountryChange($any($event.target).value || null)"
+              >
+                <option value="">Sélectionner un pays</option>
+                @for (country of countries; track country.id) {
+                  <option [value]="country.id">{{ country.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="form-group">
               <label class="form-label" for="city">
                 <i class="material-icons">location_city</i>
                 Ville <span class="required">*</span>
               </label>
               <app-territory-select
-                [options]="toTerritoryOptions(cities)"
+                [options]="toTerritoryOptions(citiesForSelectedCountry)"
                 [value]="userData.address.city"
+                [disabled]="isLoadingCities || !selectedCountryId"
                 placeholder="Sélectionner"
-                (valueChange)="userData.address.city = $any($event); onCityChange($any($event))"
+                (valueChange)="onCityChange($any($event))"
                 />
             </div>
             <div class="form-group">
@@ -610,47 +723,58 @@
               />
             </div>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label" for="arrondissement">
-                <i class="material-icons">map</i>
-                Arrondiss... <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(arrondissementss)"
-                [value]="userData.address.arrondissement"
-                placeholder="Sélectionner"
-                [disabled]="!arrondissementss.length"
-                (valueChange)="userData.address.arrondissement = $any($event); onArrondissementChange($any($event))"
-                />
+          @if (isLoadingCities) {
+            <p class="form-hint" role="status">Chargement du découpage territorial…</p>
+          }
+          @if (territoryError) {
+            <div class="form-error" role="alert">{{ territoryError }}</div>
+          }
+          @if (arrondissementss.length || secteurss.length || quartierss.length) {
+            <div class="form-row">
+              @if (arrondissementss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="arrondissement">
+                    <i class="material-icons">map</i>
+                    Arrondissement <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(arrondissementss)"
+                    [value]="userData.address.arrondissement"
+                    placeholder="Sélectionner"
+                    (valueChange)="onArrondissementChange($any($event))"
+                  />
+                </div>
+              }
+              @if (secteurss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="sector">
+                    <i class="material-icons">location_city</i>
+                    Secteur <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(secteurss)"
+                    [value]="userData.address.sector"
+                    placeholder="Sélectionner"
+                    (valueChange)="onSecteurChange($any($event))"
+                  />
+                </div>
+              }
+              @if (quartierss.length) {
+                <div class="form-group">
+                  <label class="form-label" for="neighborhood">
+                    <i class="material-icons">location_city</i>
+                    Quartier <span class="required">*</span>
+                  </label>
+                  <app-territory-select
+                    [options]="toTerritoryOptions(quartierss)"
+                    [value]="userData.address.neighborhood"
+                    placeholder="Sélectionner"
+                    (valueChange)="userData.address.neighborhood = $any($event)"
+                  />
+                </div>
+              }
             </div>
-            <div class="form-group">
-              <label class="form-label" for="sector">
-                <i class="material-icons">location_city</i>
-                Secteur <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(secteurss)"
-                [value]="userData.address.sector"
-                placeholder="Sélectionner"
-                [disabled]="!secteurss.length"
-                (valueChange)="userData.address.sector = $any($event); onSecteurChange($any($event))"
-                />
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="neighborhood">
-                <i class="material-icons">location_city</i>
-                Quartier <span class="required">*</span>
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(quartierss)"
-                [value]="userData.address.neighborhood"
-                placeholder="Sélectionner"
-                [disabled]="!quartierss.length"
-                (valueChange)="userData.address.neighborhood = $any($event)"
-                />
-            </div>
-          </div>
+          }
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="street">

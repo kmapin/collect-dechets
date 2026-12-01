@@ -22,6 +22,10 @@
           <i class="material-icons">{{ isDownloadingTemplate ? 'hourglass_empty' : 'download' }}</i>
           {{ isDownloadingTemplate ? 'Génération...' : 'Télécharger le modèle Excel' }}
         </button>
+        <p class="ei-import-guidance">
+          Les colonnes Pays et Ville sont obligatoires. Arrondissement, Secteur et Quartier ne sont requis que si le découpage de la ville les prévoit.
+          Vous pouvez importer le modèle Excel ou un fichier CSV contenant les mêmes en-têtes; les valeurs territoriales sont vérifiées avant l'enregistrement et les erreurs indiquent la ligne et la colonne à corriger.
+        </p>
 
         <div
           class="ei-dropzone"
@@ -36,10 +40,10 @@
             <p>Analyse du fichier en cours...</p>
           } @else {
             <i class="material-icons">cloud_upload</i>
-            <p>Déposez votre fichier Excel ici</p>
-            <p class="ei-dropzone-sub">ou cliquez pour sélectionner un fichier (.xlsx, .xls)</p>
+            <p>Déposez votre fichier ici</p>
+            <p class="ei-dropzone-sub">Excel (.xlsx, .xls) ou CSV (.csv)</p>
           }
-          <input #fileInput type="file" accept=".xlsx,.xls" hidden (change)="onFileSelected($event)" />
+          <input #fileInput type="file" accept=".xlsx,.xls,.csv,text/csv" hidden (change)="onFileSelected($event)" />
         </div>
 
         @if (erreurGenerale) {
@@ -91,6 +95,7 @@
                 <th>Ligne</th>
                 <th>Nom</th>
                 <th>Téléphone</th>
+                <th>Territoire</th>
                 <th>Statut</th>
                 <th>Détail</th>
               </tr>
@@ -101,6 +106,10 @@
                   <td>{{ ligne.ligne }}</td>
                   <td>{{ ligne.donnees.firstName }} {{ ligne.donnees.lastName }}</td>
                   <td>{{ ligne.donnees.phone }}</td>
+                  <td class="ei-territory-cell">
+                    <span>{{ ligne.donnees.country || '—' }} / {{ ligne.donnees.city || '—' }}</span>
+                    <span>{{ ligne.donnees.arrondissement || '—' }} / {{ ligne.donnees.sector || '—' }} / {{ ligne.donnees.neighborhood || '—' }}</span>
+                  </td>
                   <td>
                     @if (ligne.statut === 'valide') {
                       <span class="ei-badge ei-badge-ok"><i class="material-icons">check_circle</i> Valide</span>
@@ -123,7 +132,11 @@
                       <span>Déjà existant ou en double dans le fichier</span>
                     }
                     @if (ligne.erreurs.length) {
-                      <span>{{ ligne.erreurs[0].message }}@if (ligne.erreurs.length > 1) { (+{{ ligne.erreurs.length - 1 }}) }</span>
+                      <div class="ei-error-list">
+                        @for (erreur of ligne.erreurs; track $index) {
+                          <span><strong>{{ erreur.champ }} :</strong> {{ erreur.message }}</span>
+                        }
+                      </div>
                     }
                   </td>
                 </tr>
@@ -177,8 +190,10 @@
             <table class="ei-table">
               <thead>
                 <tr>
+                  <th>Ligne</th>
                   <th>Nom</th>
                   <th>Téléphone</th>
+                  <th>Territoire</th>
                   <th>Statut</th>
                   <th>Mot de passe généré</th>
                   @if (type === 'clients') { <th>Contrat</th> }
@@ -188,8 +203,13 @@
               <tbody>
                 @for (ligne of resultat.lignes; track ligne.ligne) {
                   <tr [class]="'ei-row-' + ligne.statut">
+                    <td>{{ ligne.ligne }}</td>
                     <td>{{ ligne.donnees.firstName }} {{ ligne.donnees.lastName }}</td>
                     <td>{{ ligne.donnees.phone }}</td>
+                    <td class="ei-territory-cell">
+                      <span>{{ ligne.donnees.country || '—' }} / {{ ligne.donnees.city || '—' }}</span>
+                      <span>{{ ligne.donnees.arrondissement || '—' }} / {{ ligne.donnees.sector || '—' }} / {{ ligne.donnees.neighborhood || '—' }}</span>
+                    </td>
                     <td>
                       @if (ligne.statut === 'importe') {
                         <span class="ei-badge ei-badge-ok"><i class="material-icons">check_circle</i> Importé</span>
@@ -227,7 +247,17 @@
                     }
                     <td class="ei-detail-cell">
                       @if (ligne.statut === 'erreur') {
-                        <span>{{ ligne.contratErreur || ligne.erreurs[0]?.message || 'Erreur inconnue' }}</span>
+                        @if (ligne.contratErreur) {
+                          <span>{{ ligne.contratErreur }}</span>
+                        } @else if (ligne.erreurs.length) {
+                          <div class="ei-error-list">
+                            @for (erreur of ligne.erreurs; track $index) {
+                              <span><strong>{{ erreur.champ }} :</strong> {{ erreur.message }}</span>
+                            }
+                          </div>
+                        } @else {
+                          <span>Erreur inconnue</span>
+                        }
                       }
                       @if (ligne.statut === 'doublon') {
                         <span>Déjà existant ou en double dans le fichier</span>

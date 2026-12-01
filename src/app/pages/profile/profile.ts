@@ -1,5 +1,3 @@
-import { City } from './../../models/countries-org.model';
-import { map } from 'rxjs';
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import * as L from "leaflet";
 
@@ -11,6 +9,8 @@ import QRCode from "qrcode";
 import jsPDF  from "jspdf";
 import {
   Arrondissement,
+  City,
+  Country,
   Quartier,
   Sector,
 } from "../../models/countries-org.model";
@@ -18,6 +18,7 @@ import { TerritoryHttpService } from "../../services/territory-http.service";
 import { SharedService } from "../../services/shared-service";
 import { PhoneInputDirective } from "../../shared/phone-input.directive";
 import { TerritorySelectComponent, toTerritoryOptions } from "../../shared/territory-select/territory-select";
+import { forkJoin } from "rxjs";
 
 @Component({
   selector: "app-profile",
@@ -89,14 +90,17 @@ export class Profile implements OnInit, OnDestroy {
 
   arrondissementss: Arrondissement[] = [];
   cities: City[] = [];
+  countries: Country[] = [];
   secteurss: Sector[] = [];
   quartierss: Quartier[] = [];
   validationErrors: { [key: string]: string[] } = {};
   generalError: string = "";
   isLoadingCities = false;
-  isLoadingArrondissements = false;
-  isLoadingSecteurs = false;
-  isLoadingQuartiers = false;
+  territoryError = "";
+  selectedCountryId = "";
+  private allArrondissements: Arrondissement[] = [];
+  private allSectors: Sector[] = [];
+  private allNeighborhoods: Quartier[] = [];
 
   user: any;
 
@@ -180,19 +184,36 @@ export class Profile implements OnInit, OnDestroy {
   getUser(userID: string) {
     this.authService.getUserProfile(userID).subscribe((response: RegisterUserData | null) => {
       this.user = response?.data;
-      this.userData = response?.data as RegisterUserData;
-      console.log("loggedUser::>", this.user);
-      console.log("loggedUser.address::>", this.user.address);
-      // Sécurise l'accès à address
-      if (!this.user.address) {
-        this.user.address = {};
+      if (!this.user) return;
+      this.userData = this.user as RegisterUserData;
+      const address = this.userData.address;
+      this.userData.address = Object.assign(
+        {
+          countryId: "",
+          cityId: "",
+          arrondissement: "",
+          arrondissementId: "",
+          sector: "",
+          sectorId: "",
+          street: "",
+          doorNumber: "",
+          doorColor: "",
+          neighborhood: "",
+          neighborhoodId: "",
+          city: "",
+          postalCode: "",
+          latitude: 0,
+          longitude: 0,
+        },
+        address,
+      );
+      if (this.userData.address.city) {
+        const city = this.cities.find((item) => item.id === this.userData.address.cityId)
+          ?? this.cities.find((item) => item.name === this.userData.address.city
+            && (!this.userData.address.countryId || this.idPaysVille(item) === this.userData.address.countryId));
+        this.selectedCountryId = this.userData.address.countryId || (city ? this.idPaysVille(city) : "");
+        this.onCityChange(city?.name || this.userData.address.city, true);
       }
-      if (this.user.address.city) {
-        this.onCityChange(this.user.address.city);
-      }
-      // Instantané pris APRÈS la normalisation synchrone ci-dessus (onCityChange
-      // remplace les champs d'adresse manquants par "") — sinon le bouton
-      // "Modifier le compte" serait déjà considéré comme modifié au chargement.
       this.originalUserData = JSON.parse(JSON.stringify(this.userData));
       if (this.profileMap) {
         this._setProfileMarkerPosition(
@@ -292,75 +313,238 @@ export class Profile implements OnInit, OnDestroy {
 
   //Edit agency
   edit: boolean = false;
-  onArrondissementChange(arrondissement?: string) {
-    this.secteurss = [];
-    this.quartierss = [];
-    if (!arrondissement) return;
-
-    const sectorObj = this.arrondissementss.find((a) => a.name === arrondissement);
-    this.userData.address.sector = this.userData.address.sector || "";
-    this.userData.address.neighborhood = this.userData.address.neighborhood || "";
-    if (!sectorObj?.id) return;
-
-    this.isLoadingSecteurs = true;
-    this.territoryService.getSectorsByArrondissement(sectorObj.id).subscribe({
-      next: (sectors) => {
-        this.secteurss = sectors;
-        this.isLoadingSecteurs = false;
-        if (this.userData.address.sector) this.onSecteurChange(this.userData.address.sector);
-      },
-      error: () => { this.secteurss = []; this.isLoadingSecteurs = false; },
-    });
+  get citiesForSelectedCountry(): City[] {
+    return this.cities.filter((city) => this.idPaysVille(city) === this.selectedCountryId);
   }
 
-  onSecteurChange(secteur: string) {
-    this.quartierss = [];
-    this.userData.address.neighborhood = this.userData.address.neighborhood || "";
-    if (!secteur) return;
-
-    const secteurObj = this.secteurss.find((s) => s.name === secteur);
-    if (!secteurObj?.id) return;
-
-    this.isLoadingQuartiers = true;
-    this.territoryService.getNeighborhoodsBySector(secteurObj.id).subscribe({
-      next: (quartiers) => { this.quartierss = quartiers; this.isLoadingQuartiers = false; },
-      error: () => { this.quartierss = []; this.isLoadingQuartiers = false; },
-    });
-  }
-
-  onCityChange(city: string) {
+  onCountryChange(value: string | number | null): void {
+    this.selectedCountryId = value === null ? "" : String(value);
+    this.userData.address.city = "";
+    this.reinitialiserNiveauxTerritoriaux();
     this.arrondissementss = [];
     this.secteurss = [];
     this.quartierss = [];
+    this.territoryError = "";
+  }
+
+  onArrondissementChange(value: string | number | null): void {
+    const arrondissement = value === null ? "" : String(value);
+    this.userData.address.arrondissement = arrondissement;
+    this.userData.address.sector = "";
+    this.userData.address.neighborhood = "";
+    this.secteurss = [];
+    this.quartierss = [];
+    const selected = this.arrondissementss.find((item) => item.name === arrondissement);
+    if (!selected) return;
+    this.chargerNiveauxArrondissement(selected);
+  }
+
+  onSecteurChange(value: string | number | null): void {
+    const secteur = value === null ? "" : String(value);
+    this.userData.address.sector = secteur;
+    this.userData.address.neighborhood = "";
+    this.quartierss = [];
+    const selected = this.secteurss.find((item) => item.name === secteur);
+    if (!selected) return;
+    this.quartierss = this.allNeighborhoods.filter((item) => this.idSecteurQuartier(item) === selected.id);
+    this.restaurerQuartier("");
+  }
+
+  onCityChange(value: string | number | null, preserveSelection = false): void {
+    const city = value === null ? "" : String(value);
+    const arrondissementEnregistre = preserveSelection ? this.userData.address.arrondissement : "";
+    const secteurEnregistre = preserveSelection ? this.userData.address.sector : "";
+    const quartierEnregistre = preserveSelection ? this.userData.address.neighborhood : "";
+    this.userData.address.city = city;
+    if (!preserveSelection) this.reinitialiserNiveauxTerritoriaux();
+    this.arrondissementss = [];
+    this.secteurss = [];
+    this.quartierss = [];
+    this.territoryError = "";
     if (!city) return;
 
-    const cityObj = this.cities.find((c) => c.name === city);
-    this.userData.address.arrondissement = this.userData.address.arrondissement || "";
-    this.userData.address.sector = this.userData.address.sector || "";
-    this.userData.address.neighborhood = this.userData.address.neighborhood || "";
-    if (!cityObj?.id) return;
+    const cityObj = this.citiesForSelectedCountry.find((item) => item.name === city);
+    if (!cityObj?.id) {
+      if (!preserveSelection) this.reinitialiserNiveauxTerritoriaux();
+      this.territoryError = "Cette ville n’est pas disponible dans le découpage territorial.";
+      return;
+    }
 
-    this.isLoadingArrondissements = true;
-    this.territoryService.getArrondissementsByCity(cityObj.id).subscribe({
-      next: (arr) => {
-        this.arrondissementss = arr;
-        this.isLoadingArrondissements = false;
-        if (this.userData.address.arrondissement) this.onArrondissementChange(this.userData.address.arrondissement);
-      },
-      error: () => { this.arrondissementss = []; this.isLoadingArrondissements = false; },
-    });
+    this.arrondissementss = this.allArrondissements.filter(
+      (item) => this.idVilleArrondissement(item) === cityObj.id,
+    );
+    if (this.arrondissementss.length) {
+      const arrondissement = this.arrondissementss.find((item) => item.name === arrondissementEnregistre);
+      if (arrondissement) {
+        this.userData.address.arrondissement = arrondissement.name;
+        this.chargerNiveauxArrondissement(arrondissement, secteurEnregistre, quartierEnregistre);
+      } else {
+        this.reinitialiserNiveauxTerritoriaux();
+      }
+      return;
+    }
+
+    this.userData.address.arrondissement = "";
+    this.chargerSecteursVille(cityObj.id, secteurEnregistre, quartierEnregistre);
   }
 
-  getAllCountries(onDone?: () => void) {
+  private chargerNiveauxArrondissement(
+    arrondissement: Arrondissement,
+    secteurEnregistre = "",
+    quartierEnregistre = "",
+  ): void {
+    this.secteurss = this.allSectors.filter((item) => this.idArrondissementSecteur(item) === arrondissement.id);
+    if (this.secteurss.length) {
+      const secteur = this.secteurss.find((item) => item.name === secteurEnregistre);
+      if (secteur) {
+        this.userData.address.sector = secteur.name;
+        this.quartierss = this.allNeighborhoods.filter((item) => this.idSecteurQuartier(item) === secteur.id);
+        this.restaurerQuartier(quartierEnregistre);
+      } else {
+        this.userData.address.sector = "";
+        this.userData.address.neighborhood = "";
+        this.quartierss = [];
+      }
+      return;
+    }
+
+    this.userData.address.sector = "";
+    this.chargerQuartiersDirectsArrondissement(arrondissement.id, quartierEnregistre);
+  }
+
+  private chargerSecteursVille(cityId: string, secteurEnregistre = "", quartierEnregistre = ""): void {
+    this.secteurss = this.allSectors.filter(
+      (item) => !this.idArrondissementSecteur(item) && this.idVilleSecteur(item) === cityId,
+    );
+    if (this.secteurss.length) {
+      const secteur = this.secteurss.find((item) => item.name === secteurEnregistre);
+      if (secteur) {
+        this.userData.address.sector = secteur.name;
+        this.quartierss = this.allNeighborhoods.filter((item) => this.idSecteurQuartier(item) === secteur.id);
+        this.restaurerQuartier(quartierEnregistre);
+      } else {
+        this.userData.address.sector = "";
+        this.userData.address.neighborhood = "";
+      }
+      return;
+    }
+
+    this.userData.address.sector = "";
+    this.chargerQuartiersDirectsVille(cityId, quartierEnregistre);
+  }
+
+  private chargerQuartiersDirectsVille(cityId: string, quartierEnregistre: string): void {
+    this.quartierss = this.allNeighborhoods.filter(
+      (item) => !this.idSecteurQuartier(item) && !this.idArrondissementQuartier(item) && this.idVilleQuartier(item) === cityId,
+    );
+    this.restaurerQuartier(quartierEnregistre);
+  }
+
+  private chargerQuartiersDirectsArrondissement(arrondissementId: string, quartierEnregistre: string): void {
+    this.quartierss = this.allNeighborhoods.filter(
+      (item) => !this.idSecteurQuartier(item) && this.idArrondissementQuartier(item) === arrondissementId,
+    );
+    this.restaurerQuartier(quartierEnregistre);
+  }
+
+  private restaurerQuartier(nom: string): void {
+    this.userData.address.neighborhood = this.quartierss.some((item) => item.name === nom) ? nom : "";
+  }
+
+  private reinitialiserNiveauxTerritoriaux(): void {
+    this.userData.address.arrondissement = "";
+    this.userData.address.sector = "";
+    this.userData.address.neighborhood = "";
+  }
+
+  private idPaysVille(city: City): string {
+    return city.countryId || city.country?.id || "";
+  }
+
+  private idVilleArrondissement(arrondissement: Arrondissement): string {
+    return arrondissement.cityId || arrondissement.city?.id || "";
+  }
+
+  private idArrondissementSecteur(sector: Sector): string {
+    return sector.arrondissementId || sector.arrondissement?.id || "";
+  }
+
+  private idVilleSecteur(sector: Sector): string {
+    return sector.cityId || sector.arrondissement?.cityId || sector.arrondissement?.city?.id || "";
+  }
+
+  private idSecteurQuartier(quartier: Quartier): string {
+    return quartier.sectorId || quartier.sector?.id || "";
+  }
+
+  private idArrondissementQuartier(quartier: Quartier): string {
+    return quartier.arrondissementId || quartier.sector?.arrondissementId || quartier.sector?.arrondissement?.id || "";
+  }
+
+  private idVilleQuartier(quartier: Quartier): string {
+    return quartier.cityId || quartier.sector?.cityId || quartier.sector?.arrondissement?.cityId
+      || quartier.sector?.arrondissement?.city?.id || "";
+  }
+
+  getAllCountries(onDone?: () => void): void {
     this.isLoadingCities = true;
-    this.territoryService.getAllCities().subscribe({
-      next: (cities) => { this.cities = cities; this.isLoadingCities = false; onDone?.(); },
-      error: () => { this.cities = []; this.isLoadingCities = false; onDone?.(); },
+    this.territoryError = "";
+    forkJoin({
+      countries: this.territoryService.getCountries(),
+      cities: this.territoryService.getAllCities(),
+      arrondissements: this.territoryService.getAllArrondissements(),
+      sectors: this.territoryService.getAllSectors(),
+      neighborhoods: this.territoryService.getAllNeighborhoods(),
+    }).subscribe({
+      next: ({ countries, cities, arrondissements, sectors, neighborhoods }) => {
+        this.countries = countries;
+        this.cities = cities;
+        this.allArrondissements = arrondissements;
+        this.arrondissementss = [];
+        this.allSectors = sectors;
+        this.allNeighborhoods = neighborhoods;
+        this.isLoadingCities = false;
+        onDone?.();
+      },
+      error: () => {
+        this.countries = [];
+        this.cities = [];
+        this.allArrondissements = [];
+        this.arrondissementss = [];
+        this.allSectors = [];
+        this.allNeighborhoods = [];
+        this.isLoadingCities = false;
+        this.territoryError = "Impossible de charger la liste des pays et des villes.";
+        onDone?.();
+      },
     });
   }
+
   isButtonDisabled(): boolean {
-    if (this.isLoading) return true;
+    if (this.isLoading || this.isLoadingCities) return true;
     return !this.hasUnsavedChanges();
+  }
+
+  private validerAdresseTerritoriale(): boolean {
+    if (this.territoryError || !this.selectedCountryId
+      || !this.citiesForSelectedCountry.some((city) => city.name === this.userData.address.city)) {
+      this.notificationService.showError("Erreur", "Veuillez sélectionner un pays et une ville disponibles.");
+      return false;
+    }
+    if (this.arrondissementss.length
+      && !this.arrondissementss.some((item) => item.name === this.userData.address.arrondissement)) {
+      this.notificationService.showError("Erreur", "Veuillez sélectionner un arrondissement.");
+      return false;
+    }
+    if (this.secteurss.length && !this.secteurss.some((item) => item.name === this.userData.address.sector)) {
+      this.notificationService.showError("Erreur", "Veuillez sélectionner un secteur.");
+      return false;
+    }
+    if (this.quartierss.length && !this.quartierss.some((item) => item.name === this.userData.address.neighborhood)) {
+      this.notificationService.showError("Erreur", "Veuillez sélectionner un quartier.");
+      return false;
+    }
+    return true;
   }
 
   /** Vrai si au moins un champ du formulaire diffère de l'instantané pris au
@@ -400,7 +584,8 @@ export class Profile implements OnInit, OnDestroy {
   }
 
   onUpdateUser(): void {
-    if (this.isLoading) return;
+    if (this.isLoading || this.isLoadingCities) return;
+    if (!this.validerAdresseTerritoriale()) return;
     console.log("[DEBUG] onRegister() appelée");
     console.log("[DEBUG] Données utilisateur:", this.userData);
 
@@ -415,6 +600,15 @@ export class Profile implements OnInit, OnDestroy {
 
     // Handle AGENCY role using the unified register method
 
+    const ville = this.citiesForSelectedCountry.find((item) => item.name === this.userData.address.city);
+    const arrondissement = this.arrondissementss.find((item) => item.name === this.userData.address.arrondissement);
+    const secteur = this.secteurss.find((item) => item.name === this.userData.address.sector);
+    const quartier = this.quartierss.find((item) => item.name === this.userData.address.neighborhood);
+    this.userData.address.countryId = this.selectedCountryId;
+    this.userData.address.cityId = ville?.id || "";
+    this.userData.address.arrondissementId = arrondissement?.id || "";
+    this.userData.address.sectorId = secteur?.id || "";
+    this.userData.address.neighborhoodId = quartier?.id || "";
     const registrationData: RegisterUserData =
       this.authService.prepareRegistrationData(this.userData);
 

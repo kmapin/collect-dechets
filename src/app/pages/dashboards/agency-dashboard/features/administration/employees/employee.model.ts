@@ -10,11 +10,16 @@ export const EMPLOYEE_ROLES: EmployeeRole[] = ['manager', 'collector'];
 
 export interface EmployeeAddress {
   street?: string;
+  countryId?: string;
+  cityId?: string;
   arrondissement?: string;
+  arrondissementId?: string;
   sector?: string;
+  sectorId?: string;
   doorNumber?: string;
   doorColor?: string;
   neighborhood?: string;
+  neighborhoodId?: string;
   city?: string;
   postalCode?: string;
   latitude?: number;

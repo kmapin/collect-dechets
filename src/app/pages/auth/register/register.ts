@@ -416,6 +416,28 @@ export class Register implements OnInit {
       .replace(/\s+/g, '')
       .replace(/^\+?(226|225)?/, '');
   }
+
+  private getTerritorialAddressIds(): {
+    countryId?: string;
+    cityId?: string;
+    arrondissementId?: string;
+    sectorId?: string;
+    neighborhoodId?: string;
+  } {
+    const ville = this.citiesForSelectedCountry.find((item) => item.name === this.userData.address.city);
+    const arrondissement = this.arrondissementss.find((item) => item.name === this.userData.address.arrondissement);
+    const secteur = this.secteurss.find((item) => item.name === this.userData.address.sector);
+    const quartier = this.quartierss.find((item) => item.name === this.userData.address.neighborhood);
+
+    return {
+      ...(ville && this.selectedCountryId ? { countryId: this.selectedCountryId } : {}),
+      ...(ville?.id ? { cityId: ville.id } : {}),
+      ...(arrondissement?.id ? { arrondissementId: arrondissement.id } : {}),
+      ...(secteur?.id ? { sectorId: secteur.id } : {}),
+      ...(quartier?.id ? { neighborhoodId: quartier.id } : {}),
+    };
+  }
+
   onRegister(): void {
     if (this.isLoading || this.currentStep !== this.steps.length) return;
 
@@ -441,6 +463,7 @@ export class Register implements OnInit {
         acceptTerms: this.userData.acceptTerms,
         receiveOffers: this.userData.receiveOffers,
         address: {
+          ...this.getTerritorialAddressIds(),
           street: this.userData.address.street,
           arrondissement: this.userData.address.arrondissement,
           sector: this.userData.address.sector,
@@ -493,6 +516,7 @@ export class Register implements OnInit {
         receiveOffers: this.userData.receiveOffers,
         isOwnerAgency: this.userData.isOwnerAgency,
         address: {
+          ...this.getTerritorialAddressIds(),
           street: this.userData.address.street,
           arrondissement: this.userData.address.arrondissement,
           sector: this.userData.address.sector,
@@ -553,6 +577,7 @@ export class Register implements OnInit {
         acceptTerms: this.userData.acceptTerms,
         receiveOffers: this.userData.receiveOffers,
         address: {
+          ...this.getTerritorialAddressIds(),
           street: this.userData.address.street,
           arrondissement: this.userData.address.arrondissement,
           sector: this.userData.address.sector,
