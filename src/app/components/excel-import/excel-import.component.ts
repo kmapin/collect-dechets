@@ -153,22 +153,55 @@ export class ExcelImportComponent {
   confirmer(): void {
     if (!this.lignesImportables.length) return;
     this.isImporting = true;
+    this.erreurGenerale = null;
     this.importService.confirm$(this.type, this.lignesImportables).subscribe({
       next: (reponse) => {
+        this.isImporting = false;
+        if (!reponse.success) {
+          const message = reponse.message || "L'import a échoué.";
+          this.erreurGenerale = message;
+          this.notificationService.showError('Erreur', message);
+          return;
+        }
+
         this.resultat = reponse;
         this.etape = 'resultat';
-        this.isImporting = false;
-        this.notificationService.showSuccess(
-          'Import terminé',
-          `${reponse.importes} ${reponse.importes > 1 ? this.libelleEntitePluriel : this.libelleEntite} importé(s).`,
-        );
-        this.importReussi.emit();
+
+        if (reponse.importes > 0) {
+          this.notificationService.showSuccess(
+            'Import terminé',
+            `${reponse.importes} ${reponse.importes > 1 ? this.libelleEntitePluriel : this.libelleEntite} importé(s).`,
+          );
+          this.importReussi.emit();
+        }
+
+        if (reponse.erreurs > 0) {
+          const message = this.messageErreurImport(reponse);
+          this.erreurGenerale = message;
+          this.notificationService.showError('Erreur pendant l’import', message);
+        }
       },
       error: (err) => {
         this.isImporting = false;
-        this.notificationService.showError('Erreur', err?.error?.message || "L'import a échoué.");
+        const message = err?.error?.message || "L'import a échoué.";
+        this.erreurGenerale = message;
+        this.notificationService.showError('Erreur', message);
       },
     });
+  }
+
+  private messageErreurImport(reponse: ImportConfirmResponse): string {
+    const ligneErreur = reponse.lignes?.find((ligne) => ligne.statut === 'erreur');
+    if (ligneErreur?.contratErreur) {
+      return `Ligne ${ligneErreur.ligne} : ${ligneErreur.contratErreur}`;
+    }
+
+    const erreur = ligneErreur?.erreurs?.[0];
+    if (erreur) {
+      return `Ligne ${ligneErreur.ligne} — ${erreur.champ} : ${erreur.message}`;
+    }
+
+    return "Une erreur est survenue lors de l'import. Consultez le détail des lignes ci-dessous.";
   }
 
   telechargerRapportErreurs(): void {

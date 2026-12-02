@@ -47,6 +47,7 @@ export interface ImportPreviewResponse {
 
 export interface ImportConfirmResponse {
   success: boolean;
+  message?: string;
   total: number;
   importes: number;
   doublons: number;

@@ -46,12 +46,6 @@
           <input #fileInput type="file" accept=".xlsx,.xls,.csv,text/csv" hidden (change)="onFileSelected($event)" />
         </div>
 
-        @if (erreurGenerale) {
-          <div class="ei-error-banner">
-            <i class="material-icons">error_outline</i>
-            <span>{{ erreurGenerale }}</span>
-          </div>
-        }
       }
 
       <!-- Étape 2 : aperçu + erreurs -->
@@ -274,6 +268,13 @@
             </p>
           }
         }
+      }
+
+      @if (erreurGenerale) {
+        <div class="ei-error-banner" role="alert">
+          <i class="material-icons" aria-hidden="true">error_outline</i>
+          <span>{{ erreurGenerale }}</span>
+        </div>
       }
     </div>
 
