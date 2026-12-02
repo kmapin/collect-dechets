@@ -60,6 +60,7 @@ import {
   WasteService,
   tarif,
   Tarif,
+  AgencyZoneTerritory,
 } from "../../../models/agency.model";
 import { Collection, CollectionStatus } from "../../../models/collection.model";
 import { ClientService, ClientApi } from "../../../services/client.service";
@@ -88,7 +89,8 @@ import { Signalement } from "../../shared_pages/signalement/signalement";
 import { ExcelImportComponent } from "../../../components/excel-import/excel-import.component";
 import { AgencyImportService } from "../../../services/agency-import.service";
 import { TerritorySelectComponent, TerritoryOption, toTerritoryOptions, toTerritoryOptionsById } from "../../../shared/territory-select/territory-select";
-import { MultiSelectComponent, toMultiSelectOptions } from "../../../shared/multi-select/multi-select";
+import { MultiSelectComponent } from "../../../shared/multi-select/multi-select";
+
 interface Client {
   id: string;
   name: string;
@@ -308,7 +310,6 @@ export enum CollectionStatus1 {
 export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   readonly toTerritoryOptions = toTerritoryOptions;
   readonly toTerritoryOptionsById = toTerritoryOptionsById;
-  readonly toMultiSelectOptions = toMultiSelectOptions;
 
 
   @ViewChild("scrollMe") private myScrollContainer!: ElementRef;
@@ -3880,7 +3881,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   async removeZone(zone: any): Promise<void> {
     if (!zone || this.isRemovingZone) return;
 
-    const zoneName = zone.neighborhood || zone.name || zone;
+    const zoneName = this.getCoveredTerritoryName(zone);
     const ok = await this.confirmDialog.confirm({
       title: 'Retirer cette zone ?',
       message: `Êtes-vous sûr de vouloir retirer la zone "${zoneName}" ?`,
@@ -3896,11 +3897,14 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     }
 
     this.isRemovingZone = true;
-    this.agencyService.removeAgencyZones$(agencyId, [zoneName]).subscribe({
+    const zoneToRemove = zone?.territoryId
+      ? { territoryId: zone.territoryId, territoryName: zoneName }
+      : zoneName;
+    this.agencyService.removeAgencyZones$(agencyId, [zoneToRemove]).subscribe({
       next: (response) => {
         this.isRemovingZone = false;
 
-        this.zones = response?.data?.zoneActivite ?? this.zones.filter((z) => (z.neighborhood || z.name || z) !== zoneName);
+        this.zones = response?.data?.zoneActivite ?? this.zones.filter((z) => this.getCoveredTerritoryName(z) !== zoneName);
 
         this.invalidateCache();
 
@@ -4159,134 +4163,339 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     );
   }
 
-  arrondissements: Arrondissement[] = [];
   cities: City[] = [];
-  secteurs: Sector[] = [];
-  quartiers: string[] = [];
+  zoneSelection = {
+    cityId: "",
+    arrondissementId: "",
+    sectorId: "",
+    neighborhoodIds: [] as string[],
+  };
+  zoneArrondissements: Arrondissement[] = [];
+  zoneSectors: Sector[] = [];
+  zoneNeighborhoods: Quartier[] = [];
+  private allZoneSectors: Sector[] = [];
+  private allZoneNeighborhoods: Quartier[] = [];
+  isLoadingZoneTerritories = false;
+  zoneTerritoriesLoaded = false;
+  private zoneTerritoryRequestId = 0;
 
-  private loadCitiesForAddress(): void {
-    this.territoryService.getAllCities().subscribe({
-      next: (cities) => { this.cities = cities; },
-      error: (err) => { console.error('Erreur chargement des villes :', err); this.cities = []; },
-    });
+  get zoneNeighborhoodOptions(): { value: string; label: string }[] {
+    return this.zoneNeighborhoods.map((neighborhood) => ({
+      value: neighborhood.id,
+      label: neighborhood.name,
+    }));
   }
 
-  onArrondissementChange(arrondissement?: string) {
-    this.secteurs = [];
-    this.quartiers = [];
-    this.userData.address.sector = "";
-    this.userData.address.neighborhood = [];
-    if (!arrondissement) return;
-
-    const arrondissementObj = this.arrondissements.find((a) => a.name === arrondissement);
-    if (!arrondissementObj) return;
-    this.territoryService.getSectorsByArrondissement(arrondissementObj.id).subscribe({
-      next: (sectors) => { this.secteurs = sectors; },
-      error: (err) => { console.error('Erreur chargement des secteurs :', err); this.secteurs = []; },
-    });
+  get isZoneSelectionValid(): boolean {
+    return !this.getZoneSelectionError();
   }
 
-  onSecteurChange(secteur: string) {
-    this.quartiers = [];
-    this.userData.address.neighborhood = [];
-    if (!secteur) return;
-
-    const secteurObj = this.secteurs.find((s) => s.name === secteur);
-    if (!secteurObj) return;
-    this.territoryService.getNeighborhoodsBySector(secteurObj.id).subscribe({
-      next: (quartiers) => { this.quartiers = quartiers.map((q) => q.name); },
-      error: (err) => { console.error('Erreur chargement des quartiers :', err); this.quartiers = []; },
-    });
+  private relationId(value: string | { id?: string; _id?: string } | undefined): string {
+    if (typeof value === "string") return value;
+    return value?.id || value?._id || "";
   }
 
-  onCityChange(city: string) {
-    this.arrondissements = [];
-    this.secteurs = [];
-    this.quartiers = [];
-    this.userData.address.arrondissement = "";
-    this.userData.address.sector = "";
-    this.userData.address.neighborhood = [];
-    if (!city) return;
+  private getZoneSelectionError(): string | null {
+    const city = this.cities.find((item) => item.id === this.zoneSelection.cityId);
+    if (!city) return "Veuillez sélectionner une ville.";
+    if (this.isLoadingZoneTerritories) return "Le découpage territorial est en cours de chargement.";
+    if (!this.zoneTerritoriesLoaded) return "Le découpage territorial n’a pas pu être vérifié. Réessayez.";
 
-    const cityObj = this.cities.find((c) => c.name === city);
-    if (!cityObj) return;
-    this.territoryService.getArrondissementsByCity(cityObj.id).subscribe({
-      next: (arrondissements) => { this.arrondissements = arrondissements; },
-      error: (err) => { console.error('Erreur chargement des arrondissements :', err); this.arrondissements = []; },
-    });
-  }
-
-  // Initialise les dépendances d'adresse pour la sélection des zones de couverture.
-  //
-  // userData.address est un objet partagé entre plusieurs formulaires de ce composant
-  // (employé, zones...) : sa ville/arrondissement/secteur peuvent donc déjà être renseignés
-  // quand ce drawer s'ouvre, sans qu'aucun (change) n'ait jamais été déclenché pour charger
-  // les listes dépendantes correspondantes — d'où le bug "Ville affichée mais Arrondissement/
-  // Secteur/Quartier vides". On recharge donc la cascade en cas de valeurs déjà présentes.
-  private initializeAddressDataForZones(): void {
-    this.arrondissements = [];
-    this.secteurs = [];
-    this.quartiers = [];
-    if (this.cities.length === 0) {
-      this.territoryService.getAllCities().subscribe({
-        next: (cities) => {
-          this.cities = cities;
-          this.reloadZoneAddressDependencies();
-        },
-        error: (err) => { console.error('Erreur chargement des villes :', err); this.cities = []; },
-      });
-    } else {
-      this.reloadZoneAddressDependencies();
+    if (this.zoneArrondissements.length) {
+      if (!this.zoneSelection.arrondissementId) return "Veuillez sélectionner un arrondissement.";
+      if (
+        this.zoneSectors.length &&
+        !this.zoneSelection.sectorId &&
+        !this.zoneSelection.neighborhoodIds.length
+      ) {
+        return "Veuillez sélectionner un secteur ou un quartier de cet arrondissement.";
+      }
+    } else if (
+      this.zoneSectors.length &&
+      !this.zoneSelection.sectorId &&
+      !this.zoneSelection.neighborhoodIds.length
+    ) {
+      return "Veuillez sélectionner un secteur ou un quartier de cette ville.";
     }
+
+    if (this.zoneNeighborhoods.length && !this.zoneSelection.neighborhoodIds.length) {
+      return "Veuillez sélectionner au moins un quartier.";
+    }
+
+    if (
+      !this.zoneArrondissements.length &&
+      !this.zoneSectors.length &&
+      !this.zoneNeighborhoods.length
+    ) {
+      return null;
+    }
+
+    if (
+      this.zoneArrondissements.length &&
+      !this.zoneSelection.arrondissementId
+    ) {
+      return "Veuillez sélectionner un arrondissement.";
+    }
+    if (
+      this.zoneSelection.arrondissementId &&
+      !this.zoneSelection.sectorId &&
+      !this.zoneNeighborhoods.length &&
+      this.zoneSectors.length
+    ) {
+      return "Veuillez sélectionner un secteur.";
+    }
+    return null;
   }
 
-  // Recharge arrondissements/secteurs/quartiers pour une ville/arrondissement/secteur déjà
-  // sélectionnés, sans réinitialiser ces sélections (contrairement à onCityChange /
-  // onArrondissementChange, qui répondent à un vrai choix utilisateur et doivent alors
-  // repartir de zéro sur les niveaux inférieurs).
-  private reloadZoneAddressDependencies(): void {
-    const city = this.userData.address.city;
-    if (!city) return;
-    const cityObj = this.cities.find((c) => c.name === city);
-    if (!cityObj) return;
+  private cityIdOf(item: Arrondissement | Sector | Quartier): string {
+    if ("cityId" in item && item.cityId) return this.relationId(item.cityId);
+    if ("city" in item) return this.relationId(item.city);
+    return "";
+  }
 
-    this.territoryService.getArrondissementsByCity(cityObj.id).subscribe({
-      next: (arrondissements) => {
-        this.arrondissements = arrondissements;
+  private arrondissementIdOf(item: Sector | Quartier): string {
+    if (item.arrondissementId) return this.relationId(item.arrondissementId);
+    if ("arrondissement" in item) return this.relationId(item.arrondissement);
+    return "";
+  }
 
-        const arrondissement = this.userData.address.arrondissement;
-        if (!arrondissement) return;
-        const arrondissementObj = this.arrondissements.find((a) => a.name === arrondissement);
-        if (!arrondissementObj) return;
+  private sectorIdOf(item: Quartier): string {
+    if (item.sectorId) return this.relationId(item.sectorId);
+    return this.relationId(item.sector);
+  }
 
-        this.territoryService.getSectorsByArrondissement(arrondissementObj.id).subscribe({
-          next: (sectors) => {
-            this.secteurs = sectors;
-
-            const secteur = this.userData.address.sector;
-            if (!secteur) return;
-            const secteurObj = this.secteurs.find((s) => s.name === secteur);
-            if (!secteurObj) return;
-
-            this.territoryService.getNeighborhoodsBySector(secteurObj.id).subscribe({
-              next: (quartiers) => { this.quartiers = quartiers.map((q) => q.name); },
-              error: (err) => { console.error('Erreur chargement des quartiers :', err); this.quartiers = []; },
-            });
-          },
-          error: (err) => { console.error('Erreur chargement des secteurs :', err); this.secteurs = []; },
-        });
-      },
-      error: (err) => { console.error('Erreur chargement des arrondissements :', err); this.arrondissements = []; },
-    });
+  private resetZoneTerritories(): void {
+    this.zoneSelection = {
+      ...this.zoneSelection,
+      arrondissementId: "",
+      sectorId: "",
+      neighborhoodIds: [],
+    };
+    this.zoneArrondissements = [];
+    this.zoneSectors = [];
+    this.zoneNeighborhoods = [];
+    this.allZoneSectors = [];
+    this.allZoneNeighborhoods = [];
   }
 
   openZoneModalcouverture(): void {
-    // Initialiser les données d'adresse pour la sélection des zones
-    this.initializeAddressDataForZones();
     this.showZoneModalcouverture = true;
+    this.zoneFormError = null;
+    this.zoneFormDetailedErrors = {};
+    this.zoneSelection = {
+      cityId: "",
+      arrondissementId: "",
+      sectorId: "",
+      neighborhoodIds: [],
+    };
+    this.resetZoneTerritories();
+    this.zoneTerritoriesLoaded = false;
+    if (this.cities.length) return;
+
+    this.isLoadingZoneTerritories = true;
+    this.territoryService.getAllCities().subscribe({
+      next: (cities) => {
+        this.cities = cities;
+        this.isLoadingZoneTerritories = false;
+      },
+      error: (error) => {
+        console.error("Erreur chargement des villes :", error);
+        this.isLoadingZoneTerritories = false;
+        this.zoneFormError = "Impossible de charger les villes. Veuillez réessayer.";
+      },
+    });
+  }
+
+  onZoneCityChange(cityId: string): void {
+    const requestId = ++this.zoneTerritoryRequestId;
+    this.zoneSelection = {
+      cityId,
+      arrondissementId: "",
+      sectorId: "",
+      neighborhoodIds: [],
+    };
+    this.zoneArrondissements = [];
+    this.zoneSectors = [];
+    this.zoneNeighborhoods = [];
+    this.allZoneSectors = [];
+    this.allZoneNeighborhoods = [];
+    this.zoneFormError = null;
+    this.zoneFormDetailedErrors = {};
+    this.zoneTerritoriesLoaded = false;
+    const city = this.cities.find((item) => item.id === cityId);
+    if (!city) return;
+
+    this.isLoadingZoneTerritories = true;
+    forkJoin({
+      arrondissements: this.territoryService.getArrondissementsByCity(city.id),
+      sectors: this.territoryService.getAllSectors(),
+      neighborhoods: this.territoryService.getAllNeighborhoods(),
+    }).subscribe({
+      next: ({ arrondissements, sectors, neighborhoods }) => {
+        if (requestId !== this.zoneTerritoryRequestId || this.zoneSelection.cityId !== city.id) return;
+        this.zoneArrondissements = arrondissements.filter((item) => this.cityIdOf(item) === city.id);
+        const arrondissementIds = new Set(this.zoneArrondissements.map((item) => item.id));
+        this.allZoneSectors = sectors.filter((item) =>
+          this.cityIdOf(item) === city.id || arrondissementIds.has(this.arrondissementIdOf(item)),
+        );
+        const sectorIds = new Set(this.allZoneSectors.map((item) => item.id));
+        this.allZoneNeighborhoods = neighborhoods.filter((item) =>
+          this.cityIdOf(item) === city.id ||
+          arrondissementIds.has(this.arrondissementIdOf(item)) ||
+          sectorIds.has(this.sectorIdOf(item)),
+        );
+        if (!this.zoneArrondissements.length) {
+          this.zoneSectors = this.allZoneSectors.filter((item) => !this.arrondissementIdOf(item));
+          this.zoneNeighborhoods = this.allZoneNeighborhoods.filter(
+            (item) => !this.arrondissementIdOf(item) && !this.sectorIdOf(item),
+          );
+        }
+        this.isLoadingZoneTerritories = false;
+        this.zoneTerritoriesLoaded = true;
+      },
+      error: (error) => {
+        if (requestId !== this.zoneTerritoryRequestId) return;
+        console.error("Erreur chargement du découpage territorial :", error);
+        this.isLoadingZoneTerritories = false;
+        this.zoneFormError = "Impossible de charger le découpage territorial de cette ville.";
+      },
+    });
+  }
+
+  onZoneArrondissementChange(arrondissementId: string): void {
+    this.zoneFormError = null;
+    this.zoneFormDetailedErrors = {};
+    this.zoneSelection = {
+      ...this.zoneSelection,
+      arrondissementId,
+      sectorId: "",
+      neighborhoodIds: [],
+    };
+    this.zoneSectors = this.allZoneSectors.filter(
+      (item) => this.arrondissementIdOf(item) === arrondissementId,
+    );
+    this.zoneNeighborhoods = this.allZoneNeighborhoods.filter(
+      (item) =>
+        this.arrondissementIdOf(item) === arrondissementId &&
+        !this.sectorIdOf(item),
+    );
+  }
+
+  onZoneSectorChange(sectorId: string): void {
+    this.zoneFormError = null;
+    this.zoneFormDetailedErrors = {};
+    this.zoneSelection = {
+      ...this.zoneSelection,
+      sectorId,
+      neighborhoodIds: [],
+    };
+    this.zoneNeighborhoods = sectorId
+      ? this.allZoneNeighborhoods.filter((item) => this.sectorIdOf(item) === sectorId)
+      : this.zoneSelection.arrondissementId
+        ? this.allZoneNeighborhoods.filter(
+            (item) =>
+              this.arrondissementIdOf(item) === this.zoneSelection.arrondissementId &&
+              !this.sectorIdOf(item),
+          )
+        : this.allZoneNeighborhoods.filter(
+            (item) => !this.arrondissementIdOf(item) && !this.sectorIdOf(item),
+          );
+  }
+
+  private selectedZonePayloads(): AgencyZoneTerritory[] {
+    const city = this.cities.find((item) => item.id === this.zoneSelection.cityId);
+    if (!city) return [];
+    const arrondissement = this.zoneArrondissements.find(
+      (item) => item.id === this.zoneSelection.arrondissementId,
+    );
+    const sector = this.zoneSectors.find((item) => item.id === this.zoneSelection.sectorId);
+    const selectedNeighborhoods = this.zoneNeighborhoods.filter((item) =>
+      this.zoneSelection.neighborhoodIds.includes(item.id),
+    );
+    const parentFields = {
+      city: city.name,
+      cityId: city.id,
+      ...(arrondissement
+        ? { arrondissement: arrondissement.name, arrondissementId: arrondissement.id }
+        : {}),
+      ...(sector ? { sector: sector.name, sectorId: sector.id } : {}),
+    };
+
+    if (selectedNeighborhoods.length) {
+      return selectedNeighborhoods.map((neighborhood) => ({
+        ...parentFields,
+        ...(neighborhood.arrondissementId && !arrondissement
+          ? {
+              arrondissementId: this.relationId(neighborhood.arrondissementId),
+              arrondissement: this.zoneArrondissements.find(
+                (item) => item.id === this.relationId(neighborhood.arrondissementId),
+              )?.name,
+            }
+          : {}),
+        ...(neighborhood.sectorId && !sector
+          ? {
+              sectorId: this.relationId(neighborhood.sectorId),
+              sector: this.allZoneSectors.find(
+                (item) => item.id === this.relationId(neighborhood.sectorId),
+              )?.name,
+            }
+          : {}),
+        neighborhood: neighborhood.name,
+        neighborhoodId: neighborhood.id,
+        territoryLevel: "neighborhood" as const,
+        territoryId: neighborhood.id,
+        territoryName: neighborhood.name,
+      }));
+    }
+
+    if (sector) {
+      return [{
+        ...parentFields,
+        territoryLevel: "sector",
+        territoryId: sector.id,
+        territoryName: sector.name,
+      }];
+    }
+
+    if (arrondissement) {
+      return [{
+        city: city.name,
+        cityId: city.id,
+        arrondissement: arrondissement.name,
+        arrondissementId: arrondissement.id,
+        territoryLevel: "arrondissement",
+        territoryId: arrondissement.id,
+        territoryName: arrondissement.name,
+      }];
+    }
+    return [{
+      city: city.name,
+      cityId: city.id,
+      territoryLevel: "city",
+      territoryId: city.id,
+      territoryName: city.name,
+    }];
+  }
+
+  getCoveredTerritoryName(zone: any): string {
+    return zone?.territoryName || zone?.neighborhood || zone?.name || zone || "Territoire";
+  }
+
+  getCoveredTerritoryLevelLabel(zone: any): string {
+    const labels: Record<string, string> = {
+      city: "Ville",
+      arrondissement: "Arrondissement",
+      sector: "Secteur",
+      neighborhood: "Quartier",
+    };
+    return labels[zone?.territoryLevel] ||
+      (zone?.city || zone?.arrondissement || zone?.sector ? "Quartier" : "Niveau non précisé");
   }
 
   closeZoneModalcouverture(): void {
+    this.zoneTerritoryRequestId++;
+    this.isLoadingZoneTerritories = false;
+    this.zoneTerritoriesLoaded = false;
     this.showZoneModalcouverture = false;
     // Réinitialiser les erreurs lors de la fermeture du modal
     this.zoneFormError = null;
@@ -4310,10 +4519,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       return;
     }
 
-    const { city, arrondissement, sector, neighborhood } = this.userData.address;
-    const zoneData = {
-      zones: neighborhood.map((n) => ({ city, arrondissement, sector, neighborhood: n })),
-    };
+    const zoneData = { zones: this.selectedZonePayloads() };
 
     const agencyId = this.currentUser?.agencyId;
 
@@ -4373,50 +4579,9 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   }
 
   private validateZoneData(): boolean {
-    const { city, arrondissement, sector, neighborhood } =
-      this.userData.address;
-
-    if (!city) {
-      this.zoneFormError = "Veuillez sélectionner une ville.";
-      return false;
-    }
-
-    if (!arrondissement) {
-      this.zoneFormError = "Veuillez sélectionner un arrondissement.";
-      return false;
-    }
-
-    if (!sector) {
-      this.zoneFormError = "Veuillez sélectionner un secteur.";
-      return false;
-    }
-
-    if (
-      !neighborhood ||
-      !Array.isArray(neighborhood) ||
-      neighborhood.length === 0
-    ) {
-      this.zoneFormError = "Veuillez sélectionner au moins un quartier.";
-      return false;
-    }
-
-    // Validation supplémentaire : vérifier que neighborhood est bien un tableau itérable
-    try {
-      // Tenter de convertir en tableau si ce n'est pas le cas
-      if (typeof neighborhood === "string") {
-        this.userData.address.neighborhood = [neighborhood];
-      } else if (!Array.isArray(neighborhood)) {
-        this.zoneFormError =
-          "Format de quartiers invalide. Veuillez reselectionner vos quartiers.";
-        return false;
-      }
-    } catch (error) {
-      this.zoneFormError =
-        "Erreur de validation des quartiers. Veuillez reselectionner vos quartiers.";
-      return false;
-    }
-
-    return true;
+    const validationError = this.getZoneSelectionError();
+    if (validationError) this.zoneFormError = validationError;
+    return !validationError;
   }
 
   private getFriendlyZoneErrorMessage(error: any): string {

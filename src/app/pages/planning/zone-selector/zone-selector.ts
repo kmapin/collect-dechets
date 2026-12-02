@@ -20,9 +20,9 @@ import { AuthService } from '../../../services/auth.service';
 import { TerritoryItem } from '../models/planning.model';
 
 interface ZoneMeta {
-  level: 'ville' | 'arrondissement' | 'secteur' | 'quartier';
+  level: 'pays' | 'ville' | 'arrondissement' | 'secteur' | 'quartier';
   id: string;
-  coords: [number, number];
+  coords?: [number, number];
   color: string;
 }
 
@@ -115,6 +115,10 @@ export class ZoneSelectorComponent implements OnInit, AfterViewInit, OnDestroy {
     const onLevelError = () => { anyFailed = true; return of([]); };
 
     forkJoin({
+      countries:      this.http.get<{ success?: boolean; data?: TerritoryItem[] }>(`${this.api}/territories/countries`).pipe(
+                        map(r => (r as any)?.data ?? (Array.isArray(r) ? r : [])),
+                        catchError(onLevelError),
+                      ),
       cities:         this.http.get<{ success?: boolean; data?: TerritoryItem[] }>(`${this.api}/territories/cities`).pipe(
                         map(r => (r as any)?.data ?? (Array.isArray(r) ? r : [])),
                         catchError(onLevelError),
@@ -131,8 +135,9 @@ export class ZoneSelectorComponent implements OnInit, AfterViewInit, OnDestroy {
                         map(r => (r as any)?.data ?? (Array.isArray(r) ? r : [])),
                         catchError(onLevelError),
                       ),
-    }).subscribe(({ cities, arrondissements, sectors, neighborhoods }) => {
+    }).subscribe(({ countries, cities, arrondissements, sectors, neighborhoods }) => {
       const tree = this._buildTreeFromApi(
+        countries as TerritoryItem[],
         cities as TerritoryItem[],
         arrondissements as TerritoryItem[],
         sectors as TerritoryItem[],
@@ -151,6 +156,7 @@ export class ZoneSelectorComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private _buildTreeFromApi(
+    countries: TerritoryItem[],
     cities: TerritoryItem[],
     arrondissements: TerritoryItem[],
     sectors: TerritoryItem[],
@@ -158,48 +164,53 @@ export class ZoneSelectorComponent implements OnInit, AfterViewInit, OnDestroy {
   ): TreeNode[] {
     const cityColors = ['#3b82f6', '#8b5cf6', '#16a34a', '#f59e0b', '#ef4444'];
 
-    return cities.map((city, ci) => {
+    const neighborhoodNodes = (items: TerritoryItem[]): TreeNode[] => this.mode === 'zone'
+      ? items.map(nbh => ({
+          key:   `nbh-${nbh._id}`,
+          label: nbh.name,
+          leaf:  true,
+          data: {
+            level:  'quartier' as const,
+            id:      nbh._id,
+            coords:  [nbh.latitude ?? 12.3647, nbh.longitude ?? -1.5337] as [number, number],
+            color:   '#f59e0b',
+          } satisfies ZoneMeta,
+        }))
+      : [];
+
+    const sectorNode = (sec: TerritoryItem): TreeNode => {
+      const children = neighborhoodNodes(neighborhoods.filter(n => n.sectorId === sec._id));
+      return {
+        key:      `sec-${sec._id}`,
+        label:    sec.name,
+        leaf:     children.length === 0,
+        children: children.length ? children : undefined,
+        data: {
+          level:  'secteur' as const,
+          id:      sec._id,
+          coords:  [sec.latitude ?? 12.3647, sec.longitude ?? -1.5337] as [number, number],
+          color:   '#16a34a',
+        } satisfies ZoneMeta,
+      };
+    };
+
+    const cityNodes = cities.map((city, ci) => {
       const cityColor = cityColors[ci % cityColors.length];
       const cityArr   = arrondissements.filter(a => a.cityId === city._id);
 
       const arrNodes: TreeNode[] = cityArr.map((arr) => {
         const arrSectors = sectors.filter(s => s.arrondissementId === arr._id);
-
-        const sectorNodes: TreeNode[] = arrSectors.map(sec => {
-          const secNeighborhoods = this.mode === 'zone'
-            ? neighborhoods.filter(n => n.sectorId === sec._id)
-            : [];
-
-          const neighborhoodNodes: TreeNode[] = secNeighborhoods.map(nbh => ({
-            key:   `nbh-${nbh._id}`,
-            label: nbh.name,
-            leaf:  true,
-            data: {
-              level:  'quartier' as const,
-              id:      nbh._id,
-              coords:  [nbh.latitude ?? 12.3647, nbh.longitude ?? -1.5337] as [number, number],
-              color:   '#f59e0b',
-            } satisfies ZoneMeta,
-          }));
-
-          return {
-            key:      `sec-${sec._id}`,
-            label:    sec.name,
-            leaf:     neighborhoodNodes.length === 0,
-            children: neighborhoodNodes.length ? neighborhoodNodes : undefined,
-            data: {
-              level:  'secteur' as const,
-              id:      sec._id,
-              coords:  [sec.latitude ?? 12.3647, sec.longitude ?? -1.5337] as [number, number],
-              color:   '#16a34a',
-            } satisfies ZoneMeta,
-          };
-        });
+        const sectorNodes = arrSectors.map(sectorNode);
+        const directNeighborhoods = neighborhoodNodes(
+          neighborhoods.filter(n => n.arrondissementId === arr._id && !n.sectorId),
+        );
+        const children = [...sectorNodes, ...directNeighborhoods];
 
         return {
           key:      `arr-${arr._id}`,
           label:    arr.name,
-          children: sectorNodes,
+          leaf:     children.length === 0,
+          children: children.length ? children : undefined,
           data: {
             level:  'arrondissement' as const,
             id:      arr._id,
@@ -209,11 +220,20 @@ export class ZoneSelectorComponent implements OnInit, AfterViewInit, OnDestroy {
         };
       });
 
+      const directSectors = sectors
+        .filter(s => s.cityId === city._id && !s.arrondissementId)
+        .map(sectorNode);
+      const directNeighborhoods = neighborhoodNodes(
+        neighborhoods.filter(n => n.cityId === city._id && !n.arrondissementId && !n.sectorId),
+      );
+      const children = [...arrNodes, ...directSectors, ...directNeighborhoods];
+
       return {
         key:      `city-${city._id}`,
         label:    city.name,
         expanded: ci === 0,
-        children: arrNodes,
+        leaf:     children.length === 0,
+        children: children.length ? children : undefined,
         data: {
           level:  'ville' as const,
           id:      city._id,
@@ -222,6 +242,53 @@ export class ZoneSelectorComponent implements OnInit, AfterViewInit, OnDestroy {
         } satisfies ZoneMeta,
       };
     });
+
+    const citiesByCountry = new Map<string, TreeNode[]>();
+    const unassignedCities: TreeNode[] = [];
+    cities.forEach((city, index) => {
+      if (!city.countryId || !countries.some(country => country._id === city.countryId)) {
+        unassignedCities.push(cityNodes[index]);
+        return;
+      }
+      const countryCities = citiesByCountry.get(city.countryId) ?? [];
+      countryCities.push(cityNodes[index]);
+      citiesByCountry.set(city.countryId, countryCities);
+    });
+
+    const countryNodes: TreeNode[] = [];
+    countries.forEach(country => {
+      const countryCities = citiesByCountry.get(country._id);
+      if (!countryCities?.length) return;
+      countryNodes.push({
+        key:       `country-${country._id}`,
+        label:     country.name,
+        expanded:  countryNodes.length === 0,
+        selectable: false,
+        children:  countryCities,
+        data: {
+          level: 'pays',
+          id: country._id,
+          color: '#64748b',
+        } satisfies ZoneMeta,
+      });
+    });
+
+    if (unassignedCities.length) {
+      countryNodes.push({
+        key:        'country-unassigned',
+        label:      'Pays non renseigné',
+        expanded:   countryNodes.length === 0,
+        selectable: false,
+        children:   unassignedCities,
+        data: {
+          level: 'pays',
+          id: 'country-unassigned',
+          color: '#64748b',
+        } satisfies ZoneMeta,
+      });
+    }
+
+    return countryNodes;
   }
 
   // ── Interactions ──────────────────────────────────────────────
@@ -251,15 +318,15 @@ export class ZoneSelectorComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ── UI helpers ────────────────────────────────────────────────
   getLevelIcon(level: string): string {
-    return ({ ville: 'location_city', arrondissement: 'account_balance', secteur: 'grid_view', quartier: 'home' } as Record<string, string>)[level] ?? 'place';
+    return ({ pays: 'flag', ville: 'location_city', arrondissement: 'account_balance', secteur: 'grid_view', quartier: 'home' } as Record<string, string>)[level] ?? 'place';
   }
 
   getLevelColor(level: string): string {
-    return ({ ville: '#3b82f6', arrondissement: '#8b5cf6', secteur: '#16a34a', quartier: '#f59e0b' } as Record<string, string>)[level] ?? '#64748b';
+    return ({ pays: '#64748b', ville: '#3b82f6', arrondissement: '#8b5cf6', secteur: '#16a34a', quartier: '#f59e0b' } as Record<string, string>)[level] ?? '#64748b';
   }
 
   getLevelLabel(level: string): string {
-    return ({ ville: 'Ville', arrondissement: 'Arrondissement', secteur: 'Secteur', quartier: 'Quartier' } as Record<string, string>)[level] ?? level;
+    return ({ pays: 'Pays', ville: 'Ville', arrondissement: 'Arrondissement', secteur: 'Secteur', quartier: 'Quartier' } as Record<string, string>)[level] ?? level;
   }
 
   // ── Leaflet map ───────────────────────────────────────────────
@@ -286,7 +353,7 @@ export class ZoneSelectorComponent implements OnInit, AfterViewInit, OnDestroy {
   private _plotAllMarkers(nodes: TreeNode[]): void {
     for (const node of nodes) {
       const meta = node.data as ZoneMeta;
-      if (meta?.coords) {
+      if (meta?.coords && meta.level !== 'pays') {
         const m = L.circleMarker(meta.coords, this._markerStyle(meta, false))
           .addTo(this.leafletMap);
 
@@ -367,6 +434,7 @@ export class ZoneSelectorComponent implements OnInit, AfterViewInit, OnDestroy {
     for (const anc of ancestors) {
       const m = anc.data as ZoneMeta;
       switch (m?.level) {
+        case 'pays': break;
         case 'ville':           sel.ville           = anc.label; sel.villeId           = m.id; break;
         case 'arrondissement':  sel.arrondissement  = anc.label; sel.arrondissementId  = m.id; break;
         case 'secteur':         sel.secteur         = anc.label; sel.secteurId         = m.id; break;
@@ -375,6 +443,7 @@ export class ZoneSelectorComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     // Also set the current node's level
     switch (meta?.level) {
+      case 'pays': break;
       case 'ville':           sel.ville           = node.label; sel.villeId           = meta.id; break;
       case 'arrondissement':  sel.arrondissement  = node.label; sel.arrondissementId  = meta.id; break;
       case 'secteur':         sel.secteur         = node.label; sel.secteurId         = meta.id; break;

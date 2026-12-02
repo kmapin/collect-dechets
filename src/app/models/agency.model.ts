@@ -3,6 +3,23 @@ export interface SearchAgency {
   data : Agency[];
   pagination : any
 }
+
+export type AgencyZoneTerritoryLevel = "city" | "arrondissement" | "sector" | "neighborhood";
+
+export interface AgencyZoneTerritory {
+  city: string;
+  cityId: string;
+  arrondissement?: string;
+  arrondissementId?: string;
+  sector?: string;
+  sectorId?: string;
+  neighborhood?: string;
+  neighborhoodId?: string;
+  territoryLevel: AgencyZoneTerritoryLevel;
+  territoryId: string;
+  territoryName: string;
+}
+
 export interface Agency {
   _id: string;
   userId: string;

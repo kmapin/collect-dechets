@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable, of, throwError } from 'rxjs';
 import { catchError, delay, map, tap } from 'rxjs/operators';
-import { Agency, ServiceZone, WasteService, Employee, Employees, ServiceZones, EmployeeRole, tarif, Tarif, PlanningResponse, PaginatedResponse } from '../models/agency.model';
+import { Agency, AgencyZoneTerritory, ServiceZone, WasteService, Employee, Employees, ServiceZones, EmployeeRole, tarif, Tarif, PlanningResponse, PaginatedResponse } from '../models/agency.model';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { AddEmployeeData, RegisterResponse, User } from '../models/user.model';
@@ -990,7 +990,7 @@ export class AgencyService {
     );
   }
   // Mise à jour des zones de service pour une agence
-  updateAgencyZones$(agencyId: string, zoneData: { zones: { city: string; arrondissement: string; sector: string; neighborhood: string }[] }): Observable<any> {
+  updateAgencyZones$(agencyId: string, zoneData: { zones: AgencyZoneTerritory[] }): Observable<any> {
     const url = `${environment.apiUrl}/agencies/${agencyId}/zone`;
 
     return this.http.patch<any>(url, zoneData).pipe(
@@ -1006,10 +1006,13 @@ export class AgencyService {
   }
 
   // Retrait de zones de service pour une agence (par nom de quartier)
-  removeAgencyZones$(agencyId: string, neighborhoods: string[]): Observable<any> {
+  removeAgencyZones$(
+    agencyId: string,
+    zones: Array<string | { territoryId?: string; territoryName?: string }>,
+  ): Observable<any> {
     const url = `${environment.apiUrl}/agencies/${agencyId}/zone?delete=true`;
 
-    return this.http.patch<any>(url, { zones: neighborhoods }).pipe(
+    return this.http.patch<any>(url, { zones }).pipe(
       catchError(error => {
         console.error("Erreur lors de la suppression des zones :", error);
         return throwError(() => error);

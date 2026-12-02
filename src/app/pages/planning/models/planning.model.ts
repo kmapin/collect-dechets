@@ -181,6 +181,7 @@ export interface TeamApi {
 export interface TerritoryItem {
   _id: string;
   name: string;
+  countryId?: string;
   cityId?: string;
   arrondissementId?: string;
   sectorId?: string;

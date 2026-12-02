@@ -453,7 +453,7 @@
                         <thead>
                           <tr>
                             <th>#</th>
-                            <th>Quartier</th>
+                            <th>Territoire couvert</th>
                             <th>Ville</th>
                             <th>Arrondissement</th>
                             <th>Secteur</th>
@@ -465,7 +465,10 @@
                           @for (zone of zones; track zone; let i = $index) {
                             <tr>
                               <td>{{ i + 1 }}</td>
-                              <td class="cell-name">{{ zone.neighborhood || zone }}</td>
+                              <td class="cell-name">
+                                {{ getCoveredTerritoryName(zone) }}
+                                <small>{{ getCoveredTerritoryLevelLabel(zone) }}</small>
+                              </td>
                               <td>{{ zone.city || "—" }}</td>
                               <td>{{ zone.arrondissement || "—" }}</td>
                               <td>{{ zone.sector || "—" }}</td>
@@ -502,7 +505,8 @@
                           <div class="zone-compact-content">
                             <div class="zone-number">{{ i + 1 }}</div>
                             <div class="zone-info-compact">
-                              <h4>{{ zone.neighborhood || zone }}</h4>
+                              <h4>{{ getCoveredTerritoryName(zone) }}</h4>
+                              <small>{{ getCoveredTerritoryLevelLabel(zone) }}</small>
                             </div>
                             <div class="zone-status-compact">
                               <div class="status-dot-small"></div>
@@ -527,7 +531,7 @@
                       <div class="zone-details-sidebar">
                         <div class="sidebar-header">
                           <h4>
-                            {{ selectedZoneForDisplay.neighborhood || selectedZoneForDisplay }}
+                            {{ getCoveredTerritoryName(selectedZoneForDisplay) }}
                           </h4>
                           <button class="close-sidebar" (click)="selectedZoneForDisplay = null">
                             <i class="material-icons">close</i>
@@ -2627,81 +2631,115 @@
                 <div style="display: flex; align-items: flex-start; gap: 8px">
                   <i class="material-icons" style="color: #3b82f6; font-size: 18px">info</i>
                   <div style="color: #1e40af; font-size: 14px">
-                    <strong>Conseil :</strong> Assurez-vous de sélectionner au moins un quartier et vérifiez que tous
-                    les champs sont correctement remplis.
+                    <strong>Conseil :</strong> Sélectionnez le niveau territorial proposé pour cette ville. Les niveaux
+                    indisponibles ne sont pas requis.
                   </div>
                 </div>
               </div>
             </div>
           </div>
         }
+        @if (isLoadingZoneTerritories && !cities.length) {
+          <p class="form-help-text" role="status">Chargement des villes...</p>
+        }
         <div class="form-group">
-          <label for="city">Ville</label>
+          <label for="zone-city">Ville *</label>
           <select
-            id="city"
-            [(ngModel)]="userData.address.city"
-            (change)="onCityChange(userData.address.city)"
+            id="zone-city"
+            [(ngModel)]="zoneSelection.cityId"
+            (change)="onZoneCityChange(zoneSelection.cityId)"
             class="form-control"
+            [disabled]="isLoadingZoneTerritories && !cities.length"
           >
             <option value="">Sélectionner une ville</option>
-            @for (city of cities; track city) {
-              <option [value]="city.name">{{ city.name }}</option>
+            @for (city of cities; track city.id) {
+              <option [value]="city.id">{{ city.name }}</option>
             }
           </select>
         </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label for="arrondissement">Arrondissement</label>
-            <select
-              id="arrondissement"
-              [(ngModel)]="userData.address.arrondissement"
-              (change)="onArrondissementChange(userData.address.arrondissement)"
-              class="form-control"
-              [disabled]="arrondissements.length === 0"
-            >
-              <option value="">Sélectionner un arrondissement</option>
-              @for (arr of arrondissements; track arr.id) {
-                <option [value]="arr.name">{{ arr.name }}</option>
-              }
-            </select>
+        @if (isLoadingZoneTerritories && zoneSelection.cityId) {
+          <p class="form-help-text" role="status">Chargement du découpage territorial...</p>
+        }
+        @if (zoneArrondissements.length || zoneSectors.length) {
+          <div class="form-row">
+            @if (zoneArrondissements.length) {
+              <div class="form-group">
+                <label for="zone-arrondissement">Arrondissement *</label>
+                <select
+                  id="zone-arrondissement"
+                  [(ngModel)]="zoneSelection.arrondissementId"
+                  (change)="onZoneArrondissementChange(zoneSelection.arrondissementId)"
+                  class="form-control"
+                  [disabled]="isLoadingZoneTerritories"
+                >
+                  <option value="">Sélectionner un arrondissement</option>
+                  @for (arr of zoneArrondissements; track arr.id) {
+                    <option [value]="arr.id">{{ arr.name }}</option>
+                  }
+                </select>
+              </div>
+            }
+            @if (zoneSectors.length) {
+              <div class="form-group">
+                <label for="zone-sector">Secteur</label>
+                <select
+                  id="zone-sector"
+                  [(ngModel)]="zoneSelection.sectorId"
+                  (change)="onZoneSectorChange(zoneSelection.sectorId)"
+                  class="form-control"
+                  [disabled]="isLoadingZoneTerritories || (zoneArrondissements.length > 0 && !zoneSelection.arrondissementId)"
+                >
+                  <option value="">Sélectionner un secteur</option>
+                  @for (sector of zoneSectors; track sector.id) {
+                    <option [value]="sector.id">{{ sector.name }}</option>
+                  }
+                </select>
+              </div>
+            }
           </div>
+        }
+        @if (zoneNeighborhoods.length) {
           <div class="form-group">
-            <label for="sector">Secteur</label>
-            <select
-              id="sector"
-              [(ngModel)]="userData.address.sector"
-              (change)="onSecteurChange(userData.address.sector)"
-              class="form-control"
-              [disabled]="secteurs.length === 0"
-            >
-              <option value="">Sélectionner un secteur</option>
-              @for (secteur of secteurs; track secteur.id) {
-                <option [value]="secteur.name">{{ secteur.name }}</option>
-              }
-            </select>
+            <label for="zone-neighborhood">Quartier</label>
+            <app-multi-select
+              [options]="zoneNeighborhoodOptions"
+              [value]="zoneSelection.neighborhoodIds"
+              (valueChange)="zoneSelection.neighborhoodIds = $any($event)"
+              [disabled]="isLoadingZoneTerritories"
+              searchPlaceholder="Rechercher un quartier..."
+              placeholder="Sélectionner un ou plusieurs quartiers"
+            ></app-multi-select>
+            @if (zoneSelection.neighborhoodIds.length) {
+              <small class="form-help-text">
+                {{ zoneSelection.neighborhoodIds.length }} zone(s) sélectionnée(s)
+              </small>
+            }
           </div>
-        </div>
-        <div class="form-group">
-          <label for="neighborhood">Quartier</label>
-          <app-multi-select
-            [options]="toMultiSelectOptions(quartiers)"
-            [value]="userData.address.neighborhood"
-            (valueChange)="userData.address.neighborhood = $any($event)"
-            [disabled]="quartiers.length === 0"
-            searchPlaceholder="Rechercher un quartier..."
-            placeholder="Sélectionner un ou plusieurs quartiers"
-          ></app-multi-select>
-          @if (userData.address.neighborhood && userData.address.neighborhood.length > 0) {
-            <small class="form-help-text">
-              {{ userData.address.neighborhood.length }} quartier(s) sélectionné(s)
-            </small>
-          }
-        </div>
+        }
+        @if (
+          zoneSelection.arrondissementId &&
+          !zoneSectors.length &&
+          !zoneNeighborhoods.length
+        ) {
+          <p class="form-help-text">Aucune subdivision n’est configurée pour cet arrondissement ; il sera couvert directement.</p>
+        }
+        @if (zoneSelection.sectorId && !zoneNeighborhoods.length) {
+          <p class="form-help-text">Aucun quartier n’est configuré pour ce secteur ; il sera couvert directement.</p>
+        }
+        @if (
+          zoneSelection.cityId &&
+          !isLoadingZoneTerritories &&
+          !zoneArrondissements.length &&
+          !zoneSectors.length &&
+          !zoneNeighborhoods.length
+        ) {
+          <p class="form-help-text">Cette ville ne comporte pas de subdivision supplémentaire ; la ville sera couverte.</p>
+        }
       </div>
       <div class="drawer-footer">
         <div class="drawer-actions">
           <button class="btn btn-outline" (click)="closeZoneModalcouverture()">Annuler</button>
-          <button class="btn btn-primary" [disabled]="isSavingZoneAgency" (click)="addZoneAgency()">
+          <button class="btn btn-primary" [disabled]="isSavingZoneAgency || isLoadingZoneTerritories || !isZoneSelectionValid" (click)="addZoneAgency()">
             <i class="material-icons">add</i>
             Ajouter
           </button>
