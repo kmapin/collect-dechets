@@ -1654,6 +1654,14 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
 
           const clients = response.data;
 
+          if (clients.length === 0) {
+            this.filteredActiveClients = [];
+            this.clientsTotalItems = response.totalItems ?? 0;
+            this.clientsTotalPages = response.totalPages ?? 0;
+            this.isLoadingFilteredClients = false;
+            return;
+          }
+
           // 🔥 Requêtes abonnements (Contrat) par client — fusion Subscription -> Contrat
           const subscriptionsRequests = clients.map((client: any) =>
             this.agencyService.getContratsClient(client._id).pipe(

@@ -109,6 +109,26 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
     expect((component.agencyReports[0] as any)._id).toBe('1');
   });
 
+  it('filterClients() arrête le chargement et affiche l’état vide quand aucun client ne correspond', () => {
+    const getFilteredClients = jasmine.createSpy('getFilteredClients').and.returnValue(of({
+      data: [],
+      totalItems: 0,
+      totalPages: 0,
+    }));
+    Object.assign(component, { clientService: { getFilteredClients } });
+    component.agency = { agencyId: 'agency-1' } as any;
+    component.filteredActiveClients = [{ _id: 'previous-client' }];
+    component.isLoadingFilteredClients = false;
+
+    component.filterClients();
+
+    expect(getFilteredClients).toHaveBeenCalled();
+    expect(component.filteredActiveClients).toEqual([]);
+    expect(component.clientsTotalItems).toBe(0);
+    expect(component.clientsTotalPages).toBe(0);
+    expect(component.isLoadingFilteredClients).toBeFalse();
+  });
+
   it("onAssignReportToTeam() cible le nouvel endpoint Signalement (fonctionne aussi pour un signalement indépendant, sans collecteId) et rafraîchit aussi les statistiques", () => {
     spyOn(component, 'loadAgencyStatistics');
     component.onAssignReportToTeam({ incidentId: 'sig-1', teamId: 'team-1' });
