@@ -2639,25 +2639,48 @@
             </div>
           </div>
         }
-        @if (isLoadingZoneTerritories && !cities.length) {
-          <p class="form-help-text" role="status">Chargement des villes...</p>
+        @if (isLoadingZoneOptions) {
+          <p class="form-help-text" role="status">Chargement des pays et des villes...</p>
         }
-        <div class="form-group">
-          <label for="zone-city">Ville *</label>
-          <select
-            id="zone-city"
-            [(ngModel)]="zoneSelection.cityId"
-            (change)="onZoneCityChange(zoneSelection.cityId)"
-            class="form-control"
-            [disabled]="isLoadingZoneTerritories && !cities.length"
-          >
-            <option value="">Sélectionner une ville</option>
-            @for (city of cities; track city.id) {
-              <option [value]="city.id">{{ city.name }}</option>
-            }
-          </select>
+        @if (zoneLocationOptionsLoaded && !zoneCountries.length) {
+          <p class="form-help-text" role="alert">Aucun pays n'est disponible pour créer une zone.</p>
+        }
+        <div class="form-row">
+          <div class="form-group">
+            <label for="zone-country">Pays *</label>
+            <select
+              id="zone-country"
+              [value]="zoneCountryId"
+              (change)="onZoneCountryChange($any($event.target).value)"
+              class="form-control"
+              [disabled]="isLoadingZoneOptions || !zoneCountries.length"
+            >
+              <option value="">Sélectionner un pays</option>
+              @for (country of zoneCountries; track country.id) {
+                <option [value]="country.id">{{ country.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="zone-city">Ville *</label>
+            <select
+              id="zone-city"
+              [(ngModel)]="zoneSelection.cityId"
+              (change)="onZoneCityChange(zoneSelection.cityId)"
+              class="form-control"
+              [disabled]="isLoadingZoneOptions || isLoadingZoneTerritories || !zoneCountryId"
+            >
+              <option value="">Sélectionner une ville</option>
+              @for (city of zoneCities; track city.id) {
+                <option [value]="city.id">{{ city.name }}</option>
+              }
+            </select>
+          </div>
         </div>
-        @if (isLoadingZoneTerritories && zoneSelection.cityId) {
+        @if (zoneCountryId && !isLoadingZoneOptions && !zoneCities.length) {
+          <p class="form-help-text">Aucune ville disponible pour ce pays.</p>
+        }
+        @if (isLoadingZoneTerritories) {
           <p class="form-help-text" role="status">Chargement du découpage territorial...</p>
         }
         @if (zoneArrondissements.length || zoneSectors.length) {

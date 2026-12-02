@@ -12,6 +12,47 @@
       padding: 0 24px;
       width: 100%;
     }
+
+    .agency-page-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 32px;
+      padding: 32px 0;
+    }
+
+    .agency-page-intro {
+      min-width: 0;
+      max-width: 860px;
+    }
+
+    .agency-home-action {
+      flex: 0 0 auto;
+      gap: 10px;
+    }
+
+    .agency-home-arrow {
+      font-size: 18px;
+      transition: transform 0.2s ease;
+    }
+
+    .agency-home-action:hover .agency-home-arrow {
+      transform: translateX(3px);
+    }
+
+    @media (max-width: 768px) {
+      .agency-page-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 18px;
+        padding: 24px 0;
+      }
+
+      .agency-home-action {
+        width: 100%;
+      }
+    }
+
     .suggestions-list {
   position: absolute;
   background: white;

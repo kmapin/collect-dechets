@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { Subscription } from "rxjs";
 import { Webstockets } from "../../core/services/webstockets";
 import { AgencyService } from "../../services/agency.service";
-import { Agency, Statistics, Tarif } from "../../models/agency.model";
+import { Agency, AgencyZoneTerritoryLevel, Statistics, Tarif } from "../../models/agency.model";
 import { AuthService } from "../../services/auth.service";
 import { NotificationService } from "../../services/notification.service";
 import { RegisterUserData } from "../../models/user.model";
@@ -38,7 +38,10 @@ export interface AgencyZone {
   city?: string;
   arrondissement?: string;
   sector?: string;
-  neighborhood: string;
+  neighborhood?: string;
+  territoryLevel?: AgencyZoneTerritoryLevel;
+  territoryId?: string;
+  territoryName?: string;
 }
 
 @Component({
@@ -1382,12 +1385,8 @@ export class AgencyDetails implements OnInit, OnDestroy {
     return Array.from(seen);
   }
 
-  get totalQuartiers(): number {
-    const seen = new Set<string>();
-    for (const zone of this.agencyZones) {
-      if (zone.neighborhood) seen.add(zone.neighborhood);
-    }
-    return seen.size;
+  get totalZones(): number {
+    return new Set(this.agencyZones.map((zone) => this.getZoneTerritoryPath(zone))).size;
   }
 
   /** Ville "vitrine" de la carte illustrative — la première ville couverte. */
@@ -1395,17 +1394,89 @@ export class AgencyDetails implements OnInit, OnDestroy {
     return this.zonesByCity[0]?.city || "";
   }
 
-  /** Jusqu'à 4 quartiers de la ville vitrine, pour les étiquettes autour de
+  /** Jusqu'à 4 territoires de la ville vitrine, pour les étiquettes autour de
    * l'illustration (purement décoratif, pas une carte géographique réelle —
    * aucune coordonnée n'est stockée pour ces zones). */
-  get sampleNeighborhoodsForMap(): string[] {
+  get sampleTerritoriesForMap(): string[] {
     const zones = this.zonesByCity[0]?.zones || [];
     const seen = new Set<string>();
     for (const zone of zones) {
-      if (zone.neighborhood) seen.add(zone.neighborhood);
+      const name = this.getZoneTerritoryName(zone);
+      if (name) seen.add(name);
       if (seen.size >= 4) break;
     }
     return Array.from(seen);
+  }
+
+  formatTerritoryAddress(address: {
+    city?: string | null;
+    arrondissement?: string | null;
+    sector?: string | null;
+    neighborhood?: string | null;
+  } | null | undefined): string {
+    if (!address) return "";
+    return [
+      this.addressPart(address.neighborhood),
+      this.addressPart(address.sector),
+      this.addressPart(address.arrondissement),
+      this.addressPart(address.city),
+    ]
+      .filter((value): value is string => !!value)
+      .join(", ");
+  }
+
+  formatStreetAddress(address: {
+    doorNumber?: string | null;
+    street?: string | null;
+  } | null | undefined): string {
+    if (!address) return "";
+    return [this.addressPart(address.doorNumber), this.addressPart(address.street)]
+      .filter((value): value is string => !!value)
+      .join(" ");
+  }
+
+  private addressPart(value: string | null | undefined): string {
+    const trimmed = value?.trim() || "";
+    return trimmed.toLowerCase() === "n/a" ? "" : trimmed;
+  }
+
+  getZoneTerritoryName(zone: AgencyZone): string {
+    return zone.territoryName || zone.neighborhood || zone.sector || zone.arrondissement || zone.city || "Territoire non précisé";
+  }
+
+  getZoneTerritoryPath(zone: AgencyZone): string {
+    const hierarchy = [
+      zone.city,
+      zone.arrondissement,
+      zone.sector,
+      zone.neighborhood,
+    ].filter((value): value is string => !!value?.trim());
+    return hierarchy.length ? hierarchy.join(" / ") : this.getZoneTerritoryName(zone);
+  }
+
+  getZoneTerritoryContext(zone: AgencyZone): string {
+    const hierarchy = [
+      zone.city,
+      zone.arrondissement,
+      zone.sector,
+      zone.neighborhood,
+    ].filter((value): value is string => !!value?.trim());
+    if (hierarchy[hierarchy.length - 1] === this.getZoneTerritoryName(zone)) {
+      hierarchy.pop();
+    }
+    return hierarchy.join(" / ");
+  }
+
+  getZoneTerritoryLevelLabel(zone: AgencyZone): string {
+    const level = zone.territoryLevel
+      || (zone.neighborhood ? "neighborhood" : zone.sector ? "sector" : zone.arrondissement ? "arrondissement" : "city");
+    const labels: Record<AgencyZoneTerritoryLevel, string> = {
+      city: "Ville",
+      arrondissement: "Arrondissement",
+      sector: "Secteur",
+      neighborhood: "Quartier",
+    };
+    return labels[level];
   }
 
   //Zones d'intervention de l'agences

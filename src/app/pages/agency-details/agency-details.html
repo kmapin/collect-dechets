@@ -272,8 +272,8 @@
                     <div class="zones-stat-box">
                       <i class="material-icons">apartment</i>
                       <div class="zones-stat-text">
-                        <strong>{{ totalQuartiers }}</strong>
-                        <span>Quartier(s)</span>
+                        <strong>{{ totalZones }}</strong>
+                        <span>Zone(s) couverte(s)</span>
                       </div>
                     </div>
                     <div class="zones-stat-box">
@@ -286,10 +286,10 @@
                   </div>
                   <h4 class="zones-chips-title">Nos zones d'intervention</h4>
                   <div class="zones-chips">
-                    @for (arr of distinctArrondissements; track arr) {
+                    @for (zone of agencyZones; track zone.territoryId || getZoneTerritoryPath(zone)) {
                       <span class="zone-chip">
-                        <i class="material-icons">check_circle</i>
-                        {{ arr }}
+                        <i class="material-icons" aria-hidden="true">check_circle</i>
+                        {{ getZoneTerritoryName(zone) }} — {{ getZoneTerritoryLevelLabel(zone) }}
                       </span>
                     }
                   </div>
@@ -313,7 +313,7 @@
                         <i class="material-icons zones-map-pin">location_on</i>
                         <span class="zones-map-city-label">{{ primaryCity }}</span>
                       </div>
-                      @for (label of sampleNeighborhoodsForMap; track label; let i = $index) {
+                      @for (label of sampleTerritoriesForMap; track label; let i = $index) {
                         <span class="zones-map-label zones-map-label--{{ i }}">{{ label }}</span>
                       }
                     </div>
@@ -328,8 +328,8 @@
                       <div class="zones-feature-item">
                         <i class="material-icons">location_city</i>
                         <div>
-                          <strong>Quartiers couverts</strong>
-                          <span>{{ totalQuartiers }} quartier(s)</span>
+                          <strong>Territoires couverts</strong>
+                          <span>{{ totalZones }} zone(s)</span>
                         </div>
                       </div>
                       <div class="zones-feature-item">
@@ -363,10 +363,13 @@
                         <div class="city-section">
                           <h3 class="city-title">{{ group.city }}</h3>
                           <div class="districts-grid">
-                            @for (district of group.zones; track district.neighborhood) {
+                            @for (zone of group.zones; track zone.territoryId || getZoneTerritoryPath(zone)) {
                               <div class="district-card active">
-                                <h4 class="district-name">{{ district.neighborhood }}</h4>
-                                <span class="district-badge active">Zone active</span>
+                                <h4 class="district-name">{{ getZoneTerritoryName(zone) }}</h4>
+                                @if (getZoneTerritoryContext(zone)) {
+                                  <p class="district-context">{{ getZoneTerritoryContext(zone) }}</p>
+                                }
+                                <span class="district-badge active">{{ getZoneTerritoryLevelLabel(zone) }}</span>
                               </div>
                             }
                           </div>
@@ -421,10 +424,9 @@
                 <div class="contact-info">
                   <span class="contact-label">Adresse</span>
                   <span class="contact-value">
-                    {{ agency?.address?.doorNumber }} {{ agency?.address?.street
-                    }}<br />
-                    {{ agency?.address?.neighborhood }}, {{
-                    agency?.address?.city }} {{ agency?.address?.postalCode }}
+                    {{ formatStreetAddress(agency?.address) }}<br />
+                    {{ formatTerritoryAddress(agency?.address) }}
+                    {{ agency?.address?.postalCode }}
                   </span>
                 </div>
               </div>
@@ -974,7 +976,7 @@
                   </span>
                   <span class="lieu-choice-address">
                     <i class="material-icons">place</i>
-                    {{ lieu.address.neighborhood }}, {{ lieu.address.city }}
+                    {{ formatTerritoryAddress(lieu.address) }}
                   </span>
                   <span class="lieu-choice-coverage" [class]="coverageClass(lieu.coverageStatus)">
                     {{ coverageLabel(lieu.coverageStatus) }}
@@ -1002,7 +1004,7 @@
               </span>
               <span class="lieu-choice-address">
                 <i class="material-icons">place</i>
-                {{ selectedLieu.address.neighborhood }}, {{ selectedLieu.address.city }}
+                {{ formatTerritoryAddress(selectedLieu.address) }}
               </span>
               <span class="lieu-choice-coverage" [class]="coverageClass(selectedLieu.coverageStatus)">
                 {{ coverageLabel(selectedLieu.coverageStatus) }}

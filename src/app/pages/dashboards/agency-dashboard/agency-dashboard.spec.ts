@@ -24,6 +24,7 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
     updateAgencyZones$: jasmine.Spy;
   };
   let territoryServiceSpy: {
+    getCountries: jasmine.Spy;
     getAllCities: jasmine.Spy;
     getArrondissementsByCity: jasmine.Spy;
     getAllSectors: jasmine.Spy;
@@ -52,6 +53,9 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
       })),
     };
     territoryServiceSpy = {
+      getCountries: jasmine.createSpy('getCountries').and.returnValue(of([
+        { id: 'country-1', name: 'Pays' },
+      ])),
       getAllCities: jasmine.createSpy('getAllCities').and.returnValue(of([])),
       getArrondissementsByCity: jasmine.createSpy('getArrondissementsByCity').and.returnValue(of([])),
       getAllSectors: jasmine.createSpy('getAllSectors').and.returnValue(of([])),
@@ -178,8 +182,37 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
     expect(true).toBe(true);
   });
 
+  it('charge d’abord les pays puis filtre les villes selon le pays choisi', () => {
+    const countries = [
+      { id: 'country-1', name: 'Burkina Faso' },
+      { id: 'country-2', name: 'Niger' },
+    ];
+    const cities = [
+      { id: 'city-1', name: 'Ouagadougou', countryId: 'country-1' },
+      { id: 'city-2', name: 'Niamey', countryId: 'country-2' },
+    ];
+    territoryServiceSpy.getCountries.and.returnValue(of(countries as any));
+    territoryServiceSpy.getAllCities.and.returnValue(of(cities as any));
+
+    component.openZoneModalcouverture();
+
+    expect(territoryServiceSpy.getCountries).toHaveBeenCalled();
+    expect(component.zoneCountries).toEqual(countries as any);
+    expect(component.zoneCities).toEqual([]);
+
+    component.onZoneCountryChange('country-1');
+    expect(component.zoneCities).toEqual([cities[0] as any]);
+
+    component.zoneSelection.cityId = 'city-1';
+    component.zoneSelection.arrondissementId = 'arr-1';
+    component.onZoneCountryChange('country-2');
+    expect(component.zoneSelection.cityId).toBe('');
+    expect(component.zoneSelection.arrondissementId).toBe('');
+    expect(component.zoneCities).toEqual([cities[1] as any]);
+  });
+
   it('propose les secteurs directs et enregistre la zone avec son ID et son niveau', () => {
-    const city = { id: 'city-1', name: 'Ville secteurs' };
+    const city = { id: 'city-1', name: 'Ville secteurs', countryId: 'country-1' };
     const sector = { id: 'sector-1', name: 'Secteur direct', cityId: city.id };
     territoryServiceSpy.getAllCities.and.returnValue(of([city]));
     territoryServiceSpy.getAllSectors.and.returnValue(of([sector]));
@@ -188,6 +221,7 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
     }));
 
     component.openZoneModalcouverture();
+    component.onZoneCountryChange('country-1');
     component.zoneSelection.cityId = city.id;
     component.onZoneCityChange(city.id);
     expect(component.zoneArrondissements).toEqual([]);
@@ -212,14 +246,15 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
 
   it('permet de couvrir directement une ville sans subdivision et réinitialise les dépendances au changement de ville', () => {
     const cities = [
-      { id: 'city-1', name: 'Ville seule' },
-      { id: 'city-2', name: 'Ville avec secteur' },
+      { id: 'city-1', name: 'Ville seule', countryId: 'country-1' },
+      { id: 'city-2', name: 'Ville avec secteur', countryId: 'country-1' },
     ];
     const sector = { id: 'sector-2', name: 'Secteur', cityId: 'city-2' };
     territoryServiceSpy.getAllCities.and.returnValue(of(cities));
     territoryServiceSpy.getAllSectors.and.returnValue(of([sector]));
 
     component.openZoneModalcouverture();
+    component.onZoneCountryChange('country-1');
     component.onZoneCityChange(cities[0].id);
     expect(component.isZoneSelectionValid).toBeTrue();
 
@@ -232,7 +267,7 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
   });
 
   it('filtre arrondissement, secteur et quartier par leurs rattachements et réinitialise les enfants', () => {
-    const city = { id: 'city-1', name: 'Ville complète' };
+    const city = { id: 'city-1', name: 'Ville complète', countryId: 'country-1' };
     const arrondissement = { id: 'arr-1', name: 'Arrondissement 1', cityId: city.id };
     const otherArrondissement = { id: 'arr-2', name: 'Arrondissement 2', cityId: city.id };
     const sector = { id: 'sector-1', name: 'Secteur 1', arrondissementId: arrondissement.id };
@@ -244,6 +279,7 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
     territoryServiceSpy.getAllNeighborhoods.and.returnValue(of([neighborhood] as any));
 
     component.openZoneModalcouverture();
+    component.onZoneCountryChange('country-1');
     component.onZoneCityChange(city.id);
     component.onZoneArrondissementChange(arrondissement.id);
     expect(component.zoneSectors.map((item) => item.id)).toEqual([sector.id]);
@@ -262,10 +298,15 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
 
   it('n’autorise pas la sauvegarde si le découpage territorial n’a pas pu être chargé', () => {
     spyOn(console, 'error');
-    territoryServiceSpy.getAllCities.and.returnValue(of([{ id: 'city-1', name: 'Ville' }]));
+    territoryServiceSpy.getAllCities.and.returnValue(of([{
+      id: 'city-1',
+      name: 'Ville',
+      countryId: 'country-1',
+    }]));
     territoryServiceSpy.getAllSectors.and.returnValue(throwError(() => new Error('API indisponible')));
 
     component.openZoneModalcouverture();
+    component.onZoneCountryChange('country-1');
     component.onZoneCityChange('city-1');
 
     expect(component.zoneTerritoriesLoaded).toBeFalse();

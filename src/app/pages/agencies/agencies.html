@@ -1,21 +1,26 @@
 <div class="agencies-page">
   <div class="page-header">
     <div class="container">
-      <h1 class="page-title">Agences de Collecte</h1>
-      <p class="page-subtitle">
-        Découvrez toutes les agences de collecte de déchets disponibles dans votre région.
-        Comparez leurs services, zones de couverture et tarifs pour choisir celle qui vous convient le mieux.
-      </p>
+      <div class="agency-page-heading">
+        <div class="agency-page-intro">
+          <h1 class="page-title">Agences de Collecte</h1>
+          <p class="page-subtitle">
+            Découvrez toutes les agences de collecte de déchets disponibles dans votre région.
+            Comparez leurs services, zones de couverture et tarifs pour choisir celle qui vous convient le mieux.
+          </p>
+        </div>
+        @if (currentUser?.subscribedAgencyId || currentUser?.agencyId) {
+          <a
+            class="qa-btn agency-home-action"
+            [routerLink]="['/agencies', currentUser?.subscribedAgencyId || currentUser?.agencyId]"
+          >
+            <i class="material-icons" aria-hidden="true">business</i>
+            <span>Mon agence</span>
+            <i class="material-icons agency-home-arrow" aria-hidden="true">arrow_forward</i>
+          </a>
+        }
+      </div>
     </div>
-    <!-- <div class="quick-actions"> -->
-    @if (currentUser?.subscribedAgencyId || currentUser?.agencyId) {
-    <button class="btn btn-secondary m-5" [routerLink]="['/agencies', currentUser?.subscribedAgencyId || currentUser?.agencyId]">
-      <i class="material-icons">business</i>
-      Mon agence
-    </button>
-    }
-
-    <!-- </div> -->
   </div>
 
   <div class="container">

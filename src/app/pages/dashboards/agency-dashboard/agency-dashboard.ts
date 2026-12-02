@@ -70,6 +70,7 @@ import { MatExpansionModule } from "@angular/material/expansion";
 import {
   Arrondissement,
   City,
+  Country,
   Quartier,
   Sector,
 } from "../../../models/countries-org.model";
@@ -4171,6 +4172,10 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     );
   }
 
+  zoneCountries: Country[] = [];
+  zoneLocationOptionsLoaded = false;
+  zoneCountryId = "";
+  isLoadingZoneOptions = false;
   cities: City[] = [];
   zoneSelection = {
     cityId: "",
@@ -4194,6 +4199,11 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     }));
   }
 
+  get zoneCities(): City[] {
+    if (!this.zoneCountryId) return [];
+    return this.cities.filter((city) => this.cityCountryId(city) === this.zoneCountryId);
+  }
+
   get isZoneSelectionValid(): boolean {
     return !this.getZoneSelectionError();
   }
@@ -4203,8 +4213,16 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     return value?.id || value?._id || "";
   }
 
+  private cityCountryId(city: City): string {
+    return this.relationId(city.countryId || city.country);
+  }
+
   private getZoneSelectionError(): string | null {
-    const city = this.cities.find((item) => item.id === this.zoneSelection.cityId);
+    if (this.isLoadingZoneOptions) return "Le chargement des pays et des villes est en cours.";
+    if (!this.zoneCountries.some((country) => country.id === this.zoneCountryId)) {
+      return "Veuillez sélectionner un pays.";
+    }
+    const city = this.zoneCities.find((item) => item.id === this.zoneSelection.cityId);
     if (!city) return "Veuillez sélectionner une ville.";
     if (this.isLoadingZoneTerritories) return "Le découpage territorial est en cours de chargement.";
     if (!this.zoneTerritoriesLoaded) return "Le découpage territorial n’a pas pu être vérifié. Réessayez.";
@@ -4290,6 +4308,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     this.showZoneModalcouverture = true;
     this.zoneFormError = null;
     this.zoneFormDetailedErrors = {};
+    this.zoneCountryId = "";
     this.zoneSelection = {
       cityId: "",
       arrondissementId: "",
@@ -4298,20 +4317,44 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     };
     this.resetZoneTerritories();
     this.zoneTerritoriesLoaded = false;
-    if (this.cities.length) return;
+    if (this.zoneLocationOptionsLoaded || this.isLoadingZoneOptions) return;
 
-    this.isLoadingZoneTerritories = true;
-    this.territoryService.getAllCities().subscribe({
-      next: (cities) => {
+    const requestId = ++this.zoneTerritoryRequestId;
+    this.isLoadingZoneOptions = true;
+    forkJoin({
+      countries: this.territoryService.getCountries(),
+      cities: this.territoryService.getAllCities(),
+    }).subscribe({
+      next: ({ countries, cities }) => {
+        if (requestId !== this.zoneTerritoryRequestId) return;
+        this.zoneCountries = countries;
         this.cities = cities;
-        this.isLoadingZoneTerritories = false;
+        this.zoneLocationOptionsLoaded = true;
+        this.isLoadingZoneOptions = false;
       },
       error: (error) => {
-        console.error("Erreur chargement des villes :", error);
-        this.isLoadingZoneTerritories = false;
-        this.zoneFormError = "Impossible de charger les villes. Veuillez réessayer.";
+        if (requestId !== this.zoneTerritoryRequestId) return;
+        console.error("Erreur chargement des pays et des villes :", error);
+        this.isLoadingZoneOptions = false;
+        this.zoneFormError = "Impossible de charger les pays et les villes. Veuillez réessayer.";
       },
     });
+  }
+
+  onZoneCountryChange(countryId: string): void {
+    this.zoneTerritoryRequestId++;
+    this.zoneCountryId = countryId;
+    this.zoneSelection = {
+      cityId: "",
+      arrondissementId: "",
+      sectorId: "",
+      neighborhoodIds: [],
+    };
+    this.resetZoneTerritories();
+    this.isLoadingZoneTerritories = false;
+    this.zoneTerritoriesLoaded = false;
+    this.zoneFormError = null;
+    this.zoneFormDetailedErrors = {};
   }
 
   onZoneCityChange(cityId: string): void {
@@ -4330,8 +4373,11 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     this.zoneFormError = null;
     this.zoneFormDetailedErrors = {};
     this.zoneTerritoriesLoaded = false;
-    const city = this.cities.find((item) => item.id === cityId);
-    if (!city) return;
+    const city = this.zoneCities.find((item) => item.id === cityId);
+    if (!city) {
+      this.isLoadingZoneTerritories = false;
+      return;
+    }
 
     this.isLoadingZoneTerritories = true;
     forkJoin({
@@ -4411,7 +4457,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   }
 
   private selectedZonePayloads(): AgencyZoneTerritory[] {
-    const city = this.cities.find((item) => item.id === this.zoneSelection.cityId);
+    const city = this.zoneCities.find((item) => item.id === this.zoneSelection.cityId);
     if (!city) return [];
     const arrondissement = this.zoneArrondissements.find(
       (item) => item.id === this.zoneSelection.arrondissementId,
@@ -4503,6 +4549,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   closeZoneModalcouverture(): void {
     this.zoneTerritoryRequestId++;
     this.isLoadingZoneTerritories = false;
+    this.isLoadingZoneOptions = false;
     this.zoneTerritoriesLoaded = false;
     this.showZoneModalcouverture = false;
     // Réinitialiser les erreurs lors de la fermeture du modal
