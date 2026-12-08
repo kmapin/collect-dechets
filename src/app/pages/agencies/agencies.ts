@@ -143,6 +143,7 @@ currentUser!: any ;
    * autre agence, ou un visiteur non connecté. */
   canSeeClientCount(agency: any): boolean {
     if (!this.currentUser) return false;
+    if (typeof agency.totalClients !== 'number' || !Number.isFinite(agency.totalClients)) return false;
     if (this.currentUser.role === 'super_admin' || this.currentUser.role === 'municipality') return true;
     return this.currentUser.role === 'manager' && this.currentUser.agencyId === agency._id;
   }
@@ -204,7 +205,9 @@ currentUser!: any ;
       incidents: apiAgency.incidents || [],
       rating: apiAgency.rating ?? null,
       ratingsCount: apiAgency.ratingsCount || 0,
-      totalClients: apiAgency.totalClients || (apiAgency.clients ? apiAgency.clients.length : 0),
+      totalClients: Number.isFinite(apiAgency.totalClients)
+        ? apiAgency.totalClients
+        : Array.isArray(apiAgency.clients) ? apiAgency.clients.length : undefined,
       acceptTerms: apiAgency.acceptTerms || false,
       receiveOffers: apiAgency.receiveOffers || false,
       isActive: apiAgency.isActive !== undefined ? apiAgency.isActive : true,
@@ -281,7 +284,7 @@ applyFilters(): void {
         case 'price':
           return this.getMinPrice(a) - this.getMinPrice(b);
         case 'clients':
-          return b.totalClients - a.totalClients;
+          return (b.totalClients ?? 0) - (a.totalClients ?? 0);
         default:
           return 0;
       }

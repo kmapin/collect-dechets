@@ -52,7 +52,7 @@ export interface Agency {
   clients: AgencyClient[];
   rating: number | null;
   ratingsCount?: number;
-  totalClients: number;
+  totalClients?: number;
   acceptTerms: boolean;
   receiveOffers: boolean;
   isActive: boolean;

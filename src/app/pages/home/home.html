@@ -309,7 +309,7 @@
                     @if (canSeeClientCount(agency)) {
                       <div class="info-item">
                         <i class="material-icons">people</i>
-                        <span>{{ agency.totalClients }} clients</span>
+                        <span>{{ agency.totalClients }} {{ agency.totalClients === 1 ? 'client' : 'clients' }}</span>
                       </div>
                     }
                 </div>

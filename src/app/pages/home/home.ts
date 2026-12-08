@@ -29,6 +29,7 @@ export class Home  implements OnInit {
   canSeeClientCount(agency: Agency): boolean {
     const user = this.authService.getCurrentUser();
     if (!user) return false;
+    if (typeof agency.totalClients !== 'number' || !Number.isFinite(agency.totalClients)) return false;
     if (user.role === 'super_admin' || user.role === 'municipality') return true;
     return user.role === 'manager' && user.agencyId === agency._id;
   }
@@ -457,7 +458,9 @@ private mapApiAgency(apiAgency: any): Agency {
     incidents: apiAgency.incidents || [],
     rating: apiAgency.rating ?? null,
     ratingsCount: apiAgency.ratingsCount || 0,
-    totalClients: apiAgency.totalClients || (apiAgency.clients ? apiAgency.clients.length : 0),
+    totalClients: Number.isFinite(apiAgency.totalClients)
+      ? apiAgency.totalClients
+      : Array.isArray(apiAgency.clients) ? apiAgency.clients.length : undefined,
     acceptTerms: apiAgency.acceptTerms || false,
     receiveOffers: apiAgency.receiveOffers || false,
     isActive: apiAgency.isActive !== undefined ? apiAgency.isActive : true,
@@ -539,7 +542,7 @@ generateRandomStarsList(): void {
         case 'price':
           return this.getMinPrice(a) - this.getMinPrice(b);
         case 'clients':
-          return b.totalClients - a.totalClients;
+          return (b.totalClients ?? 0) - (a.totalClients ?? 0);
         default:
           return 0;
       }
