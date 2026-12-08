@@ -266,6 +266,7 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
       neighborhood: '',
       neighborhoodId: '',
     };
+    this.syncDefaultPositionFromTerritory();
     if (!city) {
       if (value !== null) this.territoryError = 'La ville sélectionnée n’est plus disponible.';
       this.finishTerritoryRestore(requestId);
@@ -333,6 +334,7 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
       neighborhood: '',
       neighborhoodId: '',
     };
+    this.syncDefaultPositionFromTerritory();
     if (!arrondissement) {
       if (value !== null) this.territoryError = 'L’arrondissement sélectionné n’est plus disponible.';
       this.finishTerritoryRestore(requestId);
@@ -394,6 +396,7 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
       neighborhood: '',
       neighborhoodId: '',
     };
+    this.syncDefaultPositionFromTerritory();
     if (!sector) {
       if (value !== null) this.territoryError = 'Le secteur sélectionné n’est plus disponible.';
       this.finishTerritoryRestore(requestId);
@@ -440,6 +443,7 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
       neighborhood: neighborhood?.name ?? '',
       neighborhoodId: neighborhood?.id ?? '',
     };
+    this.syncDefaultPositionFromTerritory();
   }
 
   private loadCitySectors(city: City, requestId: number, saved: SavedTerritories | null): void {
@@ -594,13 +598,28 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
   // ── Position GPS (carte Leaflet, même convention que profile.ts) ────────
 
   private initLocationMap(container: HTMLDivElement): void {
-    const lat = this.form.latitude ?? this.DEFAULT_MAP_CENTER[0];
-    const lng = this.form.longitude ?? this.DEFAULT_MAP_CENTER[1];
+    const position = this.positionFor(this.form);
+    const center = position ?? this.DEFAULT_MAP_CENTER;
 
-    this.locationMap = L.map(container, { center: [lat, lng], zoom: 15, zoomControl: true });
+    this.locationMap = L.map(container, { center, zoom: 15, zoomControl: true });
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap', maxZoom: 19,
     }).addTo(this.locationMap);
+
+    if (position) this.setLocationMarker(position);
+    this.locationMap.on('click', (e: L.LeafletMouseEvent) => {
+      this.applyPosition(e.latlng.lat, e.latlng.lng);
+    });
+
+    setTimeout(() => this.locationMap?.invalidateSize(), 200);
+  }
+
+  private setLocationMarker(position: [number, number]): void {
+    if (!this.locationMap) return;
+    if (this.locationMarker) {
+      this.locationMarker.setLatLng(position);
+      return;
+    }
 
     const pinIcon = L.icon({
       iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
@@ -611,22 +630,63 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
       popupAnchor: [1, -34],
       shadowSize: [41, 41],
     });
-    this.locationMarker = L.marker([lat, lng], { draggable: true, icon: pinIcon }).addTo(this.locationMap);
+    this.locationMarker = L.marker(position, { draggable: true, icon: pinIcon }).addTo(this.locationMap);
     this.locationMarker.on('dragend', () => {
-      const pos = this.locationMarker!.getLatLng();
+      const pos = this.locationMarker?.getLatLng();
+      if (!pos) return;
       this.applyPosition(pos.lat, pos.lng);
     });
-    this.locationMap.on('click', (e: L.LeafletMouseEvent) => {
-      this.applyPosition(e.latlng.lat, e.latlng.lng);
-    });
-
-    setTimeout(() => this.locationMap?.invalidateSize(), 200);
   }
 
   private applyPosition(lat: number, lng: number): void {
     this.form = { ...this.form, latitude: lat, longitude: lng };
-    this.locationMarker?.setLatLng([lat, lng]);
+    this.setLocationMarker([lat, lng]);
     this.locationMap?.setView([lat, lng], this.locationMap.getZoom());
+  }
+
+  private syncDefaultPositionFromTerritory(): void {
+    if (this.restoringEdit) return;
+
+    const selectedUnits = [
+      this.neighborhoods.find((unit) => unit.id === this.form.neighborhoodId),
+      this.sectors.find((unit) => unit.id === this.form.sectorId),
+      this.arrondissements.find((unit) => unit.id === this.form.arrondissementId),
+      this.cities.find((unit) => unit.id === this.form.cityId),
+    ];
+    const position = selectedUnits
+      .map((unit) => this.positionFor(unit))
+      .find((coordinates): coordinates is [number, number] => coordinates !== null);
+
+    if (position) {
+      this.applyPosition(position[0], position[1]);
+      return;
+    }
+
+    this.form = { ...this.form, latitude: null, longitude: null };
+    this.locationMarker?.remove();
+    this.locationMarker = undefined;
+    this.locationMap?.setView(this.DEFAULT_MAP_CENTER, 15);
+  }
+
+  private positionFor(
+    unit: { latitude?: number | null; longitude?: number | null } | null | undefined,
+  ): [number, number] | null {
+    const latitude = unit?.latitude;
+    const longitude = unit?.longitude;
+    if (
+      typeof latitude !== 'number'
+      || !Number.isFinite(latitude)
+      || latitude < -90
+      || latitude > 90
+      || typeof longitude !== 'number'
+      || !Number.isFinite(longitude)
+      || longitude < -180
+      || longitude > 180
+      || (latitude === 0 && longitude === 0)
+    ) {
+      return null;
+    }
+    return [latitude, longitude];
   }
 
   useMyLocation(): void {
@@ -677,6 +737,7 @@ export class ServiceLocationsComponent implements OnInit, OnDestroy {
 
   ouvrirEdition(loc: ServiceLocation): void {
     this.editingId = loc._id;
+    this.restoringEdit = false;
     const cityMatches = this.cities.filter((city) => city.name === loc.address.city);
     const city = loc.address.cityId
       ? this.cities.find((item) => item.id === loc.address.cityId)

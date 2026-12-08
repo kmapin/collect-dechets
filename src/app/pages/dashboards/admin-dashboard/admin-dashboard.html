@@ -3052,14 +3052,15 @@
 }
 
 @if (visibleIncidentDrawer && selectedIncident) {
-<div class="drawer-overlay" appScrollLock>
-  <div class="drawer-content drawer-content-wide" (click)="$event.stopPropagation()">
+<div class="drawer-overlay incident-drawer-overlay" appScrollLock>
+  <div class="drawer-content drawer-content-wide incident-details-drawer" (click)="$event.stopPropagation()">
 
     <!-- En-tête -->
     <div class="drawer-header">
       <h3>Détails de l'Incident</h3>
-      <button class="drawer-close-btn" (click)="visibleIncidentDrawer = false">
-        <i class="material-icons">close</i>
+      <button class="drawer-close-btn" type="button" aria-label="Fermer les détails de l'incident"
+        (click)="visibleIncidentDrawer = false">
+        <i class="material-icons" aria-hidden="true">close</i>
       </button>
     </div>
 
@@ -3080,7 +3081,7 @@
         <h2 class="incident-drawer-type">
           {{ getIncidentTypeText(selectedIncident.type | lowercase) }}
         </h2>
-        <p class="incident-drawer-date">
+        <p class="incident-drawer-date" *ngIf="selectedIncident.date">
           <i class="material-icons">schedule</i>
           {{ selectedIncident.date | date:'dd MMMM yyyy à HH:mm' }}
         </p>
@@ -3166,16 +3167,16 @@
         </p>
       </div>
 
-    </div>
+      <div class="drawer-section incident-drawer-resolution"
+        *ngIf="canResolveIncidents() && (selectedIncident.status) !== 'resolved'">
+        <h4 class="drawer-section-title">
+          <i class="material-icons">edit_note</i> Commentaire de résolution
+        </h4>
+        <textarea class="resolution-textarea" rows="3" aria-label="Commentaire de résolution"
+          placeholder="Décrire la résolution (ex: Problème résolu après intervention de l'équipe)…"
+          [(ngModel)]="resolutionComment"></textarea>
+      </div>
 
-    <div class="drawer-section" *ngIf="canResolveIncidents() && (selectedIncident.status) !== 'resolved'">
-      <h4 class="drawer-section-title">
-        <i class="material-icons">edit_note</i> Commentaire de résolution
-      </h4>
-      <textarea class="resolution-textarea" rows="3"
-        placeholder="Décrire la résolution (ex: Problème résolu après intervention de l'équipe)…"
-        [(ngModel)]="resolutionComment">
-        </textarea>
     </div>
 
     <!-- Pied — actions -->

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { TerritorialUnit } from '../models/models';
@@ -42,6 +43,7 @@ describe('UnitDetailComponent', () => {
     await TestBed.configureTestingModule({
       imports: [UnitDetailComponent],
       providers: [
+        provideHttpClient(),
         provideRouter([]),
         { provide: ActivatedRoute, useValue: { paramMap: routeIds.asObservable() } },
         { provide: ConfirmDialogService, useValue: { confirm } },
@@ -76,6 +78,15 @@ describe('UnitDetailComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Bobo-Dioulasso');
     expect(fixture.nativeElement.querySelector('.unit-location-map')).toBeNull();
     expect(fixture.nativeElement.querySelector('app-status-pill')).toBeNull();
+  });
+
+  it('offers a direct action to add coordinates when a unit has none', () => {
+    const link = fixture.nativeElement.querySelector('.coordinates-entry-link') as HTMLAnchorElement | null;
+
+    expect(fixture.nativeElement.textContent).toContain('Non renseignées');
+    expect(link).not.toBeNull();
+    expect(link?.getAttribute('href')).toBe('/territorial/units/city-1/edit');
+    expect(link?.textContent?.trim()).toBe('Ajouter des coordonnées');
   });
 
   it('uses the shared confirmation dialog before deleting a unit', async () => {

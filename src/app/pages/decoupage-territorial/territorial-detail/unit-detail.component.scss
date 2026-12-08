@@ -73,6 +73,17 @@ h3 {
   margin-top: 20px;
 }
 
+.coordinates-missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.coordinates-entry-link {
+  text-decoration: none;
+}
+
 .coordinates-map-heading {
   display: flex;
   justify-content: space-between;

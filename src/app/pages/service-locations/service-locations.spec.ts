@@ -147,6 +147,51 @@ describe('ServiceLocationsComponent - découpage dynamique', () => {
     expect(component.form.neighborhoodId).toBe('');
   });
 
+  it('préremplit la position depuis l’unité géographique la plus précise disponible', () => {
+    const cityWithCoordinates = { ...city, latitude: 12.1, longitude: -1.6 };
+    const arrondissementWithCoordinates = { ...arrondissement, latitude: 12.2, longitude: -1.5 };
+    const sectorWithCoordinates = { ...sectorInArrondissement, latitude: 12.3, longitude: -1.4 };
+    const neighborhoodWithoutCoordinates = {
+      ...neighborhood,
+      id: 'neighborhood-without-coordinates',
+      latitude: null,
+      longitude: null,
+    };
+    const neighborhoodWithCoordinates = {
+      ...neighborhood,
+      id: 'neighborhood-with-coordinates',
+      latitude: 12.4,
+      longitude: -1.3,
+    };
+    component.cities = [cityWithCoordinates, cityWithoutSubdivisions];
+    territoryService.getArrondissementsByCity.and.returnValue(of([arrondissementWithCoordinates]));
+    territoryService.getSectorsByArrondissement.and.returnValue(of([sectorWithCoordinates]));
+    territoryService.getNeighborhoodsBySector.and.returnValue(of([
+      neighborhoodWithoutCoordinates,
+      neighborhoodWithCoordinates,
+    ]));
+
+    component.onCityChange(city.id);
+    expect(component.form.latitude).toBe(12.1);
+    expect(component.form.longitude).toBe(-1.6);
+
+    component.onArrondissementChange(arrondissement.id);
+    expect(component.form.latitude).toBe(12.2);
+    expect(component.form.longitude).toBe(-1.5);
+
+    component.onSectorChange(sectorInArrondissement.id);
+    expect(component.form.latitude).toBe(12.3);
+    expect(component.form.longitude).toBe(-1.4);
+
+    component.onNeighborhoodChange(neighborhoodWithoutCoordinates.id);
+    expect(component.form.latitude).toBe(12.3);
+    expect(component.form.longitude).toBe(-1.4);
+
+    component.onNeighborhoodChange(neighborhoodWithCoordinates.id);
+    expect(component.form.latitude).toBe(12.4);
+    expect(component.form.longitude).toBe(-1.3);
+  });
+
   it('restaure les choix territoriaux existants à l’édition', () => {
     component.editingId = 'location-1';
     component.form = {
@@ -159,6 +204,8 @@ describe('ServiceLocationsComponent - découpage dynamique', () => {
       sectorId: sectorInArrondissement.id,
       neighborhood: neighborhood.name,
       neighborhoodId: neighborhood.id,
+      latitude: 12.40484,
+      longitude: -1.50766,
     };
 
     component.onCityChange(city.id, true);
@@ -166,7 +213,30 @@ describe('ServiceLocationsComponent - découpage dynamique', () => {
     expect(component.form.arrondissementId).toBe(arrondissement.id);
     expect(component.form.sectorId).toBe(sectorInArrondissement.id);
     expect(component.form.neighborhoodId).toBe(neighborhood.id);
+    expect(component.form.latitude).toBe(12.40484);
+    expect(component.form.longitude).toBe(-1.50766);
     expect(component.hasFormChanged()).toBeFalse();
+  });
+
+  it('utilise les coordonnées du secteur lorsqu’il est changé pendant l’édition', () => {
+    const sectorWithCoordinates = {
+      ...sectorInArrondissement,
+      latitude: 11.1650481983104,
+      longitude: -4.30524003415437,
+    };
+    component.editingId = 'location-1';
+    component.sectors = [sectorWithCoordinates];
+    component.form = {
+      ...component.form,
+      latitude: 12.40484,
+      longitude: -1.50766,
+    };
+    territoryService.getNeighborhoodsBySector.and.returnValue(of([]));
+
+    component.onSectorChange(sectorWithCoordinates.id);
+
+    expect(component.form.latitude).toBe(11.1650481983104);
+    expect(component.form.longitude).toBe(-4.30524003415437);
   });
 
   it('réinitialise les niveaux enfants quand l’arrondissement ou le secteur change', () => {

@@ -49,7 +49,15 @@
                 @if (coordinatesFor(u); as coordinates) {
                   Latitude : {{ coordinates.latitude }} · Longitude : {{ coordinates.longitude }}
                 } @else {
-                  Non renseignées
+                  <div class="coordinates-missing">
+                    <span>Non renseignées</span>
+                    <a
+                      class="btn btn-secondary coordinates-entry-link"
+                      [routerLink]="['/territorial/units', u.id, 'edit']"
+                    >
+                      Ajouter des coordonnées
+                    </a>
+                  </div>
                 }
               </dd>
             </div>

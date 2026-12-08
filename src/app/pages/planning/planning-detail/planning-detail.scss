@@ -769,6 +769,7 @@ $shadow-hover: 0 4px 20px rgba(0,0,0,.10);
 }
 .map-legend {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 16px;
   padding: 12px 20px;
@@ -782,10 +783,13 @@ $shadow-hover: 0 4px 20px rgba(0,0,0,.10);
 .ml-line {
   width: 20px; height: 0; border-top: 2px dashed; flex-shrink: 0;
 }
-.ml-circle {
-  width: 14px; height: 14px; border-radius: 50%; border: 2px solid; flex-shrink: 0;
-}
 .pd-map { height: 340px; }
+.map-coverage-status {
+  margin: 8px 0 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.5;
+}
 
 .history-table-wrap {
   background: #fff;
@@ -1090,9 +1094,10 @@ $shadow-hover: 0 4px 20px rgba(0,0,0,.10);
 }
 .rc-client-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .rc-client-name { font-size: 13px; font-weight: 600; color: #1e293b; }
-.rc-client-neighborhood {
+.rc-client-location {
   display: flex; align-items: center; gap: 3px;
   font-size: 11px; color: #94a3b8;
+  overflow-wrap: anywhere;
   mat-icon { font-size: 13px; width: 13px; height: 13px; }
 }
 .rc-client-status {

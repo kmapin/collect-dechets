@@ -2629,6 +2629,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
       compliance_issue: "Non-conformité",
       complaint: "Réclamation",
       technical_issue: "Problème technique",
+      other: "Autre",
       problem: "Collecte manquée",
       regular: "Incident non précisé",
     };

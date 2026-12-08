@@ -1,6 +1,6 @@
 import {
   Component, OnInit, OnDestroy, signal, computed, inject,
-  ViewChild, ElementRef, AfterViewInit,
+  ViewChild, ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,10 +13,13 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MessageService } from 'primeng/api';
+import { forkJoin } from 'rxjs';
 import * as L from 'leaflet';
 import { PlanningService } from '../services/planning.service';
 import { Planning, TeamApi } from '../models/planning.model';
 import { AgencyService } from '../../../services/agency.service';
+import { TerritoryHttpService } from '../../../services/territory-http.service';
+import { Arrondissement, City, Quartier, Sector } from '../../../models/countries-org.model';
 import { formatFrDate, formatFrDateTime } from '../../../shared/format.util';
 import { Breadcrumb, BreadcrumbItem } from '../../../shared/breadcrumb/breadcrumb';
 import { AuthService } from '../../../services/auth.service';
@@ -34,10 +37,19 @@ interface ActivityEvent {
 }
 
 interface PlanningCollecte {
-  id: string; clientId: string; clientName: string; clientNeighborhood: string; status: string;
+  id: string; clientId: string; clientName: string; clientLocation: string; status: string;
   failureReason: string | null; comment: string | null;
   latitude: number | null; longitude: number | null;
   newDate: string | null;
+}
+type CoverageTerritoryLevel = 'ville' | 'arrondissement' | 'secteur' | 'quartier';
+interface CoverageTerritory {
+  id: string;
+  parentId: string | undefined;
+  level: CoverageTerritoryLevel;
+  name: string;
+  latitude: number | null;
+  longitude: number | null;
 }
 interface PlanningStats {
   totalHouseholds: number; householdsCollected: number; completionRate: number;
@@ -66,18 +78,22 @@ interface Notification {
   templateUrl: './planning-detail.html',
   styleUrl: './planning-detail.scss',
 })
-export class PlanningDetailComponent implements OnInit, AfterViewInit, OnDestroy {
-  @ViewChild('mapEl') mapElRef!: ElementRef<HTMLDivElement>;
+export class PlanningDetailComponent implements OnInit, OnDestroy {
+  @ViewChild('mapEl')
+  set mapElRef(element: ElementRef<HTMLDivElement> | undefined) {
+    if (element && !this.leafletMap) this._initMap(element.nativeElement);
+  }
 
   private route        = inject(ActivatedRoute);
   private router       = inject(Router);
   private svc          = inject(PlanningService);
   private msg          = inject(MessageService);
   private agencySvc    = inject(AgencyService);
+  private territorySvc = inject(TerritoryHttpService);
   private auth         = inject(AuthService);
   private confirmDialog = inject(ConfirmDialogService);
 
-  private leafletMap!: L.Map;
+  private leafletMap?: L.Map;
 
   // ── Formatage de dates ─────
   formatFrDate     = formatFrDate;
@@ -91,6 +107,14 @@ export class PlanningDetailComponent implements OnInit, AfterViewInit, OnDestroy
   activeSection = signal('info');
   isActioning   = signal(false);
   planning      = signal<Planning | null>(null);
+  isCoveragePlanning = computed(() => {
+    const type = this.planning()?.type;
+    return type === 'zone' || type === 'secteur';
+  });
+  isLoadingCoverage = signal(false);
+  coverageMarkerCount = signal(0);
+  coverageMapError = signal<string | null>(null);
+  private coverageTerritories: CoverageTerritory[] = [];
 
   // Chemin réel emprunté pour arriver ici (ex: depuis l'historique d'un client),
   // transporté via router state — voir shared/breadcrumb-trail.util.ts. Absent
@@ -132,7 +156,7 @@ export class PlanningDetailComponent implements OnInit, AfterViewInit, OnDestroy
     return this.collectes().filter((c) => {
       if (statut !== 'all' && c.status !== statut) return false;
       if (!terme) return true;
-      return c.clientName.toLowerCase().includes(terme) || c.clientNeighborhood.toLowerCase().includes(terme);
+      return c.clientName.toLowerCase().includes(terme) || c.clientLocation.toLowerCase().includes(terme);
     });
   });
   collectesTotalItems = computed(() => this.filteredCollectes().length);
@@ -364,14 +388,9 @@ export class PlanningDetailComponent implements OnInit, AfterViewInit, OnDestroy
     this._loadTeams();
   }
 
-  ngAfterViewInit(): void {
-    setTimeout(() => {
-      if (!this.notFound()) this._initMap();
-    }, 600);
-  }
-
   ngOnDestroy(): void {
-    if (this.leafletMap) this.leafletMap.remove();
+    this.leafletMap?.remove();
+    this.leafletMap = undefined;
   }
 
 
@@ -382,6 +401,7 @@ export class PlanningDetailComponent implements OnInit, AfterViewInit, OnDestroy
         this._buildActivities(p);
         this._loadExecutionIncidentsNotifications(id);
         this._loadAgencyName(p.agencyId);
+        if (p.type === 'zone' || p.type === 'secteur') this._loadCoverageTerritories();
         this.isLoading.set(false);
       },
       error: () => {
@@ -421,16 +441,43 @@ export class PlanningDetailComponent implements OnInit, AfterViewInit, OnDestroy
 
   private _mapCollecte(c: any): PlanningCollecte {
     const client = c.clientId;
+    const serviceLocation = typeof c.serviceLocationId === 'object' ? c.serviceLocationId : null;
+    const serviceAddress = serviceLocation?.address;
+    const clientAddress = client?.address;
+    const serviceLocationAddress = [
+      serviceAddress?.doorNumber,
+      serviceAddress?.street,
+      serviceAddress?.neighborhood,
+      serviceAddress?.sector,
+      serviceAddress?.arrondissement,
+      serviceAddress?.city,
+    ].filter(Boolean).join(', ');
+    const clientAddressLabel = [
+      clientAddress?.doorNumber,
+      clientAddress?.street,
+      clientAddress?.neighborhood,
+      clientAddress?.sector,
+      clientAddress?.arrondissement,
+      clientAddress?.city,
+    ].filter(Boolean).join(', ');
+    const clientLocation = [
+      serviceLocation?.name,
+      serviceLocationAddress,
+    ].filter(Boolean).join(' — ') || clientAddressLabel;
+    const locationCoordinates = serviceAddress?.latitude != null && serviceAddress?.longitude != null
+      ? serviceAddress
+      : clientAddress;
+
     return {
       id: c._id,
       clientId: typeof client === 'string' ? client : client?._id,
       clientName: client?.firstName ? `${client.firstName} ${client.lastName}` : '—',
-      clientNeighborhood: client?.address?.neighborhood || '',
+      clientLocation,
       status: c.status,
       failureReason: c.failureReason ?? null,
       comment: c.comment ?? null,
-      latitude: typeof client?.address?.latitude === 'number' ? client.address.latitude : null,
-      longitude: typeof client?.address?.longitude === 'number' ? client.address.longitude : null,
+      latitude: typeof locationCoordinates?.latitude === 'number' ? locationCoordinates.latitude : null,
+      longitude: typeof locationCoordinates?.longitude === 'number' ? locationCoordinates.longitude : null,
       newDate: this.todayIso,
     };
   }
@@ -914,58 +961,186 @@ export class PlanningDetailComponent implements OnInit, AfterViewInit, OnDestroy
 
   // ── Leaflet map ───────────────────────────────────────────────
   private collecteMarkersLayer?: L.LayerGroup;
+  private coverageMarkersLayer?: L.LayerGroup;
+  private coverageMarkerCoordinates: [number, number][] = [];
 
-  private _initMap(): void {
-    if (!this.mapElRef?.nativeElement) return;
-    const p = this.planning();
+  private _initMap(container: HTMLDivElement): void {
+    if (this.leafletMap) return;
     const center: [number, number] = [12.3647, -1.5337];
 
-    this.leafletMap = L.map(this.mapElRef.nativeElement, { center, zoom: 13, zoomControl: true });
+    const map = L.map(container, { center, zoom: 13, zoomControl: true });
+    this.leafletMap = map;
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap', maxZoom: 19,
-    }).addTo(this.leafletMap);
+    }).addTo(map);
 
-    L.circle(center, { radius: 600, color: '#16a34a', fillColor: '#16a34a', fillOpacity: 0.1, weight: 2 })
-      .bindTooltip(p?.libelle ?? 'Zone de collecte').addTo(this.leafletMap);
-
-    this.collecteMarkersLayer = L.layerGroup().addTo(this.leafletMap);
-    // Les Collecte peuvent déjà être chargées si la réponse HTTP est arrivée avant ce
-    // setTimeout(600ms) de ngAfterViewInit — sinon _loadCollectes() se chargera lui-même
-    // de dessiner les points une fois sa propre réponse arrivée.
+    this.collecteMarkersLayer = L.layerGroup().addTo(map);
+    this.coverageMarkersLayer = L.layerGroup().addTo(map);
+    this._renderCoverageMarkers();
+    // Les collectes peuvent arriver avant ou après la création du conteneur de carte.
     this._renderCollectePoints();
+    requestAnimationFrame(() => map.invalidateSize({ pan: false }));
   }
 
   /**
-   * Place sur la carte les positions RÉELLES (User.address.latitude/longitude) des
-   * clients effectivement inclus dans ce planning — une Collecte = un client réel, jamais
-   * un point inventé. Un client sans coordonnées enregistrées est simplement omis (aucune
-   * position de repli fictive) ; si aucun client n'a de coordonnées, la carte reste
-   * affichée (fond de carte + cercle de zone) sans point ni itinéraire.
+   * Charge les unités territoriales pour représenter la cible du planning à partir des
+   * coordonnées réellement enregistrées, sans inventer de centre ou de limite de zone.
    */
+  private _loadCoverageTerritories(): void {
+    this.isLoadingCoverage.set(true);
+    this.coverageMapError.set(null);
+    forkJoin({
+      cities: this.territorySvc.getAllCities(),
+      arrondissements: this.territorySvc.getAllArrondissements(),
+      sectors: this.territorySvc.getAllSectors(),
+      neighborhoods: this.territorySvc.getAllNeighborhoods(),
+    }).subscribe({
+      next: ({ cities, arrondissements, sectors, neighborhoods }) => {
+        this.coverageTerritories = [
+          ...cities.map((city: City) => ({
+            id: city.id, parentId: city.countryId, level: 'ville' as const, name: city.name,
+            latitude: city.latitude ?? null, longitude: city.longitude ?? null,
+          })),
+          ...arrondissements.map((arrondissement: Arrondissement) => ({
+            id: arrondissement.id, parentId: arrondissement.cityId, level: 'arrondissement' as const,
+            name: arrondissement.name, latitude: arrondissement.latitude ?? null,
+            longitude: arrondissement.longitude ?? null,
+          })),
+          ...sectors.map((sector: Sector) => ({
+            id: sector.id, parentId: sector.arrondissementId ?? sector.cityId, level: 'secteur' as const,
+            name: sector.name, latitude: sector.latitude ?? null, longitude: sector.longitude ?? null,
+          })),
+          ...neighborhoods.map((neighborhood: Quartier) => ({
+            id: neighborhood.id,
+            parentId: neighborhood.sectorId ?? neighborhood.arrondissementId ?? neighborhood.cityId,
+            level: 'quartier' as const, name: neighborhood.name,
+            latitude: neighborhood.latitude ?? null, longitude: neighborhood.longitude ?? null,
+          })),
+        ];
+        this.isLoadingCoverage.set(false);
+        this._renderCoverageMarkers();
+      },
+      error: (error: unknown) => {
+        console.error('Impossible de charger les coordonnées territoriales du planning.', error);
+        this.coverageMapError.set('Les repères territoriaux n’ont pas pu être chargés.');
+        this.isLoadingCoverage.set(false);
+        this.coverageMarkerCount.set(0);
+        this.msg.add({
+          severity: 'warn',
+          summary: 'Repères territoriaux indisponibles',
+          detail: 'Les coordonnées des zones de couverture n’ont pas pu être chargées.',
+        });
+      },
+    });
+  }
+
+  private _getCoverageTerritories(): CoverageTerritory[] {
+    const planning = this.planning();
+    if (!planning || (planning.type !== 'zone' && planning.type !== 'secteur')) return [];
+
+    const rootId = planning.type === 'secteur'
+      ? planning.secteurId
+      : planning.quartierId ?? planning.secteurId;
+    if (!rootId) return [];
+
+    const root = this.coverageTerritories.find(territory => territory.id === rootId);
+    if (!root) {
+      if (!this.isLoadingCoverage()) {
+        this.coverageMapError.set('Le territoire ciblé par ce planning est introuvable.');
+      }
+      return [];
+    }
+    this.coverageMapError.set(null);
+
+    const scopedIds = new Set([rootId]);
+    let hasNewDescendants = true;
+    while (hasNewDescendants) {
+      hasNewDescendants = false;
+      for (const territory of this.coverageTerritories) {
+        if (territory.parentId && scopedIds.has(territory.parentId) && !scopedIds.has(territory.id)) {
+          scopedIds.add(territory.id);
+          hasNewDescendants = true;
+        }
+      }
+    }
+
+    const scopedTerritories = this.coverageTerritories.filter(territory => scopedIds.has(territory.id));
+    for (const level of ['quartier', 'secteur', 'arrondissement', 'ville'] as const) {
+      const locatedTerritories = scopedTerritories.filter(territory =>
+        territory.level === level && this._coordinatesFor(territory.latitude, territory.longitude) !== null,
+      );
+      if (locatedTerritories.length) return locatedTerritories;
+    }
+
+    return [];
+  }
+
+  private _coordinatesFor(latitude: number | null, longitude: number | null): [number, number] | null {
+    if (typeof latitude !== 'number' || !Number.isFinite(latitude) || latitude < -90 || latitude > 90
+      || typeof longitude !== 'number' || !Number.isFinite(longitude) || longitude < -180 || longitude > 180
+      || (latitude === 0 && longitude === 0)) {
+      return null;
+    }
+    return [latitude, longitude];
+  }
+
+  private _renderCoverageMarkers(): void {
+    this.coverageMarkersLayer?.clearLayers();
+    const territories = this._getCoverageTerritories();
+    this.coverageMarkerCount.set(territories.length);
+    this.coverageMarkerCoordinates = territories.flatMap(territory => {
+      const coordinates = this._coordinatesFor(territory.latitude, territory.longitude);
+      return coordinates ? [coordinates] : [];
+    });
+
+    if (!this.leafletMap || !this.coverageMarkersLayer) return;
+    for (const territory of territories) {
+      const coordinates = this._coordinatesFor(territory.latitude, territory.longitude);
+      if (!coordinates) continue;
+      const levelLabel = {
+        ville: 'Ville',
+        arrondissement: 'Arrondissement',
+        secteur: 'Secteur',
+        quartier: 'Quartier',
+      }[territory.level];
+      L.circleMarker(coordinates, {
+        radius: 9, fillColor: '#16a34a', color: '#fff', weight: 2, fillOpacity: 0.95,
+      })
+        .bindTooltip(`Zone couverte — ${levelLabel} : ${territory.name}`)
+        .addTo(this.coverageMarkersLayer);
+    }
+    this._fitMapToVisiblePoints();
+  }
+
   private _renderCollectePoints(): void {
     if (!this.leafletMap || !this.collecteMarkersLayer) return;
     this.collecteMarkersLayer.clearLayers();
 
-    const points = this.collectes()
-      .filter(c => typeof c.latitude === 'number' && typeof c.longitude === 'number' && !(c.latitude === 0 && c.longitude === 0))
-      .map(c => ({ c, latlng: [c.latitude as number, c.longitude as number] as [number, number] }));
-    if (!points.length) return;
-
+    const points = this.collectes().flatMap(c => {
+      const latlng = this._coordinatesFor(c.latitude, c.longitude);
+      return latlng ? [{ c, latlng }] : [];
+    });
     const latlngs = points.map(pt => pt.latlng);
-    L.polyline(latlngs, { color: '#3b82f6', weight: 3, dashArray: '6,4' }).addTo(this.collecteMarkersLayer);
-    // Tous les points sont de vrais clients à collecter — aucun n'est un "point de
-    // départ" (l'agence n'a pas de coordonnées réelles fiables aujourd'hui pour en
-    // afficher un ; voir la légende, entrée "Départ" retirée en conséquence). Colorer
-    // le premier point en vert ferait croire à tort qu'il s'agit d'un point spécial.
+    if (latlngs.length > 1) {
+      L.polyline(latlngs, { color: '#3b82f6', weight: 3, dashArray: '6,4' }).addTo(this.collecteMarkersLayer);
+    }
     points.forEach((pt) => {
       L.circleMarker(pt.latlng, { radius: 7, fillColor: '#3b82f6', color: '#fff', weight: 2, fillOpacity: 1 })
-        .bindTooltip(`Point de collecte — ${pt.c.clientName}${pt.c.clientNeighborhood ? ' — ' + pt.c.clientNeighborhood : ''}`)
+        .bindTooltip(`Point de collecte — ${pt.c.clientName}${pt.c.clientLocation ? ' — ' + pt.c.clientLocation : ''}`)
         .addTo(this.collecteMarkersLayer!);
     });
 
-    // Recentre/zoome la carte pour que les vrais points soient toujours visibles, plutôt
-    // que de rester bloquée sur le centre par défaut si les clients en sont éloignés.
-    this.leafletMap.fitBounds(L.latLngBounds(latlngs).pad(0.25));
+    this._fitMapToVisiblePoints();
+  }
+
+  private _fitMapToVisiblePoints(): void {
+    if (!this.leafletMap) return;
+    const collecteCoordinates = this.collectes().flatMap(c => {
+      const coordinates = this._coordinatesFor(c.latitude, c.longitude);
+      return coordinates ? [coordinates] : [];
+    });
+    const coordinates = [...collecteCoordinates, ...this.coverageMarkerCoordinates];
+    if (coordinates.length) this.leafletMap.fitBounds(L.latLngBounds(coordinates).pad(0.25));
   }
 
   // ── Journal d'activités — construit à partir des vraies dates de transition

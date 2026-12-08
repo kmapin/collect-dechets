@@ -437,13 +437,26 @@
           </div>
           <div class="map-card">
             <div class="map-legend">
-              <div class="ml-item"><span class="ml-line" style="border-color:#3b82f6"></span>Itinéraire</div>
+              <div class="ml-item"><span class="ml-line" style="border-color:#3b82f6"></span>Liaison indicative des collectes</div>
               <div class="ml-item"><span class="ml-dot" style="background:#3b82f6"></span>Points de collecte</div>
-              <div class="ml-item"><span class="ml-dot" style="background:#f59e0b"></span>Équipe en cours</div>
-              <div class="ml-item"><span class="ml-circle" style="border-color:#16a34a"></span>Zone de couverture</div>
+              <div class="ml-item"><span class="ml-dot" style="background:#16a34a"></span>Repères territoriaux de couverture</div>
             </div>
             <div #mapEl class="pd-map"></div>
           </div>
+          @if (isCoveragePlanning()) {
+            <p class="map-coverage-status" role="status" aria-live="polite">
+              @if (isLoadingCoverage()) {
+                Chargement des repères territoriaux…
+              } @else if (coverageMapError()) {
+                {{ coverageMapError() }}
+              } @else if (coverageMarkerCount() > 0) {
+                {{ coverageMarkerCount() }} repère{{ coverageMarkerCount() > 1 ? 's' : '' }} territorial{{ coverageMarkerCount() > 1 ? 'aux' : '' }} affiché{{ coverageMarkerCount() > 1 ? 's' : '' }}.
+                Ils indiquent les unités géolocalisées, pas les limites exactes de la zone.
+              } @else {
+                Aucune coordonnée territoriale disponible pour cette cible ; aucun repère de couverture n’est affiché.
+              }
+            </p>
+          }
         </section>
 
         <!-- ════════════════ SECTION HISTORY ════════════════ -->
@@ -494,7 +507,7 @@
             <div class="sec-filters">
               <div class="sec-search">
                 <mat-icon>search</mat-icon>
-                <input type="text" placeholder="Client, quartier…" [ngModel]="collecteSearch()" (ngModelChange)="onCollecteSearchChange($event)" />
+                <input type="text" placeholder="Client, lieu de collecte…" [ngModel]="collecteSearch()" (ngModelChange)="onCollecteSearchChange($event)" />
               </div>
               <div class="sec-filter-pills" role="tablist" aria-label="Filtrer par statut">
                 <button type="button" [class.active]="collecteStatusFilter() === 'all'" (click)="changeCollecteStatusFilter('all')">Toutes</button>
@@ -524,9 +537,9 @@
                       <div class="rc-item-client">
                         <div class="rc-client-id">
                           <span class="rc-client-name">{{ c.clientName }}</span>
-                          @if (c.clientNeighborhood) {
-                            <span class="rc-client-neighborhood">
-                              <mat-icon>location_on</mat-icon>{{ c.clientNeighborhood }}
+                          @if (c.clientLocation) {
+                            <span class="rc-client-location">
+                              <mat-icon>location_on</mat-icon>{{ c.clientLocation }}
                             </span>
                           }
                         </div>
@@ -595,7 +608,7 @@
                   <thead>
                     <tr>
                       <th>Client</th>
-                      <th>Quartier</th>
+                      <th>Lieu de collecte</th>
                       <th>Statut</th>
                       <th class="col-actions">Actions</th>
                     </tr>
@@ -604,7 +617,7 @@
                     @for (c of pagedCollectes(); track c.id) {
                       <tr>
                         <td>{{ c.clientName }}</td>
-                        <td>{{ c.clientNeighborhood || '—' }}</td>
+                        <td>{{ c.clientLocation || '—' }}</td>
                         <td>
                           <span class="rc-client-status"
                                 [class.rc-client-status--ok]="c.status === 'Collected'"
