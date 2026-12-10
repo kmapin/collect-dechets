@@ -3,7 +3,7 @@ import { Chart, ChartConfiguration, registerables } from 'chart.js';
 import * as L from 'leaflet';
 Chart.register(...registerables);
 import { CommonModule } from "@angular/common";
-import { Router, RouterModule } from "@angular/router";
+import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { AuthService } from "../../../services/auth.service";
 import { AgencyService } from "../../../services/agency.service";
@@ -743,6 +743,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private confirmDialog: ConfirmDialogService,
     private sharedService: SharedService,
+    private route: ActivatedRoute,
     private router: Router,
     private cd: ChangeDetectorRef,
     private territoryService: TerritoryHttpService,
@@ -756,6 +757,10 @@ export class AdminDashboard implements OnInit, OnDestroy {
     this.currentUser = this.authService.getCurrentUser();
     this.initializeFiltersData();
     this.loadTabBadges();
+    if (this.route.snapshot.queryParamMap.get("tab") === "withdrawals") {
+      this.activeTab = "withdrawals";
+      this.showAdminStatistics();
+    }
     this.loadTabData(this.activeTab);
   }
 

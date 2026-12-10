@@ -63,8 +63,17 @@ export function resolveNotificationNavigation(
     }
   }
 
+  if (role === 'super_admin' && notif.type === 'Retrait') {
+    return {
+      commands: ['/dashboard/admin'],
+      extras: { queryParams: { tab: 'withdrawals', source: 'notification' } },
+    };
+  }
+
   if (role === 'manager' || role === 'super_admin') {
-    if (notif.type === 'Retrait') return { commands: ['/dashboard/financial/withdrawals'] };
+    if (role === 'manager' && notif.type === 'Retrait') {
+      return { commands: ['/dashboard/financial/withdrawals'] };
+    }
     if (notif.type === 'PaiementAgent') return { commands: ['/dashboard/financial/agent-payment'] };
     if (notif.type === 'Contrat') return { commands: ['/dashboard/financial/contracts'] };
   }

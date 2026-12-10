@@ -58,6 +58,14 @@ describe('notification-route.util', () => {
       });
     });
 
+    it('super_admin + Retrait -> onglet Demandes de retrait du dashboard admin', () => {
+      const notif = { type: 'Retrait' as const, target: null };
+      expect(resolveNotificationNavigation(notif, '/dashboard/admin', 'super_admin')).toEqual({
+        commands: ['/dashboard/admin'],
+        extras: { queryParams: { tab: 'withdrawals', source: 'notification' } },
+      });
+    });
+
     it('super_admin + PaiementAgent -> /dashboard/financial/agent-payment', () => {
       const notif = { type: 'PaiementAgent' as const, target: null };
       expect(resolveNotificationNavigation(notif, '/dashboard/admin', 'super_admin')).toEqual({
