@@ -66,6 +66,14 @@ describe('notification-route.util', () => {
       });
     });
 
+    it('super_admin + AgencyAdd -> onglet Agences du dashboard admin', () => {
+      const notif = { type: 'AgencyAdd' as const, target: null };
+      expect(resolveNotificationNavigation(notif, '/dashboard/admin', 'super_admin')).toEqual({
+        commands: ['/dashboard/admin'],
+        extras: { queryParams: { tab: 'agencies', source: 'notification' } },
+      });
+    });
+
     it('super_admin + PaiementAgent -> /dashboard/financial/agent-payment', () => {
       const notif = { type: 'PaiementAgent' as const, target: null };
       expect(resolveNotificationNavigation(notif, '/dashboard/admin', 'super_admin')).toEqual({

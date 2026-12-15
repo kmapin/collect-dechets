@@ -70,6 +70,13 @@ export function resolveNotificationNavigation(
     };
   }
 
+  if (role === 'super_admin' && notif.type === 'AgencyAdd') {
+    return {
+      commands: ['/dashboard/admin'],
+      extras: { queryParams: { tab: 'agencies', source: 'notification' } },
+    };
+  }
+
   if (role === 'manager' || role === 'super_admin') {
     if (role === 'manager' && notif.type === 'Retrait') {
       return { commands: ['/dashboard/financial/withdrawals'] };

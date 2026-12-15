@@ -18,7 +18,7 @@ import { MatCardModule } from "@angular/material/card";
 import { ClientService } from "../../../services/client.service";
 import { SharedService } from "../../../services/shared-service";
 import { LoadingSpinnerComponent } from "../../../components/loading-spinner/loading-spinner.component";
-import { forkJoin, map, of, timeout, catchError, switchMap } from "rxjs";
+import { forkJoin, map, of, timeout, catchError, switchMap, Subscription } from "rxjs";
 import { FilterParams } from "../../../models/filterParams.model";
 import { DrawerModule } from "primeng/drawer";
 import { Signalement } from "../../shared_pages/signalement/signalement";
@@ -734,6 +734,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
   isEditingUser = false;
   isSavingUser = false;
   isLargeScreen = false;
+  private queryParamsSubscription?: Subscription;
   constructor(
     private authService: AuthService,
     private agencyService: AgencyService,
@@ -757,11 +758,19 @@ export class AdminDashboard implements OnInit, OnDestroy {
     this.currentUser = this.authService.getCurrentUser();
     this.initializeFiltersData();
     this.loadTabBadges();
-    if (this.route.snapshot.queryParamMap.get("tab") === "withdrawals") {
-      this.activeTab = "withdrawals";
-      this.showAdminStatistics();
-    }
-    this.loadTabData(this.activeTab);
+    let isInitialQuery = true;
+    this.queryParamsSubscription = this.route.queryParamMap.subscribe((params) => {
+      const tab = params.get("tab");
+      if (tab === "withdrawals" || tab === "agencies") {
+        if (tab === "withdrawals") {
+          this.showAdminStatistics();
+        }
+        this.switchTab(tab);
+      } else if (isInitialQuery) {
+        this.loadTabData(this.activeTab);
+      }
+      isInitialQuery = false;
+    });
   }
 
   loadTabData(tabId: string): void {
@@ -2151,6 +2160,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.queryParamsSubscription?.unsubscribe();
     this.incidentsChart?.destroy();
     this.agenciesChart?.destroy();
     this.wasteChart?.destroy();
