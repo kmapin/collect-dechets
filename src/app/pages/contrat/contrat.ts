@@ -4,7 +4,7 @@ import { Subscription as RxSubscription } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import { ContratService } from '../../services/contrat.service';
 import { RedevanceService } from '../../services/redevance.service';
-import { Contrat } from '../../models/contrat.model';
+import { ContractChangeRequest, ContractChangeRequestType, Contrat } from '../../models/contrat.model';
 import { Redevance } from '../../models/redevance.model';
 import { PaiementGroupeRedevance } from '../../models/paiement-groupe-redevance.model';
 import { Webstockets, SocketNotification } from '../../core/services/webstockets';
@@ -25,6 +25,7 @@ import { dashboardLabelForRole, dashboardRouteForRole } from '../../shared/notif
 export class ContratPage implements OnInit, OnDestroy {
   currentUser: any = null;
   contrats: Contrat[] = [];
+  demandesModification: ContractChangeRequest[] = [];
   isLoading = false;
   selectedContratId: string | null = null;
   redevancesByContrat: { [contratId: string]: Redevance[] } = {};
@@ -118,6 +119,7 @@ export class ContratPage implements OnInit, OnDestroy {
       next: (contrats) => {
         this.contrats = contrats;
         this.isLoading = false;
+        this.loadDemandesModification();
       },
       error: () => {
         this.isLoading = false;
@@ -207,58 +209,112 @@ export class ContratPage implements OnInit, OnDestroy {
   }
 
   peutSuspendre(contrat: Contrat): boolean {
-    return contrat.status === 'actif';
+    return contrat.status === 'actif' && !this.aUneDemandeEnAttente(contrat._id);
   }
 
   peutResilier(contrat: Contrat): boolean {
-    return contrat.status === 'actif' || contrat.status === 'suspendu';
+    return (contrat.status === 'actif' || contrat.status === 'suspendu')
+      && !this.aUneDemandeEnAttente(contrat._id);
   }
 
   async onSuspendreContrat(contrat: Contrat): Promise<void> {
-    if (this.contratMutationEnCours) return;
-    const ok = await this.confirmDialog.confirm({
-      title: 'Suspendre ce contrat ?',
-      message: 'La collecte sera interrompue jusqu\'à ce que vous le réactiviez auprès de votre agence.',
-      variant: 'primary',
-      confirmLabel: 'Suspendre',
+    await this.soumettreDemandeModification(contrat, 'SUSPENSION');
+  }
+
+  async onResilierContrat(contrat: Contrat): Promise<void> {
+    await this.soumettreDemandeModification(contrat, 'TERMINATION');
+  }
+
+  private async soumettreDemandeModification(contrat: Contrat, type: ContractChangeRequestType): Promise<void> {
+    if (this.contratMutationEnCours || this.aUneDemandeEnAttente(contrat._id)) return;
+    const suspension = type === 'SUSPENSION';
+    const raisonSaisie = await this.confirmDialog.confirmWithInput({
+      title: suspension ? 'Demander une suspension ?' : 'Demander une résiliation ?',
+      message: 'Votre contrat ne changera pas de statut avant la décision de votre agence.',
+      variant: suspension ? 'primary' : 'danger',
+      confirmLabel: 'Envoyer la demande',
+      inputField: {
+        placeholder: 'Motif de votre demande',
+        multiline: true,
+        required: true,
+      },
     });
-    if (!ok) return;
+    if (raisonSaisie === null) return;
+    if (!raisonSaisie.trim()) {
+      this.notificationService.showError('Motif obligatoire', 'Veuillez renseigner le motif de votre demande.');
+      return;
+    }
+
     this.contratMutationEnCours = contrat._id;
-    this.contratService.suspendreContratClient$(contrat._id).subscribe({
+    this.contratService.creerDemandeModificationContrat$(contrat._id, type, raisonSaisie.trim()).subscribe({
       next: () => {
         this.contratMutationEnCours = null;
-        this.notificationService.showSuccess('Succès', 'Contrat suspendu avec succès.');
-        this.loadContrats();
+        this.notificationService.showSuccess('Demande envoyée', 'Votre contrat reste inchangé pendant l’examen de votre demande par l’agence.');
+        this.loadDemandesModification();
       },
       error: (err: any) => {
         this.contratMutationEnCours = null;
-        this.notificationService.showError('Erreur', err?.error?.message ?? 'Impossible de suspendre le contrat.');
+        this.notificationService.showError('Erreur', err?.error?.message ?? 'Impossible d’envoyer votre demande.');
       },
     });
   }
 
-  async onResilierContrat(contrat: Contrat): Promise<void> {
-    if (this.contratMutationEnCours) return;
-    const raisonSaisie = await this.confirmDialog.confirmWithInput({
-      title: 'Résilier ce contrat ?',
-      message: 'Cette action est définitive : vous ne bénéficierez plus du service dans le cadre de ce contrat.',
-      variant: 'danger',
-      confirmLabel: 'Résilier',
-      inputField: { placeholder: 'Motif de résiliation (optionnel)' },
+  async annulerDemande(demande: ContractChangeRequest): Promise<void> {
+    const ok = await this.confirmDialog.confirm({
+      title: 'Annuler cette demande ?',
+      message: 'Cette action est possible uniquement avant la décision de l’agence.',
+      variant: 'neutral',
+      confirmLabel: 'Annuler la demande',
     });
-    if (raisonSaisie === null) return;
-    this.contratMutationEnCours = contrat._id;
-    this.contratService.resilierContratClient$(contrat._id, raisonSaisie || undefined).subscribe({
+    if (!ok) return;
+
+    this.contratService.annulerDemandeModificationContrat$(demande._id).subscribe({
       next: () => {
-        this.contratMutationEnCours = null;
-        this.notificationService.showSuccess('Succès', 'Contrat résilié avec succès.');
-        this.loadContrats();
+        this.notificationService.showSuccess('Demande annulée', 'Votre demande en attente a été annulée.');
+        this.loadDemandesModification();
       },
       error: (err: any) => {
-        this.contratMutationEnCours = null;
-        this.notificationService.showError('Erreur', err?.error?.message ?? 'Impossible de résilier le contrat.');
+        this.notificationService.showError('Erreur', err?.error?.message ?? 'Impossible d’annuler cette demande.');
       },
     });
+  }
+
+  private loadDemandesModification(): void {
+    if (this.currentUser?.role !== 'client') return;
+    this.contratService.getMesDemandesModificationContrat$().subscribe({
+      next: (demandes) => { this.demandesModification = demandes; },
+      error: () => {
+        this.notificationService.showError('Erreur', 'Impossible de charger vos demandes de contrat.');
+      },
+    });
+  }
+
+  demandesPourContrat(contratId: string): ContractChangeRequest[] {
+    return this.demandesModification.filter((demande) => this.demandeContratId(demande) === contratId);
+  }
+
+  aUneDemandeEnAttente(contratId: string): boolean {
+    return this.demandesModification.some(
+      (demande) => this.demandeContratId(demande) === contratId && demande.status === 'PENDING',
+    );
+  }
+
+  demandeTypeLabel(type: ContractChangeRequestType): string {
+    return type === 'SUSPENSION' ? 'Suspension' : 'Résiliation';
+  }
+
+  demandeStatusLabel(status: ContractChangeRequest['status']): string {
+    const labels: Record<ContractChangeRequest['status'], string> = {
+      PENDING: 'En attente de l’agence',
+      APPROVED: 'Acceptée',
+      REJECTED: 'Refusée',
+      CANCELLED: 'Annulée',
+    };
+    return labels[status];
+  }
+
+  private demandeContratId(demande: ContractChangeRequest): string {
+    return typeof demande.contractId === 'string' ? demande.contractId : demande.contractId._id;
   }
 
   private agencyId(contrat: Contrat): string {

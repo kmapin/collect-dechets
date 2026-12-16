@@ -103,19 +103,47 @@
             @if (peutSuspendre(contrat)) {
               <button class="btn btn-secondary" [disabled]="contratMutationEnCours === contrat._id" (click)="onSuspendreContrat(contrat)">
                 <i class="material-icons">pause_circle</i>
-                Suspendre
+                Demander une suspension
               </button>
             }
             @if (peutResilier(contrat)) {
               <button class="btn btn-danger" [disabled]="contratMutationEnCours === contrat._id" (click)="onResilierContrat(contrat)">
                 <i class="material-icons">cancel</i>
-                Résilier
+                Demander une résiliation
               </button>
             }
           </div>
 
+          @if (demandesPourContrat(contrat._id); as demandes) {
+            @if (demandes.length > 0) {
+              <div class="subscription-info">
+                <h3>Historique des demandes</h3>
+                @for (demande of demandes; track demande._id) {
+                  <div class="info-item">
+                    <strong>{{ demandeTypeLabel(demande.type) }} — {{ demandeStatusLabel(demande.status) }}</strong>
+                    <span>Envoyée le {{ demande.requestedAt | date:'dd/MM/yyyy' }} — {{ demande.reason }}</span>
+                    @if (demande.rejectionReason) {
+                      <span>Motif du refus : {{ demande.rejectionReason }}</span>
+                    }
+                    @if (demande.status === 'PENDING') {
+                      <button class="btn btn-secondary" (click)="annulerDemande(demande)">
+                        Annuler la demande
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          }
+
           @if (selectedContratId === contrat._id) {
             <div class="subscription-info">
+              @if (contrat.dateSuspension) {
+                <div class="info-item">
+                  <strong>Date de suspension :</strong>
+                  <span>{{ contrat.dateSuspension | date:'dd/MM/yyyy' }}</span>
+                </div>
+              }
               @if (contrat.status === 'resilie') {
                 <div class="info-item">
                   <strong>Date de résiliation :</strong>

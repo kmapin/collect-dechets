@@ -42,6 +42,41 @@
     }
   }
 
+  &__requests {
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+
+    .fin-contracts__header h3 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: #1e293b;
+    }
+  }
+
+  &__request {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.9rem 0;
+    border-top: 1px solid #e2e8f0;
+
+    p {
+      margin: 0.25rem 0 0;
+      color: #475569;
+      font-size: 0.85rem;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 640px) {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+  }
+
   &__pagination {
     display: flex;
     align-items: center;

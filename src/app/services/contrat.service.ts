@@ -3,7 +3,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, of, throwError } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
-import { Contrat, CreerContratPayload, CreerContratsMultiLieuxPayload, CreerContratsMultiLieuxResponse } from '../models/contrat.model';
+import {
+  ContractChangeRequest,
+  ContractChangeRequestType,
+  Contrat,
+  CreerContratPayload,
+  CreerContratsMultiLieuxPayload,
+  CreerContratsMultiLieuxResponse,
+} from '../models/contrat.model';
 import { Page } from '../pages/dashboards/financial-dashboard/models';
 
 export interface ContratsAgenceFiltre {
@@ -153,29 +160,75 @@ export class ContratService {
     );
   }
 
-  /** Le client agit sur SON contrat — jamais de réactivation côté client (voir
-   * routes/contratRoute.js, réservée à l'agence). */
-  resilierContratClient$(contratId: string, raisonResiliation?: string): Observable<{ message: string; contrat: Contrat }> {
-    return this.http.patch<any>(`${environment.apiUrl}/contrats/${contratId}/client/resilier`, { raisonResiliation }).pipe(
-      map((response) => {
-        console.log('API > resilierContratClient$:', response);
-        return response;
-      }),
+  creerDemandeModificationContrat$(
+    contratId: string,
+    type: ContractChangeRequestType,
+    reason: string,
+  ): Observable<{ message: string; request: ContractChangeRequest }> {
+    return this.http.post<{ message: string; request: ContractChangeRequest }>(
+      `${environment.apiUrl}/contrats/${contratId}/requests`,
+      { type, reason },
+    ).pipe(
       catchError((error) => {
-        console.error('Erreur lors de la résiliation du contrat :', error);
+        console.error('Erreur lors de la soumission de la demande de contrat :', error);
         return throwError(() => error);
       }),
     );
   }
 
-  suspendreContratClient$(contratId: string): Observable<{ message: string; contrat: Contrat }> {
-    return this.http.patch<any>(`${environment.apiUrl}/contrats/${contratId}/client/suspendre`, {}).pipe(
-      map((response) => {
-        console.log('API > suspendreContratClient$:', response);
-        return response;
-      }),
+  getMesDemandesModificationContrat$(): Observable<ContractChangeRequest[]> {
+    return this.http.get<ContractChangeRequest[]>(`${environment.apiUrl}/contrats/requests/my-requests`).pipe(
       catchError((error) => {
-        console.error('Erreur lors de la suspension du contrat :', error);
+        console.error('Erreur lors du chargement des demandes de contrat du client :', error);
+        return throwError(() => error);
+      }),
+    );
+  }
+
+  annulerDemandeModificationContrat$(requestId: string): Observable<{ message: string; request: ContractChangeRequest }> {
+    return this.http.patch<{ message: string; request: ContractChangeRequest }>(
+      `${environment.apiUrl}/contrats/requests/${requestId}/cancel`,
+      {},
+    ).pipe(
+      catchError((error) => {
+        console.error('Erreur lors de l’annulation de la demande de contrat :', error);
+        return throwError(() => error);
+      }),
+    );
+  }
+
+  getDemandesContratAgence$(history = false): Observable<ContractChangeRequest[]> {
+    const path = history ? 'history' : 'pending';
+    return this.http.get<ContractChangeRequest[]>(`${environment.apiUrl}/contrats/agency/requests/${path}`).pipe(
+      catchError((error) => {
+        console.error('Erreur lors du chargement des demandes de contrat de l’agence :', error);
+        return throwError(() => error);
+      }),
+    );
+  }
+
+  approuverDemandeContrat$(requestId: string): Observable<{ message: string; request: ContractChangeRequest; contrat: Contrat }> {
+    return this.http.patch<{ message: string; request: ContractChangeRequest; contrat: Contrat }>(
+      `${environment.apiUrl}/contrats/agency/requests/${requestId}/approve`,
+      {},
+    ).pipe(
+      catchError((error) => {
+        console.error('Erreur lors de l’approbation de la demande de contrat :', error);
+        return throwError(() => error);
+      }),
+    );
+  }
+
+  refuserDemandeContrat$(
+    requestId: string,
+    rejectionReason: string,
+  ): Observable<{ message: string; request: ContractChangeRequest }> {
+    return this.http.patch<{ message: string; request: ContractChangeRequest }>(
+      `${environment.apiUrl}/contrats/agency/requests/${requestId}/reject`,
+      { rejectionReason },
+    ).pipe(
+      catchError((error) => {
+        console.error('Erreur lors du refus de la demande de contrat :', error);
         return throwError(() => error);
       }),
     );

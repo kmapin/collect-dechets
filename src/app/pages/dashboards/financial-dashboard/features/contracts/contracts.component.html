@@ -9,6 +9,51 @@
     </button>
   </div>
 
+  <section *ngIf="peutGerer()" class="fin-contracts__requests" aria-labelledby="contract-requests-title">
+    <div class="fin-contracts__header">
+      <h3 id="contract-requests-title">Demandes de suspension et résiliation</h3>
+      <button type="button" class="btn btn-secondary" (click)="toggleHistoriqueDemandes()">
+        {{ afficherHistoriqueDemandes() ? 'Masquer l’historique' : 'Voir l’historique' }}
+      </button>
+    </div>
+
+    <app-loading-spinner *ngIf="chargementDemandes()" message="Chargement des demandes..." size="small" />
+    <div *ngIf="!chargementDemandes() && !demandesEnAttente().length" class="info-item">
+      Aucune demande en attente.
+    </div>
+    <article *ngFor="let demande of demandesEnAttente()" class="fin-contracts__request">
+      <div>
+        <strong>{{ demandeTypeLabel(demande.type) }} — {{ demandeClientName(demande) }}</strong>
+        <p>Contrat …{{ demandeContratReference(demande) | slice:-6 }}</p>
+        <p>Soumise le {{ demande.requestedAt | date:'dd/MM/yyyy' }}</p>
+        <p>Motif : {{ demande.reason }}</p>
+      </div>
+      <div class="fin-contracts__row-actions">
+        <button type="button" class="btn btn-primary btn-small" [disabled]="!!demandeMutationEnCours()" (click)="approuverDemande(demande)">
+          Approuver
+        </button>
+        <button type="button" class="btn btn-danger btn-small" [disabled]="!!demandeMutationEnCours()" (click)="refuserDemande(demande)">
+          Refuser
+        </button>
+      </div>
+    </article>
+
+    <div *ngIf="afficherHistoriqueDemandes()">
+      <h4>Historique traité</h4>
+      <app-loading-spinner *ngIf="chargementHistoriqueDemandes()" message="Chargement de l’historique..." size="small" />
+      <div *ngIf="!chargementHistoriqueDemandes() && !demandesHistorique().length" class="info-item">Aucune demande traitée.</div>
+      <article *ngFor="let demande of demandesHistorique()" class="fin-contracts__request" [hidden]="chargementHistoriqueDemandes()">
+        <div>
+          <strong>{{ demandeTypeLabel(demande.type) }} — {{ demandeClientName(demande) }}</strong>
+          <span>{{ demandeStatusLabel(demande.status) }}</span>
+          <p>Soumise le {{ demande.requestedAt | date:'dd/MM/yyyy' }}</p>
+          <p>Motif : {{ demande.reason }}</p>
+          <p *ngIf="demande.rejectionReason">Motif du refus : {{ demande.rejectionReason }}</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <div class="fin-contracts__tabs" role="tablist" aria-label="Filtrer par statut">
     <button type="button" role="tab" [class.active]="filtreStatut() === 'actif'" (click)="changerFiltreStatut('actif')">Actifs</button>
     <button type="button" role="tab" [class.active]="filtreStatut() === 'suspendu'" (click)="changerFiltreStatut('suspendu')">Suspendus</button>

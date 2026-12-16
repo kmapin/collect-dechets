@@ -9,7 +9,7 @@ import { AgencyService } from '../../../../../services/agency.service';
 import { ContratService } from '../../../../../services/contrat.service';
 import { ServiceLocationService } from '../../../../../services/service-location.service';
 import { ServiceLocation } from '../../../../../models/service-location.model';
-import { Contrat, FrequenceCollecte } from '../../../../../models/contrat.model';
+import { ContractChangeRequest, ContractChangeRequestType, Contrat, FrequenceCollecte } from '../../../../../models/contrat.model';
 import { Tarif } from '../../../../../models/agency.model';
 import { formatFrDate } from '../../../../../shared/format.util';
 import { Client, Page } from '../../models';
@@ -65,6 +65,13 @@ export class ContractsComponent {
   readonly formatDate = formatFrDate;
 
   readonly contrats = signal<Contrat[]>([]);
+  readonly demandesEnAttente = signal<ContractChangeRequest[]>([]);
+  readonly demandesHistorique = signal<ContractChangeRequest[]>([]);
+  readonly afficherHistoriqueDemandes = signal(false);
+  readonly chargementDemandes = signal(false);
+  readonly chargementHistoriqueDemandes = signal(false);
+  readonly demandeMutationEnCours = signal<string | null>(null);
+  private readonly historiqueDemandesCharge = signal(false);
   readonly chargement = signal(true);
   readonly erreur = signal<string | null>(null);
 
@@ -183,12 +190,122 @@ export class ContractsComponent {
           this.contrats.set(resultat.items);
           this.total.set(resultat.total);
           this.chargement.set(false);
+          this.chargerDemandesEnAttente();
         },
         error: () => {
           this.erreur.set('Impossible de charger les contrats pour le moment.');
           this.chargement.set(false);
         },
       });
+  }
+
+  private chargerDemandesEnAttente(): void {
+    if (!this.peutGerer()) return;
+    this.chargementDemandes.set(true);
+    this.contratService.getDemandesContratAgence$().subscribe({
+      next: (demandes) => {
+        this.demandesEnAttente.set(demandes);
+        this.chargementDemandes.set(false);
+      },
+      error: () => {
+        this.chargementDemandes.set(false);
+        this.notificationService.showError('Erreur', 'Impossible de charger les demandes de modification de contrat.');
+      },
+    });
+  }
+
+  toggleHistoriqueDemandes(): void {
+    const afficher = !this.afficherHistoriqueDemandes();
+    this.afficherHistoriqueDemandes.set(afficher);
+    if (!afficher || this.historiqueDemandesCharge()) return;
+
+    this.chargementHistoriqueDemandes.set(true);
+    this.contratService.getDemandesContratAgence$(true).subscribe({
+      next: (demandes) => {
+        this.demandesHistorique.set(demandes);
+        this.historiqueDemandesCharge.set(true);
+        this.chargementHistoriqueDemandes.set(false);
+      },
+      error: () => {
+        this.afficherHistoriqueDemandes.set(false);
+        this.chargementHistoriqueDemandes.set(false);
+        this.notificationService.showError('Erreur', 'Impossible de charger l’historique des demandes.');
+      },
+    });
+  }
+
+  async approuverDemande(demande: ContractChangeRequest): Promise<void> {
+    if (this.demandeMutationEnCours()) return;
+    const ok = await this.confirmDialog.confirm({
+      title: 'Approuver cette demande ?',
+      message: 'Le statut du contrat sera modifié après votre confirmation.',
+      variant: 'success',
+      confirmLabel: 'Approuver',
+    });
+    if (!ok) return;
+
+    this.demandeMutationEnCours.set(demande._id);
+    this.contratService.approuverDemandeContrat$(demande._id)
+      .pipe(finalize(() => this.demandeMutationEnCours.set(null)))
+      .subscribe({
+        next: () => {
+          this.notificationService.showSuccess('Demande approuvée', 'Le contrat a été mis à jour.');
+          this.historiqueDemandesCharge.set(false);
+          this.charger();
+        },
+        error: (err: any) => this.notificationService.showError('Erreur', err?.error?.message ?? 'Impossible d’approuver la demande.'),
+      });
+  }
+
+  async refuserDemande(demande: ContractChangeRequest): Promise<void> {
+    if (this.demandeMutationEnCours()) return;
+    const rejectionReason = await this.confirmDialog.confirmWithInput({
+      title: 'Refuser cette demande ?',
+      message: 'Le motif du refus sera transmis au client.',
+      variant: 'danger',
+      confirmLabel: 'Refuser la demande',
+      inputField: { placeholder: 'Motif du refus', multiline: true, required: true },
+    });
+    if (rejectionReason === null) return;
+    if (!rejectionReason.trim()) {
+      this.notificationService.showError('Motif obligatoire', 'Veuillez renseigner le motif du refus.');
+      return;
+    }
+
+    this.demandeMutationEnCours.set(demande._id);
+    this.contratService.refuserDemandeContrat$(demande._id, rejectionReason.trim())
+      .pipe(finalize(() => this.demandeMutationEnCours.set(null)))
+      .subscribe({
+        next: () => {
+          this.notificationService.showSuccess('Demande refusée', 'Le contrat conserve son statut actuel.');
+          this.historiqueDemandesCharge.set(false);
+          this.charger();
+        },
+        error: (err: any) => this.notificationService.showError('Erreur', err?.error?.message ?? 'Impossible de refuser la demande.'),
+      });
+  }
+
+  demandeTypeLabel(type: ContractChangeRequestType): string {
+    return type === 'SUSPENSION' ? 'Suspension' : 'Résiliation';
+  }
+
+  demandeClientName(demande: ContractChangeRequest): string {
+    if (typeof demande.clientId === 'string') return 'Client';
+    return `${demande.clientId.firstName} ${demande.clientId.lastName}`;
+  }
+
+  demandeContratReference(demande: ContractChangeRequest): string {
+    return typeof demande.contractId === 'string' ? demande.contractId : demande.contractId._id;
+  }
+
+  demandeStatusLabel(status: ContractChangeRequest['status']): string {
+    const labels: Record<ContractChangeRequest['status'], string> = {
+      PENDING: 'En attente',
+      APPROVED: 'Acceptée',
+      REJECTED: 'Refusée',
+      CANCELLED: 'Annulée par le client',
+    };
+    return labels[status];
   }
 
   changerFiltreStatut(statut: 'actif' | 'suspendu' | 'resilie' | 'expire' | 'Tous'): void {

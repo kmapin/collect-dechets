@@ -5,6 +5,9 @@ export type FrequenceCollecte = 'daily' | 'weekly' | 'monthly';
 // 'expire' reste renouvelable par un nouveau paiement.
 export type ContratStatus = 'actif' | 'suspendu' | 'resilie' | 'expire';
 
+export type ContractChangeRequestType = 'SUSPENSION' | 'TERMINATION';
+export type ContractChangeRequestStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED';
+
 export interface Contrat {
   _id: string;
   clientId: string | { _id: string; firstName: string; lastName: string; email?: string; phone?: string };
@@ -21,6 +24,7 @@ export interface Contrat {
   passagesParPeriode: number;
   prixParPeriode: number;
   status: ContratStatus;
+  dateSuspension?: string | null;
   dateResiliation: string | null;
   raisonResiliation: string | null;
   documentUrl: string | null;
@@ -29,6 +33,21 @@ export interface Contrat {
   serviceLocationId?: string | { _id: string; name: string } | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ContractChangeRequest {
+  _id: string;
+  contractId: string | { _id: string; status: ContratStatus };
+  clientId: string | { _id: string; firstName: string; lastName: string; email?: string; phone?: string };
+  agencyId: string | { _id: string; name: string };
+  type: ContractChangeRequestType;
+  reason: string;
+  status: ContractChangeRequestStatus;
+  requestedAt: string;
+  reviewedAt: string | null;
+  reviewedBy?: string | { _id: string; firstName: string; lastName: string } | null;
+  rejectionReason: string | null;
+  cancelledAt?: string | null;
 }
 
 export interface CreerContratPayload {
