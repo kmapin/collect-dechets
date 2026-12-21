@@ -121,24 +121,10 @@
                 }
               </div>
 
-              <!-- Chef d'équipe (facultatif, aligné sur le drawer) -->
+              <!-- T15 : le chef d'équipe est désigné parmi les membres (étape « Membres ») -->
               <div class="tc-field">
-                <label class="tc-label">Chef d'équipe</label>
-                <div class="tc-input-wrap" [class.valid]="form.get('supervisor')?.value">
-                  <mat-icon>person</mat-icon>
-                  <input formControlName="supervisor" type="text" placeholder="Nom du superviseur" />
-                </div>
-              </div>
-            </div>
-
-            <div class="tc-row-2">
-              <!-- Téléphone -->
-              <div class="tc-field">
-                <label class="tc-label">Téléphone</label>
-                <div class="tc-input-wrap">
-                  <mat-icon>phone</mat-icon>
-                  <input formControlName="phone" type="tel" appPhoneInput />
-                </div>
+                <label class="tc-label">Chef d'équipe <span class="req">*</span></label>
+                <p class="tc-hint">À désigner parmi les membres, à l'étape « Membres ».</p>
               </div>
             </div>
 
@@ -202,25 +188,11 @@
 
         <!-- ── Véhicule ── -->
         <section class="tc-section">
-          <h3 class="tc-section-title"><mat-icon>local_shipping</mat-icon>Véhicule affecté</h3>
+          <h3 class="tc-section-title"><mat-icon>local_shipping</mat-icon>Véhicule affecté <span class="req">*</span></h3>
+          @if (svc.availableVehicles().length === 0) {
+            <p class="tc-hint">Aucun véhicule disponible : ajoutez-en un à l'agence avant de créer l'équipe.</p>
+          }
           <div class="tc-vehicle-grid">
-
-            <!-- Option: aucun véhicule -->
-            <label class="tc-vehicle-card" [class.tc-vehicle-card--selected]="!form.get('vehicleId')?.value">
-              <input type="radio" formControlName="vehicleId" value="" hidden />
-              <div class="tvc-top">
-                <div class="tvc-icon" style="background:#f1f5f9;color:#94a3b8">
-                  <mat-icon>remove_circle_outline</mat-icon>
-                </div>
-                <div class="tvc-title">
-                  <span class="tvc-plate">Aucun véhicule</span>
-                </div>
-                @if (!form.get('vehicleId')?.value) {
-                  <mat-icon class="tvc-check">check_circle</mat-icon>
-                }
-              </div>
-              <p class="tvc-model" style="color:#94a3b8;font-style:italic">Équipe sans véhicule assigné</p>
-            </label>
 
             @for (v of svc.availableVehicles(); track v.id) {
               <label class="tc-vehicle-card"
@@ -260,7 +232,7 @@
         <!-- ── Zones ── -->
         <section class="tc-section">
           <h3 class="tc-section-title">
-            <mat-icon>place</mat-icon>Zones d'intervention
+            <mat-icon>place</mat-icon>Zones d'intervention <span class="req">*</span>
             @if (selectedZones().length > 0) {
               <span class="tc-badge">{{ selectedZones().length }} sélectionnée(s)</span>
             }
@@ -372,6 +344,10 @@
               }
             </h3>
 
+            @if (membersArray.length > 0 && compositionError()) {
+              <p class="tc-hint tc-hint--warn"><mat-icon>info</mat-icon>{{ compositionError() }}</p>
+            }
+
             @if (membersArray.length === 0) {
               <div class="tc-empty-team">
                 <mat-icon>group_off</mat-icon>
@@ -397,6 +373,14 @@
                     <select formControlName="role" class="tmr-select">
                       @for (r of roles; track r.value) {
                         <option [value]="r.value">{{ r.label }}</option>
+                      }
+                    </select>
+                    <!-- T15, T18 : un seul chef d'équipe et un seul chauffeur -->
+                    <select class="tmr-select" [value]="ctrl.get('fonction')?.value ?? ''"
+                            (change)="setFonction(i, $any($event.target).value)" aria-label="Fonction dans l'équipe">
+                      <option value="">Sans fonction</option>
+                      @for (f of fonctions; track f.value) {
+                        <option [value]="f.value">{{ f.label }}</option>
                       }
                     </select>
                   </div>
@@ -503,15 +487,24 @@
                 <mat-icon>person</mat-icon>
                 <div class="tpc-row-body">
                   <span class="tpc-lbl">Chef d'équipe</span>
-                  <span class="tpc-val">{{ form.get('supervisor')?.value || '—' }}</span>
+                  <span class="tpc-val">{{ memberWithFonction('superviseur')?.name || '—' }}</span>
                 </div>
               </div>
-              @if (form.get('phone')?.value) {
+              @if (memberWithFonction('superviseur')?.phone) {
                 <div class="tpc-row">
                   <mat-icon>phone</mat-icon>
                   <div class="tpc-row-body">
                     <span class="tpc-lbl">Téléphone</span>
-                    <span class="tpc-val">{{ form.get('phone')?.value }}</span>
+                    <span class="tpc-val">{{ memberWithFonction('superviseur')?.phone }}</span>
+                  </div>
+                </div>
+              }
+              @if (memberWithFonction('chauffeur'); as chauffeur) {
+                <div class="tpc-row">
+                  <mat-icon>local_shipping</mat-icon>
+                  <div class="tpc-row-body">
+                    <span class="tpc-lbl">Chauffeur</span>
+                    <span class="tpc-val">{{ chauffeur.name }}</span>
                   </div>
                 </div>
               }

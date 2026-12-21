@@ -194,11 +194,15 @@ export class TeamList implements OnInit {
       .map(id => this.svc.availableZones().find(z => z.id === id))
       .filter(Boolean) as any[];
 
+    // `_id` : membre déjà dans l'équipe ; `userId` : compte choisi (T15 : le chef est le
+    // membre de fonction « superviseur », le serveur en recopie le nom et le téléphone).
     const members: TeamMember[] = (data.members ?? []).map((m, i) => ({
       id:           m._id && !m._id.startsWith('LOCAL-') ? m._id : `LOCAL-${Date.now()}-${i}`,
+      userId:       m.userId || null,
       name:         m.name,
       phone:        normalizePhone(m.phone),
       role:         m.role,
+      fonction:     m.fonction ?? null,
       availability: 'disponible' as const,
       joinedAt:     new Date().toISOString().split('T')[0],
     }));
@@ -208,8 +212,6 @@ export class TeamList implements OnInit {
       color:       data.color,
       status:      data.status as TeamStatus,
       description: data.description,
-      supervisor:  data.supervisor,
-      phone:       normalizePhone(data.phone),
       members,
       zones,
       vehicle: vehicle
@@ -225,7 +227,7 @@ export class TeamList implements OnInit {
           this.formOpen.set(false);
         },
         error: err => {
-          const detail = err?.error?.error?.message ?? 'Impossible de mettre à jour';
+          const detail = err?.error?.message ?? err?.error?.error?.message ?? 'Impossible de mettre à jour';
           this.msg.add({ severity: 'error', summary: 'Erreur', detail });
         },
       });

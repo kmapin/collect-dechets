@@ -11,7 +11,7 @@ import {
   TeamApi, TeamCreateBody, CollectorUser, TeamStatsApi,
 } from '../models/team.model';
 import type {
-  TeamV2Api, TeamV2CreateBody, TeamV2MemberBody,
+  TeamV2Api, TeamV2CreateBody, TeamV2MemberBody, TeamV2MemberUpdate,
   VehicleApi, AvailableZoneApi, MemberAvailability, MemberRole, TeamMembershipEntry,
 } from '../models/team.model';
 
@@ -242,12 +242,24 @@ export class TeamService {
     });
   }
 
-  updateMember(teamId: string, memberId: string, updates: Partial<TeamMember>): Observable<TeamMember> {
-    const team = this.getById(teamId)!;
-    const members = team.members.map(m => m.id === memberId ? { ...m, ...updates } : m);
-    const updated  = members.find(m => m.id === memberId)!;
-    this._teams.update(list => list.map(t => t.id === teamId ? { ...t, members } : t));
-    return of(updated);
+  /**
+   * T16 — modification réelle d'un membre (PATCH). Renvoie l'équipe à jour : désigner un
+   * chef ou un chauffeur retire la fonction à celui qui l'avait, il faut donc tout relire.
+   */
+  updateMember(teamId: string, memberId: string, updates: TeamV2MemberUpdate): Observable<Team> {
+    return this.http.patch<{ message: string; team: TeamV2Api }>(
+      `${this.api}/teams/${teamId}/members/${memberId}`, updates
+    ).pipe(
+      map(res => {
+        const idx  = this._teams().findIndex(t => t.id === teamId);
+        const team = this._mapTeamV2Api(this._extractV2Team(res), idx >= 0 ? idx : 0);
+        this._teams.update(list => list.map(t => t.id === teamId ? team : t));
+        return team;
+      }),
+      catchError((err: HttpErrorResponse) =>
+        throwError(() => new Error(err.error?.message ?? 'Impossible de modifier le membre'))
+      )
+    );
   }
 
   removeMember(teamId: string, memberId: string): Observable<void> {
@@ -450,10 +462,11 @@ export class TeamService {
       vehicleId:   data.vehicle?.id || (data as any).vehicleId || undefined,
       zoneIds:     data.zones?.map(z => z.id) ?? (data as any).zoneIds ?? [],
       members:     (data.members ?? []).map(m => ({
-        userId: m.id && !m.id.startsWith('LOCAL-') ? m.id : undefined,
-        name:   m.name,
-        phone:  m.phone || '—',
-        role:   m.role,
+        userId:   m.userId || undefined,
+        name:     m.name,
+        phone:    m.phone || '—',
+        role:     m.role,
+        fonction: m.fonction ?? null,
       })),
     };
     return this.http.post<any>(`${this.api}/teams`, body).pipe(
@@ -490,11 +503,16 @@ export class TeamService {
       phone:       data.phone       ?? existing?.phone,
       vehicleId:   data.vehicle?.id || (data as any).vehicleId || undefined,
       zoneIds:     data.zones?.map(z => z.id) ?? (data as any).zoneIds ?? existing?.zones.map(z => z.id),
+      // `memberId` : identifiant du membre déjà dans l'équipe ; `userId` : son compte.
+      // Les deux étaient confondus (l'identifiant du membre partait comme userId et le
+      // serveur le refusait : « Le compte sélectionné n'appartient pas à cette agence »).
       members:     (data.members ?? existing?.members ?? []).map(m => ({
-        userId: m.id && !m.id.startsWith('LOCAL-') ? m.id : undefined,
-        name:   m.name,
-        phone:  m.phone || '—',
-        role:   m.role,
+        memberId: m.id && !m.id.startsWith('LOCAL-') && m.id !== m.userId ? m.id : undefined,
+        userId:   m.userId || undefined,
+        name:     m.name,
+        phone:    m.phone || '—',
+        role:     m.role,
+        fonction: m.fonction ?? null,
       })),
     };
     return this.http.put<any>(`${this.api}/teams/${id}`, body).pipe(
@@ -527,10 +545,12 @@ export class TeamService {
                  ?? res.team.members[res.team.members.length - 1];
         const member: TeamMember = {
           id:           raw._id ?? raw.id ?? `LOCAL-${Date.now()}`,
+          userId:       raw.userId ?? null,
           name:         raw.name,
           phone:        raw.phone,
           email:        raw.email ?? undefined,
           role:         raw.role as MemberRole,
+          fonction:     raw.fonction ?? null,
           availability: raw.availability ?? 'disponible',
           joinedAt:     raw.joinedAt ? new Date(raw.joinedAt).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
           active:       raw.active ?? true,
@@ -617,10 +637,12 @@ export class TeamService {
   ): Team {
     const members: TeamMember[] = (api.members ?? []).map(m => ({
       id:           m._id ?? m.id ?? `LOCAL-${Math.random().toString(36).slice(2)}`,
+      userId:       m.userId ?? null,
       name:         m.name,
       phone:        m.phone,
       email:        m.email ?? undefined,
       role:         m.role as MemberRole,
+      fonction:     m.fonction ?? null,
       availability: m.availability ?? 'disponible',
       joinedAt:     m.joinedAt ? m.joinedAt.split('T')[0] : (api.createdAt?.split('T')[0] ?? ''),
       active:       m.active ?? true,
@@ -633,7 +655,9 @@ export class TeamService {
       typeof z === 'string'
         ? { id: z, name: z, ville: '', householdsCount: 0 }
         : {
-            id:              z._id ?? z.id ?? z,
+            // Les zones d'équipe n'ont pas de _id : c'est `zoneId` (le quartier) qu'il
+            // faut renvoyer au serveur, sinon l'objet entier partait dans zoneIds.
+            id:              z.zoneId ?? z._id ?? z.id ?? z,
             name:            z.name ?? z,
             ville:           z.ville ?? '',
             arrondissement:  z.arrondissement ?? undefined,

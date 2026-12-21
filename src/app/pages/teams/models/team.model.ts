@@ -4,6 +4,17 @@ export type MemberRole       = 'manager' | 'collector';
 export type VehicleStatus    = 'disponible' | 'en_service' | 'maintenance' | 'hors_service';
 export type VehicleType      = 'camion' | 'pickup' | 'moto' | 'tricycle';
 export type MemberAvailability = 'disponible' | 'occupe' | 'absent';
+/** T15, T18 — fonction dans l'équipe : au plus un chef d'équipe (superviseur) et un chauffeur. */
+export type MemberFonction   = 'superviseur' | 'chauffeur';
+
+export const MEMBER_FONCTIONS: { value: MemberFonction; label: string; icon: string }[] = [
+  { value: 'superviseur', label: "Chef d'équipe", icon: 'star' },
+  { value: 'chauffeur',   label: 'Chauffeur',     icon: 'local_shipping' },
+];
+
+export function memberFonctionLabel(fonction?: MemberFonction | null): string {
+  return MEMBER_FONCTIONS.find(f => f.value === fonction)?.label ?? '';
+}
 
 // ── API V1 — Team response ──────────────────────────────────────
 export interface TeamApi {
@@ -73,10 +84,14 @@ export interface TeamMembershipEntry {
 }
 
 export interface TeamMember {
+  /** Identifiant du membre dans l'équipe (sous-document), ou du compte avant enregistrement. */
   id: string;
+  /** Compte utilisateur lié, s'il y en a un (jamais l'identifiant du membre). */
+  userId?: string | null;
   name: string;
   phone: string;
   role: MemberRole;
+  fonction?: MemberFonction | null;
   email?: string;
   availability: MemberAvailability;
   joinedAt: string;
@@ -198,11 +213,9 @@ export interface TeamFormData {
   color: string;
   status: TeamStatus;
   description: string;
-  supervisor: string;
-  phone: string;
   vehicleId: string;
   zoneIds: string[];
-  members: Array<{ _id?: string; name: string; phone: string; role: MemberRole }>;
+  members: Array<{ _id?: string; userId?: string | null; name: string; phone: string; role: MemberRole; fonction?: MemberFonction | null }>;
 }
 
 // ── API V2 types ───────────────────────────────────────────────
@@ -214,6 +227,7 @@ export interface TeamV2Member {
   name: string;
   phone: string;
   role: 'manager' | 'collector';
+  fonction?: MemberFonction | null;
   email?: string | null;
   availability?: MemberAvailability;
   joinedAt?: string;
@@ -256,7 +270,7 @@ export interface TeamV2CreateBody {
   phone?: string;
   vehicleId?: string;
   zoneIds?: string[];
-  members?: Array<{ userId?: string; name: string; phone: string; role: 'manager' | 'collector' }>;
+  members?: Array<{ memberId?: string; userId?: string; name: string; phone: string; role: 'manager' | 'collector'; fonction?: MemberFonction | null }>;
 }
 
 export interface TeamV2MemberBody {
@@ -265,6 +279,17 @@ export interface TeamV2MemberBody {
   phone: string;
   role: 'manager' | 'collector';
   email?: string;
+  fonction?: MemberFonction | null;
+}
+
+/** T16 — PATCH /teams/:teamId/members/:memberId (seuls les champs envoyés changent). */
+export interface TeamV2MemberUpdate {
+  name?: string;
+  phone?: string;
+  email?: string | null;
+  role?: MemberRole;
+  fonction?: MemberFonction | null;
+  active?: boolean;
 }
 
 export interface VehicleApi {

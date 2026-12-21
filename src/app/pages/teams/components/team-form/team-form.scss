@@ -350,3 +350,7 @@ textarea {
   &--primary  { background: #3b82f6; color: #fff; &:hover { background: #2563eb; } }
   &--save     { background: #16a34a; color: #fff; &:hover { background: #15803d; } &:disabled { opacity: .6; cursor: not-allowed; } }
 }
+
+// T15 - indications de champs obligatoires
+.tf-hint { display: block; margin-top: 4px; font-size: 12px; color: #64748b; }
+.tf-submit-error { margin: 0 20px 8px; }

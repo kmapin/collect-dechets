@@ -217,6 +217,16 @@
                 </div>
               }
             </div>
+
+            <!-- T16, T18 : fonction dans l'équipe (un seul chef, un seul chauffeur) -->
+            <select class="mc-fonction-select" [value]="member.fonction ?? ''" [disabled]="savingMemberId() === member.id"
+                    (click)="$event.stopPropagation()"
+                    (change)="setFonction(member, $any($event.target).value)" aria-label="Fonction dans l'équipe">
+              <option value="">Sans fonction</option>
+              @for (f of fonctions; track f.value) {
+                <option [value]="f.value">{{ f.label }}</option>
+              }
+            </select>
           </div>
 
           <!-- details row -->
@@ -272,7 +282,7 @@
         <!-- actions -->
         <div class="mc-actions">
           <label class="mc-toggle" [pTooltip]="member.active ? 'Désactiver' : 'Activer'" tooltipPosition="top">
-            <input type="checkbox" [checked]="member.active" (change)="toggleActive(member)"/>
+            <input type="checkbox" [checked]="member.active" [disabled]="savingMemberId() === member.id" (change)="toggleActive(member)"/>
             <span class="mct-track"><span class="mct-thumb"></span></span>
           </label>
           <button class="mca-btn mca-btn--del" pTooltip="Retirer de l'équipe" tooltipPosition="top"
@@ -298,6 +308,7 @@
           <tr>
             <th>Membre</th>
             <th>Rôle</th>
+            <th>Fonction</th>
             <th>Téléphone</th>
             <th>Zone</th>
             <th>Disponibilité</th>
@@ -320,9 +331,23 @@
                 </div>
               </td>
               <td>
-                <span class="mc-role-btn" [style.background]="roleMeta(member.role).color + '15'" [style.color]="roleMeta(member.role).color">
-                  <mat-icon>{{ roleMeta(member.role).icon }}</mat-icon>{{ roleMeta(member.role).label }}
-                </span>
+                <!-- T16 : le rôle se modifie aussi depuis le tableau (vue par défaut) -->
+                <select class="mc-fonction-select" [value]="member.role" [disabled]="savingMemberId() === member.id"
+                        [style.color]="roleMeta(member.role).color"
+                        (change)="changeRole(member, $any($event.target).value)" aria-label="Rôle du membre">
+                  @for (r of allRoles; track r.value) {
+                    <option [value]="r.value">{{ r.label }}</option>
+                  }
+                </select>
+              </td>
+              <td>
+                <select class="mc-fonction-select" [value]="member.fonction ?? ''" [disabled]="savingMemberId() === member.id"
+                        (change)="setFonction(member, $any($event.target).value)" aria-label="Fonction dans l'équipe">
+                  <option value="">Sans fonction</option>
+                  @for (f of fonctions; track f.value) {
+                    <option [value]="f.value">{{ f.label }}</option>
+                  }
+                </select>
               </td>
               <td>{{ member.phone }}</td>
               <td [pTooltip]="memberZoneTooltip(member)" tooltipPosition="top">{{ memberZone(member) }}</td>
@@ -336,6 +361,10 @@
                 {{ member.performance.successRate }}%
               </td>
               <td class="col-actions">
+                <label class="mc-toggle" [pTooltip]="member.active ? 'Désactiver' : 'Activer'" tooltipPosition="top">
+                  <input type="checkbox" [checked]="member.active" [disabled]="savingMemberId() === member.id" (change)="toggleActive(member)"/>
+                  <span class="mct-track"><span class="mct-thumb"></span></span>
+                </label>
                 <button class="action-btn" pTooltip="Retirer de l'équipe" tooltipPosition="top" (click)="deleteTarget.set(member)">
                   <mat-icon>person_remove</mat-icon>
                 </button>

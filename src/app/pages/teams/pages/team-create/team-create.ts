@@ -13,7 +13,7 @@ import { MessageService } from 'primeng/api';
 import { debounceTime } from 'rxjs/operators';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { TeamService } from '../../services/team.service';
-import { MemberRole, TeamStatus, TeamMember } from '../../models/team.model';
+import { MemberRole, TeamStatus, TeamMember, MemberFonction, MEMBER_FONCTIONS } from '../../models/team.model';
 import { Breadcrumb, BreadcrumbItem } from '../../../../shared/breadcrumb/breadcrumb';
 import { AuthService } from '../../../../services/auth.service';
 import { dashboardRouteForRole, dashboardLabelForRole } from '../../../../shared/notification-route.util';
@@ -30,19 +30,6 @@ interface CandidateMember { id: string; name: string; phone: string; role: Membe
 const TEAM_COLORS = [
   '#3b82f6','#16a34a','#f59e0b','#ef4444','#8b5cf6',
   '#06b6d4','#ec4899','#d97706','#64748b','#0f172a',
-];
-
-const CANDIDATE_STAFF: CandidateMember[] = [
-  { id: 'CS01', name: 'Boureima Ouédraogo', phone: '+226 70 10 20 30', role: 'collector', label: 'Collecteur' },
-  { id: 'CS02', name: 'Salimata Nana',      phone: '+226 70 10 20 31', role: 'manager',   label: 'Manager'    },
-  { id: 'CS03', name: 'Arouna Diallo',      phone: '+226 70 10 20 32', role: 'collector', label: 'Collecteur' },
-  { id: 'CS04', name: 'Clarisse Ouattara',  phone: '+226 70 10 20 33', role: 'manager',   label: 'Manager'    },
-  { id: 'CS05', name: 'Emmanuel Kaboré',    phone: '+226 70 10 20 34', role: 'collector', label: 'Collecteur' },
-  { id: 'CS06', name: 'Fatoumata Traoré',   phone: '+226 70 10 20 35', role: 'collector', label: 'Collecteur' },
-  { id: 'CS07', name: 'Georges Sawadogo',   phone: '+226 70 10 20 36', role: 'collector', label: 'Collecteur' },
-  { id: 'CS08', name: 'Hawa Konaté',        phone: '+226 70 10 20 37', role: 'collector', label: 'Collecteur' },
-  { id: 'CS09', name: 'Ibrahim Compaoré',   phone: '+226 70 10 20 38', role: 'collector', label: 'Collecteur' },
-  { id: 'CS10', name: 'Judith Yameogo',     phone: '+226 70 10 20 39', role: 'collector', label: 'Collecteur' },
 ];
 
 const WORK_DAYS = [
@@ -87,8 +74,10 @@ export class TeamCreate {
   readonly teamColors  = TEAM_COLORS;
   readonly workDayList = WORK_DAYS;
 
-  // Candidates loaded from API (falls back to static list if empty)
-  apiCandidates = signal<CandidateMember[]>(CANDIDATE_STAFF);
+  // Personnel réel de l'agence (API). Plus de liste fictive de secours : des noms
+  // inventés pouvaient être choisis et enregistrés comme membres.
+  apiCandidates = signal<CandidateMember[]>([]);
+  readonly fonctions = MEMBER_FONCTIONS;
 
   get candidates() { return this.apiCandidates(); }
   readonly roles: { value: MemberRole; label: string; icon: string }[] = [
@@ -109,16 +98,14 @@ export class TeamCreate {
   form = this.fb.group({
     // Step 1
     name:        ['', [Validators.required, Validators.minLength(3), Validators.maxLength(50)]],
-    // Facultatif, aligné sur team-form.ts (le drawer) — certaines équipes n'ont
-    // temporairement pas de chef assigné.
-    supervisor:  [''],
-    phone:       [''],
+    // T15 — le chef d'équipe n'est plus saisi à la main : c'est le membre de fonction
+    // « superviseur » (étape Membres) ; le serveur en recopie le nom et le téléphone.
     status:      ['active' as TeamStatus, Validators.required],
     color:       [TEAM_COLORS[0]],
     description: [''],
-    // Step 2
-    vehicleId: [''],
-    zoneIds:   [[] as string[]],
+    // Step 2 — T15 : véhicule et au moins une zone obligatoires
+    vehicleId: ['', Validators.required],
+    zoneIds:   [[] as string[], Validators.required],
     // Step 3
     members:     this.fb.array<ReturnType<TeamCreate['_memberGroup']>>([]),
     maxCapacity: [8, [Validators.required, Validators.min(1), Validators.max(30)]],
@@ -195,12 +182,24 @@ export class TeamCreate {
     return this.svc.availableZones().filter(z => ids.includes(z.id));
   });
 
+  /** T15, T18 — exactement un chef d'équipe, au plus un chauffeur ; null si la composition est valide. */
+  compositionError = computed(() => {
+    this.formLive();
+    const fonctions = this.membersArray.controls.map(c => c.get('fonction')?.value);
+    const chefs = fonctions.filter(f => f === 'superviseur').length;
+    if (chefs === 0) return "Désignez un chef d'équipe parmi les membres.";
+    if (chefs > 1) return "Une équipe ne compte qu'un seul chef d'équipe.";
+    if (fonctions.filter(f => f === 'chauffeur').length > 1) return "Une équipe ne compte qu'un seul chauffeur.";
+    return null;
+  });
+
   stepValidity = computed(() => {
     this.formLive();
     return [
-      this.form.get('name')!.valid && this.form.get('supervisor')!.valid,
-      !this.vehicleConflict(),
-      this.membersArray.length > 0,
+      this.form.get('name')!.valid,
+      !!this.form.get('vehicleId')!.value && !this.vehicleConflict()
+        && ((this.form.get('zoneIds')!.value ?? []) as string[]).length > 0,
+      this.membersArray.length > 0 && !this.compositionError(),
       true,
     ];
   });
@@ -240,7 +239,8 @@ export class TeamCreate {
       this.form.patchValue(rest);
       this.membersArray.clear();
       if (Array.isArray(members)) {
-        members.forEach((m: any) => this.membersArray.push(this._memberGroup(m._id, m.name, m.phone, m.role)));
+        members.forEach((m: any) => this.membersArray.push(this._memberGroup(m.userId ?? '', m.name, m.phone, m.role, m.fonction ?? null)));
+        this.selectedCandidateIds.set(members.map((m: any) => m.userId).filter(Boolean));
       }
       this.hasDraft.set(false);
       this.msg.add({ severity: 'info', summary: 'Brouillon restauré', detail: 'Formulaire chargé depuis la sauvegarde' });
@@ -286,7 +286,7 @@ export class TeamCreate {
     if (this.selectedCandidateIds().includes(c.id)) {
       this.selectedCandidateIds.update(l => l.filter(id => id !== c.id));
       const idx = this.membersArray.controls
-        .findIndex(ctrl => ctrl.get('_id')?.value === c.id);
+        .findIndex(ctrl => ctrl.get('userId')?.value === c.id);
       if (idx >= 0) this.membersArray.removeAt(idx);
     } else {
       this.selectedCandidateIds.update(l => [...l, c.id]);
@@ -298,17 +298,35 @@ export class TeamCreate {
   addCustomMember(): void { this.membersArray.push(this._memberGroup()); }
 
   removeMember(i: number): void {
-    const id = this.membersArray.at(i).get('_id')?.value;
-    if (id) this.selectedCandidateIds.update(l => l.filter(x => x !== id));
+    const userId = this.membersArray.at(i).get('userId')?.value;
+    if (userId) this.selectedCandidateIds.update(l => l.filter(x => x !== userId));
     this.membersArray.removeAt(i);
   }
 
-  private _memberGroup(id = '', name = '', phone = '', role: MemberRole = 'collector') {
+  /** T15, T18 — donner une fonction la retire au membre qui l'avait (un seul chef, un seul chauffeur). */
+  setFonction(i: number, fonction: MemberFonction | ''): void {
+    const value = fonction || null;
+    if (value) {
+      this.membersArray.controls.forEach((c, j) => {
+        if (j !== i && c.get('fonction')?.value === value) c.get('fonction')!.setValue(null);
+      });
+    }
+    this.membersArray.at(i).get('fonction')!.setValue(value);
+  }
+
+  memberWithFonction(fonction: MemberFonction): { name: string; phone: string } | null {
+    this.formLive();
+    const ctrl = this.membersArray.controls.find(c => c.get('fonction')?.value === fonction);
+    return ctrl ? { name: ctrl.get('name')?.value ?? '', phone: ctrl.get('phone')?.value ?? '' } : null;
+  }
+
+  private _memberGroup(userId = '', name = '', phone = '', role: MemberRole = 'collector', fonction: MemberFonction | null = null) {
     return this.fb.group({
-      _id:   [id],
-      name:  [name,  Validators.required],
-      phone: [phone],
-      role:  [role,  Validators.required],
+      userId:   [userId],
+      name:     [name,  Validators.required],
+      phone:    [phone],
+      role:     [role,  Validators.required],
+      fonction: [fonction as MemberFonction | null],
     });
   }
 
@@ -361,7 +379,12 @@ export class TeamCreate {
 
   // ── Submit ───────────────────────────────────────────────────
   onSubmit(): void {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.form.invalid || this.stepValidity().some(ok => !ok)) {
+      this.form.markAllAsTouched();
+      const detail = this.compositionError() ?? 'Le véhicule, au moins une zone et un chef d\'équipe sont obligatoires.';
+      this.msg.add({ severity: 'warn', summary: 'Formulaire incomplet', detail });
+      return;
+    }
     this.saving.set(true);
     const raw = this.form.getRawValue();
 
@@ -373,11 +396,12 @@ export class TeamCreate {
       .filter(Boolean) as any[];
 
     const members: TeamMember[] = (raw.members as any[]).map((m, i) => ({
-      id:           m._id && !m._id.startsWith('LOCAL-') && !m._id.startsWith('NEW-')
-                      ? m._id : `LOCAL-${Date.now()}-${i}`,
+      id:           `LOCAL-${Date.now()}-${i}`,
+      userId:       m.userId || null,
       name:         m.name,
       phone:        m.phone ? normalizePhone(m.phone) : '—',
       role:         m.role,
+      fonction:     m.fonction ?? null,
       availability: 'disponible' as const,
       joinedAt:     new Date().toISOString().split('T')[0],
     }));
@@ -387,8 +411,6 @@ export class TeamCreate {
       status:      (raw.status ?? 'active') as TeamStatus,
       color:       raw.color ?? '#3b82f6',
       description: raw.description ?? '',
-      supervisor:  raw.supervisor ?? '',
-      phone:       normalizePhone(raw.phone),
       members,
       zones,
       vehicle: vehicle

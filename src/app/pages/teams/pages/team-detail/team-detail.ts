@@ -12,7 +12,7 @@ import { MessageService } from 'primeng/api';
 import * as L from 'leaflet';
 import { TeamService } from '../../services/team.service';
 import { TeamForm } from '../../components/team-form/team-form';
-import { Team, TeamFormData, TeamStatus, TeamMember, TeamMembershipEntry } from '../../models/team.model';
+import { Team, TeamFormData, TeamStatus, TeamMember, TeamMembershipEntry, memberFonctionLabel } from '../../models/team.model';
 import {
   teamStatusColor, teamStatusLabel,
   vehicleStatusColor, vehicleStatusLabel,
@@ -210,13 +210,17 @@ export class TeamDetail implements OnInit, OnDestroy {
     const zones = (data.zoneIds ?? [])
       .map(id => this.svc.availableZones().find(z => z.id === id))
       .filter(Boolean) as any[];
+    // `_id` vide = nouveau membre (ne jamais lui prêter l'identifiant d'un autre membre
+    // d'après sa position dans la liste) ; `userId` = compte choisi.
     const members: TeamMember[] = (data.members ?? []).map((m, i) => ({
-      id:           m._id && !m._id.startsWith('LOCAL-') ? m._id : t.members[i]?.id ?? `LOCAL-${Date.now()}-${i}`,
+      id:           m._id && !m._id.startsWith('LOCAL-') ? m._id : `LOCAL-${Date.now()}-${i}`,
+      userId:       m.userId || null,
       name:         m.name,
       phone:        normalizePhone(m.phone),
       role:         m.role,
+      fonction:     m.fonction ?? null,
       availability: 'disponible' as const,
-      joinedAt:     t.members[i]?.joinedAt ?? new Date().toISOString().split('T')[0],
+      joinedAt:     t.members.find(x => x.id === m._id)?.joinedAt ?? new Date().toISOString().split('T')[0],
     }));
     this.formSaving.set(true);
     this.svc.updateV2(t.id, {
@@ -224,8 +228,6 @@ export class TeamDetail implements OnInit, OnDestroy {
       color:       data.color,
       status:      data.status as TeamStatus,
       description: data.description,
-      supervisor:  data.supervisor,
-      phone:       normalizePhone(data.phone),
       members,
       zones,
       vehicle: vehicle
@@ -271,6 +273,8 @@ export class TeamDetail implements OnInit, OnDestroy {
   }
 
   // ── UI helpers ────────────────────────────────────────────
+  readonly fonctionLabel = memberFonctionLabel;
+
   roleLabel(r: string): string {
     return ({ manager:'Manager', collector:'Collecteur' } as Record<string,string>)[r] ?? r;
   }

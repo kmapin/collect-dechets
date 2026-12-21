@@ -11,7 +11,9 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { TeamService } from '../../services/team.service';
-import { Team, TeamMember, MemberRole, MemberAvailability } from '../../models/team.model';
+import {
+  Team, TeamMember, MemberRole, MemberAvailability, MemberFonction, MEMBER_FONCTIONS, TeamV2MemberUpdate, memberFonctionLabel,
+} from '../../models/team.model';
 import { memberAvailabilityLabel } from '../../models/team-labels';
 import { formatFrDate } from '../../../../shared/format.util';
 import { ScrollLockDirective } from '../../../../shared/scroll-lock.directive';
@@ -75,6 +77,10 @@ export class TeamMembers implements OnInit {
 
   readonly allRoles  = ROLES;
   readonly allAvails = AVAILS;
+  readonly fonctions = MEMBER_FONCTIONS;
+
+  /** T16 — membre en cours d'enregistrement (ses contrôles sont désactivés). */
+  savingMemberId = signal<string | null>(null);
 
   addForm = this.fb.group({
     name:         ['', [Validators.required, Validators.minLength(2)]],
@@ -115,7 +121,8 @@ export class TeamMembers implements OnInit {
 
   // Employees from agency not yet in the team
   filteredEmployees = computed(() => {
-    const existing = new Set(this.members().map(m => m.id));
+    // Comparer les comptes (userId), pas les identifiants de membre.
+    const existing = new Set(this.members().map(m => m.userId).filter(Boolean));
     const q = this.employeeSearch().toLowerCase().trim();
     return this.svc.collectors().filter(c => {
       if (existing.has(c._id)) return false;
@@ -181,9 +188,23 @@ export class TeamMembers implements OnInit {
 
   setRole(m: RichMember, role: MemberRole, e: MouseEvent): void {
     e.stopPropagation();
-    this._patch(m.id, { role });
     this.roleMenuId.set(null);
-    this.msg.add({ severity: 'success', summary: 'Rôle modifié', detail: `${m.name} → ${this.roleMeta(role).label}` });
+    this.changeRole(m, role);
+  }
+
+  changeRole(m: RichMember, role: MemberRole): void {
+    if (role === m.role) return;
+    this._save(m, { role }, 'Rôle modifié', `${m.name} → ${this.roleMeta(role).label}`);
+  }
+
+  // ── Fonction (T18 : un seul chef d'équipe, un seul chauffeur) ──
+  setFonction(m: RichMember, value: MemberFonction | ''): void {
+    const fonction = value || null;
+    if (fonction === (m.fonction ?? null)) return;
+    const detail = fonction
+      ? `${m.name} est désormais ${memberFonctionLabel(fonction).toLowerCase()}`
+      : `${m.name} n'a plus de fonction`;
+    this._save(m, { fonction }, 'Fonction modifiée', detail);
   }
 
   // ── Availability ──────────────────────────────────────────────
@@ -194,7 +215,7 @@ export class TeamMembers implements OnInit {
 
   // ── Active toggle ─────────────────────────────────────────────
   toggleActive(m: RichMember): void {
-    this._patch(m.id, { active: !m.active });
+    this._save(m, { active: !m.active }, m.active ? 'Membre désactivé' : 'Membre activé', m.name);
   }
 
   // ── Add member ────────────────────────────────────────────────
@@ -275,8 +296,10 @@ export class TeamMembers implements OnInit {
         this.msg.add({ severity: 'warn', summary: 'Retiré', detail: `${m.name} retiré de l'équipe` });
         this.deleteTarget.set(null);
       },
-      error: err => {
-        const detail = err?.error?.message ?? 'Impossible de retirer le membre';
+      error: (err: Error) => {
+        // removeMemberV2 renvoie une Error portant déjà le message du serveur
+        // (ex. : chef d'équipe à remplacer avant de le retirer).
+        const detail = err?.message ?? 'Impossible de retirer le membre';
         this.msg.add({ severity: 'error', summary: 'Erreur', detail });
       },
     });
@@ -350,9 +373,9 @@ export class TeamMembers implements OnInit {
     return '—';
   }
   /** Le véhicule est affecté à l'équipe, jamais à un membre individuellement —
-   * seul le manager (au volant du véhicule d'équipe) l'affiche ici. */
+   * seul le chauffeur désigné (T18) l'affiche ici. */
   memberVehicle(m: RichMember): string {
-    if (m.role === 'manager' && this.team()?.vehicle) {
+    if (m.fonction === 'chauffeur' && this.team()?.vehicle) {
       const v = this.team()!.vehicle!;
       return `${v.plate} · ${v.model}`;
     }
@@ -363,20 +386,36 @@ export class TeamMembers implements OnInit {
   formatFrDate = formatFrDate;
 
   private _enrich(m: TeamMember): RichMember {
-    const seed = m.id.split('').reduce((s, c) => s + c.charCodeAt(0), 0);
     return {
       ...m,
       active: m.active ?? true,
-      performance: m.performance ?? {
-        missionsCompleted: 8  + (seed % 60),
-        successRate:       70 + (seed % 30),
-        hoursWorked:       60 + (seed % 150),
-      },
+      // Valeurs réelles du serveur ; à défaut, zéro (et non des chiffres inventés
+      // à partir de l'identifiant, comme auparavant).
+      performance: m.performance ?? { missionsCompleted: 0, successRate: 0, hoursWorked: 0 },
     };
   }
 
-  private _patch(id: string, updates: Partial<RichMember>): void {
-    this.members.update(list => list.map(m => m.id === id ? { ...m, ...updates } : m));
-    this.svc.updateMember(this.team()!.id, id, updates).subscribe();
+  /**
+   * T16 — enregistre la modification sur le serveur, puis reprend toute la liste
+   * renvoyée : désigner un chef ou un chauffeur retire la fonction à un autre membre.
+   * En cas de refus, rien ne change à l'écran et le message du serveur est affiché.
+   */
+  private _save(m: RichMember, updates: TeamV2MemberUpdate, summary: string, detail: string): void {
+    if (this.savingMemberId()) return;
+    this.savingMemberId.set(m.id);
+    this.svc.updateMember(this.team()!.id, m.id, updates)
+      .pipe(finalize(() => this.savingMemberId.set(null)))
+      .subscribe({
+        next: team => {
+          this.team.set(team);
+          this.members.set(team.members.map(x => this._enrich(x)));
+          this.msg.add({ severity: 'success', summary, detail });
+        },
+        error: (err: Error) => {
+          // Rétablit les listes déroulantes sur la valeur enregistrée.
+          this.members.update(list => [...list]);
+          this.msg.add({ severity: 'error', summary: 'Modification refusée', detail: err?.message ?? 'Impossible de modifier le membre', life: 6000 });
+        },
+      });
   }
 }

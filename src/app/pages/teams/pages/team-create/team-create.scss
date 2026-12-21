@@ -690,3 +690,8 @@ $bg-white : #fff;
   .tc-zone-grid { grid-template-columns: 1fr; }
   .tc-footer { position: fixed; left: 0; right: 0; }
 }
+
+// T15 - indications de champs obligatoires
+.tc-hint { margin: 4px 0 0; font-size: 12px; color: #64748b; }
+.tc-hint--warn { display: flex; align-items: center; gap: 6px; color: #b45309; margin-bottom: 8px; }
+.tc-hint--warn mat-icon { font-size: 18px; width: 18px; height: 18px; }

@@ -5,7 +5,9 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators, FormArray } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { TooltipModule } from 'primeng/tooltip';
-import { Team, TeamFormData, AvailableVehicle, AvailableZone, MemberRole, CollectorUser } from '../../models/team.model';
+import {
+  Team, TeamFormData, AvailableVehicle, AvailableZone, MemberRole, CollectorUser, MemberFonction, MEMBER_FONCTIONS,
+} from '../../models/team.model';
 import {
   vehicleTypeIcon, vehicleStatusColor, vehicleStatusLabel, vehicleTypeLabel,
 } from '../../models/team-labels';
@@ -48,7 +50,49 @@ export class TeamForm implements OnInit, OnChanges {
     { value: 'maintenance', label: 'Maintenance' },
   ];
 
+  readonly fonctions = MEMBER_FONCTIONS;
+
   activeTab = 0;
+  submitError: string | null = null;
+
+  // ── T15 : véhicule, zones et chef obligatoires ───────────────
+  // En modification, une équipe créée avant la règle (sans véhicule, sans zone ou sans
+  // chef) reste enregistrable telle quelle ; le serveur applique la même tolérance.
+  get vehicleOptional(): boolean { return this.isEdit && !this.team!.vehicle; }
+  get zonesOptional(): boolean   { return this.isEdit && this.team!.zones.length === 0; }
+  private get chefOptional(): boolean {
+    return this.isEdit && !this.team!.members.some(m => m.fonction === 'superviseur');
+  }
+
+  /** T15, T18 — message si la composition est invalide, sinon null. */
+  compositionError(): string | null {
+    const fonctions = this.membersArray.controls.map(c => c.get('fonction')?.value);
+    const chefs = fonctions.filter(f => f === 'superviseur').length;
+    if (chefs === 0 && !this.chefOptional) return "Désignez un chef d'équipe parmi les membres.";
+    if (chefs > 1) return "Une équipe ne compte qu'un seul chef d'équipe.";
+    if (fonctions.filter(f => f === 'chauffeur').length > 1) return "Une équipe ne compte qu'un seul chauffeur.";
+    return null;
+  }
+
+  chefLabel(): string {
+    const chef = this.membersArray.controls.find(c => c.get('fonction')?.value === 'superviseur');
+    if (chef) return chef.get('name')?.value || '(membre sans nom)';
+    return this.team?.supervisor ? `${this.team.supervisor} (saisi à la main, à désigner parmi les membres)` : 'Aucun';
+  }
+
+  /** Donner une fonction la retire au membre qui l'avait (un seul chef, un seul chauffeur). */
+  setFonction(i: number, fonction: MemberFonction | ''): void {
+    const value = fonction || null;
+    if (value) {
+      this.membersArray.controls.forEach((c, j) => {
+        if (j !== i && c.get('fonction')?.value === value) c.get('fonction')!.setValue(null);
+      });
+    }
+    const ctrl = this.membersArray.at(i).get('fonction')!;
+    ctrl.setValue(value);
+    ctrl.markAsDirty();
+    this.submitError = null;
+  }
 
   vehicleTypeIcon(type: string): string {
     return vehicleTypeIcon(type);
@@ -109,10 +153,12 @@ export class TeamForm implements OnInit, OnChanges {
 
   selectCollector(idx: number, c: CollectorUser): void {
     this.membersArray.at(idx).patchValue({
-      _id:   c._id,
-      name:  `${c.firstName} ${c.lastName}`.trim(),
-      phone: c.phone ?? '',
+      userId: c._id,
+      name:   `${c.firstName} ${c.lastName}`.trim(),
+      phone:  c.phone ?? '',
+      role:   (c.role === 'manager' ? 'manager' : 'collector') as MemberRole,
     });
+    this.membersArray.at(idx).markAsDirty();
     this.memberSearches[idx] = '';
     this.openDropdownIdx = null;
   }
@@ -122,8 +168,6 @@ export class TeamForm implements OnInit, OnChanges {
     color:       [TEAM_COLORS[0], Validators.required],
     status:      ['active', Validators.required],
     description: [''],
-    supervisor:  [''],
-    phone:       [''],
     vehicleId:   [''],
     zoneIds:     [[] as string[]],
     members: this.fb.array<ReturnType<typeof this._memberGroup>>([]),
@@ -137,21 +181,20 @@ export class TeamForm implements OnInit, OnChanges {
   ngOnChanges(): void { this._fill(); }
 
   private _fill(): void {
+    this.submitError = null;
     if (!this.team) return;
     this.form.patchValue({
       name:        this.team.name,
       color:       this.team.color,
       status:      this.team.status,
       description: this.team.description ?? '',
-      supervisor:  this.team.supervisor ?? '',
-      phone:       this.team.phone ?? '',
       vehicleId:   this.team.vehicle?.id ?? '',
       zoneIds:     this.team.zones.map(z => z.id),
     });
     this.membersArray.clear();
     this.memberSearches = [];
     this.team.members.forEach(m => {
-      this.membersArray.push(this._memberGroup(m.id, m.name, m.phone, m.role));
+      this.membersArray.push(this._memberGroup(m.id, m.userId ?? '', m.name, m.phone, m.role, m.fonction ?? null));
       this.memberSearches.push('');
     });
     // patchValue/push ne marquent jamais un contrôle "dirty" (seule une saisie
@@ -162,12 +205,15 @@ export class TeamForm implements OnInit, OnChanges {
     this.form.markAsUntouched();
   }
 
-  private _memberGroup(id = '', name = '', phone = '', role: MemberRole = 'collector') {
+  /** `_id` : identifiant du membre dans l'équipe (vide pour un nouveau) ; `userId` : son compte. */
+  private _memberGroup(id = '', userId = '', name = '', phone = '', role: MemberRole = 'collector', fonction: MemberFonction | null = null) {
     return this.fb.group({
-      _id:   [id],
-      name:  [name,  Validators.required],
-      phone: [phone],
-      role:  [role,  Validators.required],
+      _id:      [id],
+      userId:   [userId],
+      name:     [name,  Validators.required],
+      phone:    [phone],
+      role:     [role,  Validators.required],
+      fonction: [fonction as MemberFonction | null],
     });
   }
 
@@ -192,8 +238,26 @@ export class TeamForm implements OnInit, OnChanges {
     return (this.form.get('zoneIds')!.value ?? []).includes(id);
   }
 
+  /** T15 — premier champ obligatoire manquant, avec l'onglet où le corriger. */
+  private _missingRequired(): { message: string; tab: number } | null {
+    if (this.form.get('name')!.invalid) return { message: "Le nom de l'équipe est obligatoire (3 caractères minimum).", tab: 0 };
+    const composition = this.compositionError();
+    if (composition) return { message: composition, tab: 1 };
+    if (!this.form.get('vehicleId')!.value && !this.vehicleOptional) return { message: 'Le véhicule est obligatoire.', tab: 2 };
+    if (!(this.form.get('zoneIds')!.value ?? []).length && !this.zonesOptional) return { message: 'Au moins une zone est obligatoire.', tab: 2 };
+    return null;
+  }
+
   onSubmit(): void {
     if (this.saving) return;
+    const missing = this._missingRequired();
+    if (missing) {
+      this.form.markAllAsTouched();
+      this.submitError = missing.message;
+      this.activeTab = missing.tab;
+      return;
+    }
+    this.submitError = null;
     if (this.form.invalid) { this.form.markAllAsTouched(); return; }
     if (this.vehicleConflict()) return;
     const data: TeamFormData = this.form.getRawValue() as TeamFormData;

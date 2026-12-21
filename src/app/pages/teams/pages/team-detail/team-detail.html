@@ -180,7 +180,9 @@
             </div>
             <div class="mc-info">
               <div class="mc-name" [title]="m.name" pTooltip="{{ m.name }}" tooltipPosition="top">{{ m.name }}</div>
-              <div class="mc-role" [style.color]="roleColor(m.role)">{{ roleLabel(m.role) }}</div>
+              <div class="mc-role" [style.color]="roleColor(m.role)">
+                {{ roleLabel(m.role) }}@if (m.fonction) { · <strong>{{ fonctionLabel(m.fonction) }}</strong> }
+              </div>
               <div class="mc-phone"><mat-icon>phone</mat-icon>{{ m.phone || '—' }}</div>
               @if (m.email) {
                 <div class="mc-email"><mat-icon>email</mat-icon>{{ m.email }}</div>
