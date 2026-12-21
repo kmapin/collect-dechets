@@ -210,6 +210,17 @@
                     <span>{{ tariff.numberOfPasses }} passage(s) inclus par mois</span>
                   </div>
                 }
+                <!-- T66 — types de déchets couverts et rythme de passage -->
+                <div class="service-frequency">
+                  <i class="material-icons">delete_outline</i>
+                  <span>Déchets : {{ tarifWasteTypesLabel(tariff.wasteTypes) }}</span>
+                </div>
+                @if (tariff.collectionFrequency) {
+                  <div class="service-frequency">
+                    <i class="material-icons">event_repeat</i>
+                    <span>Passage {{ tarifFrequencyLabel(tariff.collectionFrequency).toLowerCase() }}</span>
+                  </div>
+                }
                 @if (getTariffFeatures(tariff.planType).length) {
                   <ul class="service-features">
                     @for (feature of getTariffFeatures(tariff.planType); track feature) {

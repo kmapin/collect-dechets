@@ -2064,6 +2064,34 @@
                           <span class="error-message">{{ getFieldError("tariff", "nbPassages") }}</span>
                         </div>
                       </div>
+                      <!-- T66 — types de déchets couverts et fréquence de passage -->
+                      <div class="form-row">
+                        <div class="form-group">
+                          <span class="form-label required">Types de déchets couverts *</span>
+                          <div class="tariff-waste-options" role="group" aria-label="Types de déchets couverts">
+                            @for (opt of tariffWasteTypeOptions; track opt.value) {
+                              <label class="tariff-waste-option" [class.selected]="isTariffWasteTypeSelected(opt.value)">
+                                <input type="checkbox"
+                                       [checked]="isTariffWasteTypeSelected(opt.value)"
+                                       (change)="toggleTariffWasteType(opt.value)" />
+                                {{ opt.label }}
+                              </label>
+                            }
+                          </div>
+                          @if (tariffForm.get('wasteTypes')?.invalid && tariffForm.get('wasteTypes')?.touched) {
+                            <span class="error-message">Choisissez au moins un type de déchets</span>
+                          }
+                        </div>
+                        <div class="form-group">
+                          <label class="form-label" for="tariffCollectionFrequency">Fréquence de passage</label>
+                          <select id="tariffCollectionFrequency" formControlName="collectionFrequency" class="form-input">
+                            <option value="">Non précisée</option>
+                            @for (opt of tariffFrequencyOptions; track opt.value) {
+                              <option [value]="opt.value">{{ opt.label }}</option>
+                            }
+                          </select>
+                        </div>
+                      </div>
                       <!-- Description -->
                       <div class="form-group full-width">
                         <label class="form-label required">Description *</label>
@@ -2268,6 +2296,16 @@
                               <p class="tariff-description">
                                 <i class="material-icons text-sm align-middle">info</i>
                                 {{ tariff.description }}
+                              </p>
+                              <p class="tariff-description">
+                                <i class="material-icons text-sm align-middle">delete_outline</i>
+                                {{ tarifWasteTypesLabel(tariff.wasteTypes) }}
+                                @if (tariff.collectionFrequency) {
+                                  · passage {{ tarifFrequencyLabel(tariff.collectionFrequency).toLowerCase() }}
+                                }
+                                @if (tariff.numberOfPasses) {
+                                  · {{ tariff.numberOfPasses }} passage(s)
+                                }
                               </p>
                               <span class="fee-payer-chip" [class.fee-payer-chip--client]="tariff.feePayer === 'CLIENT'">
                                 <i class="material-icons text-sm">{{

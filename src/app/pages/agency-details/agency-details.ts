@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { Subscription } from "rxjs";
 import { Webstockets } from "../../core/services/webstockets";
 import { AgencyService } from "../../services/agency.service";
-import { Agency, AgencyZoneTerritoryLevel, LicenseState, Statistics, Tarif, licenseState, mapAgencyContact, mapAgencyLicense } from "../../models/agency.model";
+import { Agency, AgencyZoneTerritoryLevel, LicenseState, Statistics, Tarif, licenseState, mapAgencyContact, mapAgencyLicense, tarifWasteTypesLabel, tarifFrequencyLabel } from "../../models/agency.model";
 import { AuthService } from "../../services/auth.service";
 import { NotificationService } from "../../services/notification.service";
 import { RegisterUserData } from "../../models/user.model";
@@ -64,6 +64,9 @@ export interface AgencyZone {
 })
 export class AgencyDetails implements OnInit, OnDestroy {
   readonly toTerritoryOptions = toTerritoryOptions;
+  // T66 — libellés des types de déchets et de la fréquence d'une offre.
+  readonly tarifWasteTypesLabel = tarifWasteTypesLabel;
+  readonly tarifFrequencyLabel = tarifFrequencyLabel;
 
   userData = {
     _id: "",

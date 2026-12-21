@@ -642,6 +642,8 @@ export class AgencyService {
       createdAt: new Date(),
       updatedAt: new Date(),
       feePayer: tariff.feePayer || 'AGENCE',
+      wasteTypes: tariff.wasteTypes?.length ? tariff.wasteTypes : ['menagers'],
+      collectionFrequency: tariff.collectionFrequency || null,
       // Défaut 'inactive' côté schéma backend si omis — mais l'agence choisit
       // explicitement à la création (case "Activer immédiatement", voir
       // agency-dashboard.ts::addTariff()).

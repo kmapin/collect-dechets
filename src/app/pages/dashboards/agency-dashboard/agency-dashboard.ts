@@ -27,6 +27,7 @@ import {
   FormsModule,
   ReactiveFormsModule,
   Validators,
+  AbstractControl,
 } from "@angular/forms";
 import {
   trigger,
@@ -61,6 +62,10 @@ import {
   tarif,
   Tarif,
   AgencyZoneTerritory,
+  TARIF_WASTE_TYPE_OPTIONS,
+  TARIF_FREQUENCY_OPTIONS,
+  tarifWasteTypesLabel,
+  tarifFrequencyLabel,
 } from "../../../models/agency.model";
 import { Collection, CollectionStatus } from "../../../models/collection.model";
 import { ClientService, ClientApi } from "../../../services/client.service";
@@ -845,6 +850,9 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       price: ["", [Validators.required, Validators.min(0)]],
       description: ["", [Validators.required, Validators.minLength(10)]],
       nbPassages: ["", [Validators.required, Validators.min(1)]],
+      // T66 — types de déchets couverts (au moins un) et rythme de passage annoncé.
+      wasteTypes: [["menagers"], [(c: AbstractControl) => (Array.isArray(c.value) && c.value.length ? null : { required: true })]],
+      collectionFrequency: [""],
       // Chantier Frais plateforme (Prompt F4/F8) — qui supporte le frais
       // plateforme pour ce plan, par défaut 'AGENCE' (comportement historique
       // inchangé tant que non explicitement basculé).
@@ -1115,7 +1123,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     // Réinitialiser aussi le mode édition des tarifs quand on ouvre le modal pour créer
     this.isEditingTariff = false;
     this.tariffToUpdate = null;
-    this.tariffForm.reset();
+    this.resetTariffForm();
     // FormGroup.reset() sans argument remet chaque contrôle à null, pas à sa
     // valeur initiale — réappliquer explicitement les défauts attendus à la
     // création (case "Activer immédiatement" cochée par défaut).
@@ -1132,7 +1140,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     // Réinitialiser aussi le mode édition des tarifs
     this.isEditingTariff = false;
     this.tariffToUpdate = null;
-    this.tariffForm.reset();
+    this.resetTariffForm();
 
     // Effacer les erreurs des formulaires
     Object.keys(this.formErrors).forEach((key) => {
@@ -3053,6 +3061,8 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
         price: formValue.price,
         description: formValue.description,
         numberOfPasses: formValue.nbPassages,
+        wasteTypes: formValue.wasteTypes,
+        collectionFrequency: formValue.collectionFrequency || null,
         createdAt: new Date(),
         updatedAt: new Date(),
         feePayer: formValue.feePayer || "AGENCE",
@@ -3401,7 +3411,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     const actualTariffId = this.tariffToUpdate._id;
 
     const originalAgencyId = this.tariffToUpdate.agencyId;
-    const fallbackAgencyId = this.currentUser?._id || "";
+    const fallbackAgencyId = this.currentUser?.agencyId || "";
     const finalAgencyId = originalAgencyId || fallbackAgencyId;
 
     const payload = {
@@ -3412,6 +3422,8 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       description: formValue.description || "",
       numberOfPasses: formValue.nbPassages || 0,
       feePayer: formValue.feePayer || "AGENCE",
+      wasteTypes: formValue.wasteTypes,
+      collectionFrequency: formValue.collectionFrequency || null,
     };
 
     this.agencyService.updateTariff$(actualTariffId, payload).subscribe({
@@ -3464,7 +3476,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
 
     // IMPORTANT: Utiliser l'agencyId du tarif lui-même si disponible
     const originalAgencyId = tariff.agencyId;
-    const fallbackAgencyId = this.currentUser?._id || "";
+    const fallbackAgencyId = this.currentUser?.agencyId || "";
     const finalAgencyId = originalAgencyId || fallbackAgencyId;
 
     console.log("[DEBUG] DeleteTariff - tariffId:", tariffId);
@@ -3543,6 +3555,8 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       description: tariff.description || "",
       nbPassages: tariff.numberOfPasses || "",
       feePayer: tariff.feePayer || "AGENCE",
+      wasteTypes: tariff.wasteTypes?.length ? [...tariff.wasteTypes] : ["menagers"],
+      collectionFrequency: tariff.collectionFrequency || "",
     });
 
     // Marquer le formulaire comme non touché et propre pour éviter les erreurs de validation
@@ -3789,19 +3803,40 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   }
 
 
+  // ── T66 — types de déchets et fréquence d'une offre ──────────
+  readonly tariffWasteTypeOptions = TARIF_WASTE_TYPE_OPTIONS;
+  readonly tariffFrequencyOptions = TARIF_FREQUENCY_OPTIONS;
+  readonly tarifWasteTypesLabel = tarifWasteTypesLabel;
+  readonly tarifFrequencyLabel = tarifFrequencyLabel;
+
+  /** Remet le formulaire de tarif à ses valeurs de création (reset() seul met tout à null). */
+  resetTariffForm(): void {
+    this.tariffForm.reset({ feePayer: "AGENCE", activateNow: true, wasteTypes: ["menagers"], collectionFrequency: "" });
+  }
+
+  isTariffWasteTypeSelected(value: string): boolean {
+    return ((this.tariffForm.get("wasteTypes")?.value ?? []) as string[]).includes(value);
+  }
+
+  toggleTariffWasteType(value: string): void {
+    const ctrl = this.tariffForm.get("wasteTypes");
+    const cur = (ctrl?.value ?? []) as string[];
+    ctrl?.setValue(cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]);
+    ctrl?.markAsTouched();
+  }
   showTariffsModal = false;
 
   openTariffsModal() {
     // Réinitialiser le formulaire sauf si on est en mode édition
     if (!this.isEditingTariff && !this.tariffToUpdate) {
-      this.tariffForm.reset();
+      this.resetTariffForm();
     }
     this.showTariffsModal = true;
   }
 
   closeTariffsModal() {
     this.showTariffsModal = false;
-    this.tariffForm.reset();
+    this.resetTariffForm();
     this.tariffToUpdate = null; // Réinitialiser le mode édition
     this.isEditingTariff = false; // Sortir du mode édition
 

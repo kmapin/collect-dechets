@@ -252,9 +252,36 @@ export interface Tarif {
   updatedAt?: Date;
   feePayer?: 'CLIENT' | 'AGENCE';
   status?: 'active' | 'inactive';
+  /** T66 — types de déchets couverts par l'offre. */
+  wasteTypes?: TarifWasteType[];
+  /** T66 — rythme de passage annoncé. */
+  collectionFrequency?: TarifFrequency | null;
 }
 
 export type TarifType = 'standard' | 'premium' | 'enterprise';
+export type TarifWasteType = 'menagers' | 'recyclables' | 'verts' | 'encombrants' | 'speciaux';
+export type TarifFrequency = 'daily' | 'weekly' | 'monthly';
+
+/** T66 — libellés des types de déchets et des fréquences d'une offre. */
+export const TARIF_WASTE_TYPE_OPTIONS: { value: TarifWasteType; label: string }[] = [
+  { value: 'menagers', label: 'Ménagers' },
+  { value: 'recyclables', label: 'Recyclables' },
+  { value: 'verts', label: 'Verts' },
+  { value: 'encombrants', label: 'Encombrants' },
+  { value: 'speciaux', label: 'Spéciaux' },
+];
+export const TARIF_FREQUENCY_OPTIONS: { value: TarifFrequency; label: string }[] = [
+  { value: 'daily', label: 'Quotidienne' },
+  { value: 'weekly', label: 'Hebdomadaire' },
+  { value: 'monthly', label: 'Mensuelle' },
+];
+export function tarifWasteTypesLabel(types?: string[] | null): string {
+  const list = types?.length ? types : ['menagers'];
+  return list.map(t => TARIF_WASTE_TYPE_OPTIONS.find(o => o.value === t)?.label ?? t).join(', ');
+}
+export function tarifFrequencyLabel(freq?: string | null): string {
+  return TARIF_FREQUENCY_OPTIONS.find(o => o.value === freq)?.label ?? '';
+}
 export enum  EmployeeRole {
   ADMIN = 'admin',
   MANAGER = 'manager',
