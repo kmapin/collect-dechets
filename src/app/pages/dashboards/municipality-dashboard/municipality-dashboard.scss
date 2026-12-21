@@ -1839,3 +1839,20 @@
     overflow-y: auto;
   }
 }
+
+// T57 - directives de la mairie
+.directives-tab {
+  .directive-form { display: flex; flex-direction: column; gap: 12px; max-width: 720px; margin-bottom: 24px; }
+  .directive-field { display: flex; flex-direction: column; gap: 4px; }
+  .directive-field textarea { resize: vertical; }
+  .directive-recipients { border: 1px solid #e0e0e0; border-radius: 8px; padding: 8px 12px; max-height: 220px; overflow-y: auto; }
+  .directive-check { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+  .directive-form .btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+  .directive-muted { color: #757575; }
+  .directive-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+  .directive-item { border: 1px solid #e0e0e0; border-radius: 8px; padding: 12px; }
+  .directive-item-head { display: flex; justify-content: space-between; gap: 8px; }
+  .directive-priority { font-size: 12px; padding: 2px 8px; border-radius: 12px; background: #eceff1; }
+  .directive-priority--high { background: #fff3e0; color: #e65100; }
+  .directive-priority--urgent { background: #ffebee; color: #c62828; }
+}

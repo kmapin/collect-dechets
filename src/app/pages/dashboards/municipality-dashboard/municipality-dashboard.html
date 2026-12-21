@@ -103,7 +103,7 @@
       <!-- Navigation par onglets -->
       <div class="tabs-navigation">
         @for (tab of tabs; track tab) {
-        <button class="tab-btn" [class.active]="activeTab === tab.id" (click)="activeTab = tab.id">
+        <button class="tab-btn" [class.active]="activeTab === tab.id" (click)="selectTab(tab.id)">
           <i class="material-icons">{{ tab.icon }}</i>
           {{ tab.label }}
           @if (tab.badge) {
@@ -772,6 +772,85 @@
             <h3>Aucun résultat</h3>
             <p>Aucun incident ne correspond à ces filtres.</p>
           </div>
+          }
+        </div>
+        }
+
+        <!-- Onglet Directives (T57) -->
+        @if (activeTab === 'directives') {
+        <div class="directives-tab">
+          <div class="incidents-header">
+            <h2>Directives aux agences</h2>
+          </div>
+
+          <form class="directive-form" (ngSubmit)="sendDirective()">
+            <div class="directive-field">
+              <label for="directive-title">Titre</label>
+              <input id="directive-title" name="title" type="text" class="filter-select" maxlength="150"
+                [(ngModel)]="newDirective.title" required />
+            </div>
+            <div class="directive-field">
+              <label for="directive-priority">Priorité</label>
+              <select id="directive-priority" name="priority" class="filter-select" [(ngModel)]="newDirective.priority">
+                @for (p of directivePriorities; track p.value) {
+                <option [value]="p.value">{{ p.label }}</option>
+                }
+              </select>
+            </div>
+            <div class="directive-field">
+              <label for="directive-message">Message</label>
+              <textarea id="directive-message" name="message" rows="4" class="filter-select"
+                [(ngModel)]="newDirective.message" required></textarea>
+            </div>
+            <fieldset class="directive-field directive-recipients">
+              <legend>Agences destinataires ({{ newDirective.recipients.length }})</legend>
+              @if (directiveRecipientAgencies.length === 0) {
+              <p class="directive-muted">Chargement des agences…</p>
+              } @else {
+              <label class="directive-check">
+                <input type="checkbox" [checked]="allDirectiveRecipientsSelected"
+                  (change)="toggleAllDirectiveRecipients($any($event.target).checked)" />
+                <strong>Toutes les agences</strong>
+              </label>
+              @for (agency of directiveRecipientAgencies; track agency.id) {
+              <label class="directive-check">
+                <input type="checkbox" [checked]="isDirectiveRecipient(agency.id)"
+                  (change)="toggleDirectiveRecipient(agency.id, $any($event.target).checked)" />
+                {{ agency.name }}
+              </label>
+              }
+              }
+            </fieldset>
+            <button type="submit" class="btn btn-primary" [disabled]="!canSendDirective">
+              <i class="material-icons">send</i>
+              {{ isSendingDirective ? 'Envoi…' : 'Envoyer la directive' }}
+            </button>
+          </form>
+
+          <h3 class="directive-list-title">Directives envoyées</h3>
+          @if (isLoadingDirectives) {
+          <p class="directive-muted">Chargement…</p>
+          } @else if (sentDirectives.length === 0) {
+          <div class="empty-state">
+            <i class="material-icons">campaign</i>
+            <h3>Aucune directive</h3>
+            <p>Vous n'avez encore envoyé aucune directive.</p>
+          </div>
+          } @else {
+          <ul class="directive-list">
+            @for (d of sentDirectives; track d.id) {
+            <li class="directive-item">
+              <div class="directive-item-head">
+                <strong>{{ d.title }}</strong>
+                <span class="directive-priority directive-priority--{{ d.priority }}">{{ directivePriorityLabel(d.priority) }}</span>
+              </div>
+              <p>{{ d.message }}</p>
+              <small class="directive-muted">
+                {{ d.sentAt | date: 'dd/MM/yyyy HH:mm' }} · {{ d.recipientCount }} agence(s) · lue {{ d.readCount }} fois
+              </small>
+            </li>
+            }
+          </ul>
           }
         </div>
         }

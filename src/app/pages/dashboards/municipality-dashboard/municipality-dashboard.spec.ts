@@ -149,3 +149,70 @@ describe('MunicipalityDashboard - loadPerformanceOverview', () => {
     expect(component.isLoadingPerformanceOverview).toBe(false);
   });
 });
+
+describe('MunicipalityDashboard - directives (T57)', () => {
+  function build(adminService: any, notificationService: any = { showSuccess: () => {}, showError: () => {} }) {
+    const agencyService = {
+      getAllAgenciesFromApi: () => of({ data: [{ _id: 'a1', name: 'Agence 1' }, { _id: 'a2', name: 'Agence 2' }] }),
+    };
+    return new MunicipalityDashboard(
+      {} as any,
+      agencyService as any,
+      adminService as any,
+      {} as any,
+      notificationService as any,
+      {} as any,
+      {} as any,
+      { detectChanges: () => {} } as any
+    );
+  }
+
+  it('loads agencies and own directives the first time the tab is opened, newest first', () => {
+    const adminService = {
+      getCommunications$: jasmine.createSpy().and.returnValue(of({ data: [
+        { broadcastId: 'b1', title: 'Ancienne', message: 'm', priority: 'low', sentAt: '2026-12-01T10:00:00Z', recipientAgencyIds: ['a1'], readCount: 1 },
+        { broadcastId: 'b2', title: 'Récente', message: 'm', priority: null, sentAt: '2026-12-20T10:00:00Z', recipientAgencyIds: ['a1', 'a2'], readCount: 0 },
+      ] })),
+    };
+    const component = build(adminService);
+
+    component.selectTab('directives');
+    component.selectTab('overview');
+    component.selectTab('directives');
+
+    expect(adminService.getCommunications$).toHaveBeenCalledTimes(1);
+    expect(component.directiveRecipientAgencies.map((a) => a.id)).toEqual(['a1', 'a2']);
+    expect(component.sentDirectives.map((d) => d.id)).toEqual(['b2', 'b1']);
+    expect(component.sentDirectives[0].priority).toBe('medium');
+    expect(component.sentDirectives[0].recipientCount).toBe(2);
+  });
+
+  it('cannot send without title, message and at least one agency', () => {
+    const component = build({});
+    component.newDirective = { title: 'T', message: 'M', priority: 'medium', recipients: [] };
+    expect(component.canSendDirective).toBe(false);
+    component.toggleDirectiveRecipient('a1', true);
+    expect(component.canSendDirective).toBe(true);
+    component.newDirective.message = '   ';
+    expect(component.canSendDirective).toBe(false);
+  });
+
+  it('sends a "directive" to the selected agencies and resets the form', () => {
+    const adminService = {
+      sendCommunication$: jasmine.createSpy().and.returnValue(of({ success: true })),
+      getCommunications$: () => of({ data: [] }),
+    };
+    const component = build(adminService);
+    component.directiveRecipientAgencies = [{ id: 'a1', name: 'Agence 1' }, { id: 'a2', name: 'Agence 2' }];
+    component.newDirective = { title: ' Tri ', message: ' Respecter les horaires ', priority: 'urgent', recipients: [] };
+    component.toggleAllDirectiveRecipients(true);
+
+    component.sendDirective();
+
+    expect(adminService.sendCommunication$).toHaveBeenCalledWith({
+      title: 'Tri', message: 'Respecter les horaires', recipients: ['a1', 'a2'], priority: 'urgent', type: 'directive',
+    });
+    expect(component.newDirective.recipients).toEqual([]);
+    expect(component.isSendingDirective).toBe(false);
+  });
+});

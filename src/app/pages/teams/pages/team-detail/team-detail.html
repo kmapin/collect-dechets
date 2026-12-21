@@ -156,6 +156,9 @@
       <mat-icon>flag</mat-icon>Missions récentes
       <span class="tab-badge">{{ team()!.recentMissions.length }}</span>
     </button>
+    <button [class.active]="activeTab() === 'history'" (click)="setTab('history')">
+      <mat-icon>history</mat-icon>Historique
+    </button>
   </div>
 
   <div class="td-tab-body">
@@ -431,6 +434,67 @@
         <div class="tab-empty">
           <mat-icon>flag_circle</mat-icon>
           <p>Aucune mission récente</p>
+        </div>
+      }
+    }
+
+    <!-- ── HISTORIQUE DES AFFECTATIONS (T20) ──────────────── -->
+    @if (activeTab() === 'history') {
+      @if (historyLoading()) {
+        <div class="tab-empty">
+          <mat-icon style="animation:spin 1s linear infinite">sync</mat-icon>
+          <p>Chargement de l'historique…</p>
+        </div>
+      } @else if (historyError()) {
+        <div class="tab-empty">
+          <mat-icon>error_outline</mat-icon>
+          <p>{{ historyError() }}</p>
+          <button type="button" class="tab-empty-btn" (click)="loadHistory()">
+            <mat-icon>refresh</mat-icon>Réessayer
+          </button>
+        </div>
+      } @else if (history()?.length) {
+        <div class="members-tab-header">
+          <span class="mth-count">{{ history()!.length }} affectation{{ history()!.length !== 1 ? 's' : '' }}</span>
+        </div>
+        <div class="employees-table-wrapper">
+          <table class="employees-table">
+            <thead>
+              <tr>
+                <th>Membre</th>
+                <th>Rôle</th>
+                <th>Entrée</th>
+                <th>Sortie</th>
+                <th>Motif</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (e of history()!; track e.id) {
+                <tr>
+                  <td class="cell-truncate">{{ e.name }}</td>
+                  <td><span [style.color]="roleColor(e.role)">{{ roleLabel(e.role) }}</span></td>
+                  <td>
+                    {{ e.joinedAt | date:'dd/MM/yyyy' }}
+                    @if (e.addedBy) { <span class="rc-hint-inline">par {{ e.addedBy }}</span> }
+                  </td>
+                  <td>
+                    @if (e.leftAt) {
+                      {{ e.leftAt | date:'dd/MM/yyyy' }}
+                      @if (e.removedBy) { <span class="rc-hint-inline">par {{ e.removedBy }}</span> }
+                    } @else {
+                      <span class="rc-hint-inline">—</span>
+                    }
+                  </td>
+                  <td>{{ historyReasonLabel(e) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="tab-empty">
+          <mat-icon>history</mat-icon>
+          <p>Aucune affectation enregistrée pour le moment</p>
         </div>
       }
     }

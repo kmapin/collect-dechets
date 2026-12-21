@@ -244,7 +244,24 @@ export class MunicipalityDashboard  implements OnInit, OnDestroy {
     { id: "agencies", label: "Audit Agences", icon: "business", badge: 0 },
     { id: "statistics", label: "Statistiques", icon: "analytics", badge: null },
     { id: "incidents", label: "Incidents", icon: "report_problem", badge: 0 },
+    { id: "directives", label: "Directives", icon: "campaign", badge: null },
   ];
+
+  // T57 — directives de la mairie vers les agences (POST /communications/send,
+  // le serveur impose le type « directive » par défaut pour ce rôle et ne
+  // renvoie, dans GET /communications, que les envois de l'auteur).
+  readonly directivePriorities = [
+    { value: "low", label: "Basse" },
+    { value: "medium", label: "Normale" },
+    { value: "high", label: "Haute" },
+    { value: "urgent", label: "Urgente" },
+  ];
+  directiveRecipientAgencies: { id: string; name: string }[] = [];
+  newDirective = { title: "", message: "", priority: "medium", recipients: [] as string[] };
+  sentDirectives: { id: string; title: string; message: string; priority: string; sentAt: Date; recipientCount: number; readCount: number }[] = [];
+  isLoadingDirectives = false;
+  isSendingDirective = false;
+  private directivesLoaded = false;
   statisticsAdmin: MunicipalityStatistics | null = null;
 
   constructor(
@@ -290,6 +307,100 @@ export class MunicipalityDashboard  implements OnInit, OnDestroy {
     this.showAdminStatistics();
     this.loadPerformanceOverview();
     // this.loadIncidents();
+  }
+
+  selectTab(tabId: string): void {
+    this.activeTab = tabId;
+    if (tabId === "directives" && !this.directivesLoaded) {
+      this.loadDirectives();
+    }
+  }
+
+  loadDirectives(): void {
+    this.directivesLoaded = true;
+    this.agencyService.getAllAgenciesFromApi({ getAll: true }).subscribe({
+      next: (response: any) => {
+        const list = Array.isArray(response?.data) ? response.data : (Array.isArray(response) ? response : []);
+        this.directiveRecipientAgencies = list.map((a: any) => ({ id: a._id, name: a.name }));
+        this.cd.detectChanges();
+      },
+      error: () => {
+        this.directiveRecipientAgencies = [];
+      },
+    });
+    this.isLoadingDirectives = true;
+    this.adminService.getCommunications$().subscribe({
+      next: (response: any) => {
+        this.sentDirectives = (response?.data || []).map((c: any) => ({
+          id: c.broadcastId,
+          title: c.title || "(Sans titre)",
+          message: c.message,
+          priority: c.priority || "medium",
+          sentAt: new Date(c.sentAt),
+          recipientCount: (c.recipientAgencyIds || []).length,
+          readCount: c.readCount || 0,
+        })).sort((a: any, b: any) => b.sentAt.getTime() - a.sentAt.getTime());
+        this.isLoadingDirectives = false;
+        this.cd.detectChanges();
+      },
+      error: () => {
+        this.sentDirectives = [];
+        this.isLoadingDirectives = false;
+        this.notificationService.showError("Erreur", "Impossible de charger les directives envoyées.");
+      },
+    });
+  }
+
+  directivePriorityLabel(priority: string): string {
+    return this.directivePriorities.find((p) => p.value === priority)?.label ?? priority;
+  }
+
+  isDirectiveRecipient(agencyId: string): boolean {
+    return this.newDirective.recipients.includes(agencyId);
+  }
+
+  get allDirectiveRecipientsSelected(): boolean {
+    return this.directiveRecipientAgencies.length > 0
+      && this.newDirective.recipients.length === this.directiveRecipientAgencies.length;
+  }
+
+  toggleAllDirectiveRecipients(checked: boolean): void {
+    this.newDirective.recipients = checked ? this.directiveRecipientAgencies.map((a) => a.id) : [];
+  }
+
+  toggleDirectiveRecipient(agencyId: string, checked: boolean): void {
+    const others = this.newDirective.recipients.filter((id) => id !== agencyId);
+    this.newDirective.recipients = checked ? [...others, agencyId] : others;
+  }
+
+  get canSendDirective(): boolean {
+    return !this.isSendingDirective
+      && !!this.newDirective.title.trim()
+      && !!this.newDirective.message.trim()
+      && this.newDirective.recipients.length > 0;
+  }
+
+  sendDirective(): void {
+    if (!this.canSendDirective) return;
+    this.isSendingDirective = true;
+    this.adminService.sendCommunication$({
+      title: this.newDirective.title.trim(),
+      message: this.newDirective.message.trim(),
+      recipients: [...this.newDirective.recipients],
+      priority: this.newDirective.priority,
+      type: "directive",
+    }).subscribe({
+      next: () => {
+        this.isSendingDirective = false;
+        this.newDirective = { title: "", message: "", priority: "medium", recipients: [] };
+        this.notificationService.showSuccess("Directive envoyée", "Les agences sélectionnées ont été notifiées.");
+        this.loadDirectives();
+      },
+      error: (err: any) => {
+        this.isSendingDirective = false;
+        this.notificationService.showError("Erreur", err?.error?.message || "La directive n'a pas pu être envoyée.");
+      },
+    });
   }
 
   loadPerformanceOverview(): void {

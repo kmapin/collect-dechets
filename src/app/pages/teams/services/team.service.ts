@@ -12,7 +12,7 @@ import {
 } from '../models/team.model';
 import type {
   TeamV2Api, TeamV2CreateBody, TeamV2MemberBody,
-  VehicleApi, AvailableZoneApi, MemberAvailability, MemberRole,
+  VehicleApi, AvailableZoneApi, MemberAvailability, MemberRole, TeamMembershipEntry,
 } from '../models/team.model';
 
 // Default display colors cycled when API doesn't provide one
@@ -541,9 +541,10 @@ export class TeamService {
         return member;
       }),
       catchError((err: HttpErrorResponse) => {
-        const message = err.status === 409
-          ? 'Ce membre est déjà présent dans l\'équipe'
-          : (err.error?.message ?? 'Impossible d\'ajouter le membre');
+        // 409 : déjà dans cette équipe, ou (T19) déjà membre d'une AUTRE équipe — le
+        // message du serveur nomme alors l'équipe concernée.
+        const message = err.error?.message
+          ?? (err.status === 409 ? 'Ce membre est déjà présent dans une équipe' : 'Impossible d\'ajouter le membre');
         return throwError(() => new Error(message));
       })
     );
@@ -565,6 +566,23 @@ export class TeamService {
           : (err.error?.message ?? 'Impossible de retirer le membre');
         return throwError(() => new Error(message));
       })
+    );
+  }
+
+  /** T20 — historique des affectations (entrées et sorties des membres), du plus récent au plus ancien. */
+  getMembershipHistory(teamId: string): Observable<TeamMembershipEntry[]> {
+    return this.http.get<any[]>(`${this.api}/teams/${teamId}/history`).pipe(
+      map(rows => (rows ?? []).map(r => ({
+        id:         r._id,
+        userId:     r.userId ?? null,
+        name:       r.name,
+        role:       r.role,
+        joinedAt:   r.joinedAt,
+        leftAt:     r.leftAt ?? null,
+        leftReason: r.leftReason ?? null,
+        addedBy:    r.addedBy ? `${r.addedBy.firstName ?? ''} ${r.addedBy.lastName ?? ''}`.trim() : null,
+        removedBy:  r.removedBy ? `${r.removedBy.firstName ?? ''} ${r.removedBy.lastName ?? ''}`.trim() : null,
+      })))
     );
   }
 

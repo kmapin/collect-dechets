@@ -364,7 +364,8 @@ export class PlanningDetailComponent implements OnInit, OnDestroy {
   canPublish  = computed(() => this.planning()?.status === 'brouillon');
   canStart    = computed(() => this.planning()?.status === 'planifie');
   canComplete = computed(() => this.planning()?.status === 'en_cours');
-  canCancel   = computed(() => ['planifie', 'en_cours'].includes(this.planning()?.status ?? ''));
+  // T38 — un brouillon peut être annulé (il garde sa trace), pas seulement supprimé.
+  canCancel   = computed(() => ['brouillon', 'planifie', 'en_cours'].includes(this.planning()?.status ?? ''));
   canDelete   = computed(() => ['brouillon', 'annule'].includes(this.planning()?.status ?? ''));
 
   // ── Charts ────────────────────────────────────────────────────

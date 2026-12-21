@@ -12,7 +12,7 @@ import { MessageService } from 'primeng/api';
 import * as L from 'leaflet';
 import { TeamService } from '../../services/team.service';
 import { TeamForm } from '../../components/team-form/team-form';
-import { Team, TeamFormData, TeamStatus, TeamMember } from '../../models/team.model';
+import { Team, TeamFormData, TeamStatus, TeamMember, TeamMembershipEntry } from '../../models/team.model';
 import {
   teamStatusColor, teamStatusLabel,
   vehicleStatusColor, vehicleStatusLabel,
@@ -67,7 +67,12 @@ export class TeamDetail implements OnInit, OnDestroy {
       ],
     };
   }
-  activeTab   = signal<'members' | 'vehicle' | 'zones' | 'missions'>('members');
+  activeTab   = signal<'members' | 'vehicle' | 'zones' | 'missions' | 'history'>('members');
+
+  // T20 — historique des affectations, chargé à la première ouverture de l'onglet.
+  history        = signal<TeamMembershipEntry[] | null>(null);
+  historyLoading = signal(false);
+  historyError   = signal<string | null>(null);
   missionsViewMode = signal<'card' | 'table'>('table');
   formOpen    = signal(false);
   formSaving  = signal(false);
@@ -131,11 +136,30 @@ export class TeamDetail implements OnInit, OnDestroy {
   }
 
   // ── Tab ───────────────────────────────────────────────────
-  setTab(t: 'members' | 'vehicle' | 'zones' | 'missions'): void {
+  setTab(t: 'members' | 'vehicle' | 'zones' | 'missions' | 'history'): void {
     this.activeTab.set(t);
     if (t === 'zones' && !this.leafletMap) {
       setTimeout(() => this._initMap(), 100);
     }
+    if (t === 'history' && this.history() === null && !this.historyLoading()) {
+      this.loadHistory();
+    }
+  }
+
+  loadHistory(): void {
+    const t = this.team();
+    if (!t) return;
+    this.historyLoading.set(true);
+    this.historyError.set(null);
+    this.svc.getMembershipHistory(t.id).pipe(finalize(() => this.historyLoading.set(false))).subscribe({
+      next: rows => this.history.set(rows),
+      error: err => this.historyError.set(err?.error?.message ?? 'Impossible de charger l\'historique'),
+    });
+  }
+
+  historyReasonLabel(e: TeamMembershipEntry): string {
+    if (!e.leftAt) return 'Toujours membre';
+    return e.leftReason === 'equipe_supprimee' ? 'Équipe supprimée' : 'Retiré de l\'équipe';
   }
 
   // ── Actions ───────────────────────────────────────────────
@@ -212,9 +236,11 @@ export class TeamDetail implements OnInit, OnDestroy {
         this.team.set(updated);
         this.msg.add({ severity: 'success', summary: 'Sauvegardé', detail: `${updated.name} mis à jour` });
         this.formOpen.set(false);
+        this.history.set(null); // la composition a pu changer : l'historique sera rechargé
       },
       error: err => {
-        const detail = err?.error?.error?.message ?? 'Impossible de mettre à jour';
+        // L'API des équipes renvoie { message } (ex. 409 T19 : membre déjà dans une autre équipe).
+        const detail = err?.error?.message ?? err?.error?.error?.message ?? 'Impossible de mettre à jour';
         this.msg.add({ severity: 'error', summary: 'Erreur', detail });
       },
     });

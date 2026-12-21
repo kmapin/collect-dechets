@@ -58,6 +58,20 @@ export interface MemberPerformance {
   hoursWorked: number;
 }
 
+/** T20 — une ligne d'historique : passage d'une personne dans l'équipe (GET /teams/:id/history). */
+export interface TeamMembershipEntry {
+  id: string;
+  userId: string | null;
+  name: string;
+  role: MemberRole;
+  joinedAt: string;
+  /** null : membre toujours présent dans l'équipe. */
+  leftAt: string | null;
+  leftReason: 'retire' | 'equipe_supprimee' | null;
+  addedBy: string | null;
+  removedBy: string | null;
+}
+
 export interface TeamMember {
   id: string;
   name: string;

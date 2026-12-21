@@ -94,7 +94,7 @@
             }
           </button>
         }
-        @if (planning()!.status !== 'annule' && planning()!.status !== 'termine') {
+        @if (canCancel()) {
           <button type="button" class="tb-btn tb-btn--ghost tb-btn--danger" (click)="cancelPlanning()">
             <mat-icon>cancel</mat-icon>Annuler
           </button>
