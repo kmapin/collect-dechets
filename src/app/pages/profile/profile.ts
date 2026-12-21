@@ -19,10 +19,11 @@ import { SharedService } from "../../services/shared-service";
 import { PhoneInputDirective } from "../../shared/phone-input.directive";
 import { TerritorySelectComponent, toTerritoryOptions } from "../../shared/territory-select/territory-select";
 import { forkJoin } from "rxjs";
+import { PersonalDataPanel } from "../../shared/personal-data-panel/personal-data-panel";
 
 @Component({
   selector: "app-profile",
-  imports: [FormsModule, PhoneInputDirective, TerritorySelectComponent],
+  imports: [FormsModule, PhoneInputDirective, TerritorySelectComponent, PersonalDataPanel],
   templateUrl: "./profile.html",
   styleUrl: "./profile.css",
 })

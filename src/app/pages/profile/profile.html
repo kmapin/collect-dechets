@@ -42,6 +42,13 @@
       }
     </div>
     }
+    @if (user?._id) {
+    <app-personal-data-panel
+      [receiveOffers]="user?.receiveOffers"
+      [termsAcceptedAt]="user?.termsAcceptedAt ?? null"
+      [termsVersion]="user?.termsVersion ?? null"
+    />
+    }
   </div>
 
   <div class="profile-right">

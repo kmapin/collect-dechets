@@ -1,0 +1,77 @@
+<div class="profile-card-modern card personal-data">
+  <h3><i class="material-icons">shield</i> Mes données personnelles</h3>
+
+  <p class="pd-terms">
+    @if (termsAcceptedAt) {
+      Conditions acceptées le {{ termsAcceptedAt.toString().slice(0, 10) }}@if (termsVersion) { (version {{ termsVersion }})}.
+    } @else {
+      Aucune acceptation des conditions enregistrée.
+    }
+    <a routerLink="/terms">Conditions</a> · <a routerLink="/privacy">Confidentialité</a>
+  </p>
+
+  <label class="pd-offers">
+    <input
+      type="checkbox"
+      [checked]="offers()"
+      [disabled]="savingOffers()"
+      (change)="toggleOffers($any($event.target).checked)"
+    />
+    Recevoir les offres et informations commerciales
+  </label>
+
+  <div class="pd-actions">
+    <button type="button" class="btn btn-outline" (click)="exportData()" [disabled]="exporting()">
+      <i class="material-icons">download</i>
+      {{ exporting() ? 'Préparation…' : 'Télécharger mes données' }}
+    </button>
+    <button type="button" class="btn pd-danger" (click)="openDeletion()">
+      <i class="material-icons">delete_forever</i> Supprimer mon compte
+    </button>
+  </div>
+
+  @if (deletionOpen()) {
+    <div class="pd-deletion" role="dialog" aria-label="Supprimer mon compte">
+      <p>
+        Votre nom, vos coordonnées et votre adresse seront effacés et vous ne pourrez plus vous
+        connecter. Les pièces financières (contrats, redevances, paiements) sont conservées sans
+        votre identité.
+      </p>
+
+      @if (checkingDeletion()) {
+        <p class="pd-muted">Vérification de votre compte…</p>
+      } @else if (blockers().length > 0) {
+        <div class="pd-blockers">
+          <strong>Suppression impossible pour l'instant :</strong>
+          <ul>
+            @for (b of blockers(); track b) {
+              <li>{{ b }}</li>
+            }
+          </ul>
+        </div>
+      } @else {
+        <label>
+          Mot de passe
+          <input type="password" name="pdPassword" [(ngModel)]="password" autocomplete="current-password" />
+        </label>
+        <label>
+          Tapez SUPPRIMER pour confirmer
+          <input type="text" name="pdConfirm" [(ngModel)]="confirmText" />
+        </label>
+      }
+
+      @if (deletionError()) {
+        <p class="pd-error">{{ deletionError() }}</p>
+      }
+
+      <div class="pd-actions">
+        <button type="button" class="btn btn-outline" (click)="closeDeletion()">Annuler</button>
+        @if (blockers().length === 0 && !checkingDeletion()) {
+          <button type="button" class="btn pd-danger" (click)="confirmDeletion()" [disabled]="!canConfirmDeletion">
+            {{ deleting() ? 'Suppression…' : 'Supprimer définitivement' }}
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>
