@@ -1,0 +1,33 @@
+# T93 — intégration continue du front : compilation et tests à chaque envoi.
+name: CI front
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installation des dépendances
+        run: npm ci
+
+      - name: Compilation
+        run: npm run build
+
+      - name: Tests
+        run: npx ng test --watch=false --browsers=ChromeHeadlessCI

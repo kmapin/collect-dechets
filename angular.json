@@ -118,7 +118,8 @@
               "node_modules/intl-tel-input/dist/css/intlTelInput.css",
               "src/styles.scss"
             ],
-            "scripts": []
+            "scripts": [],
+            "karmaConfig": "karma.conf.js"
           }
         }
       }

@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ImportDraft, ImportParserService, ImportPreviewRow } from '../../services/import-parser.service';
 import { ImportPreviewComponent } from './import-preview.component';
 
@@ -48,6 +50,9 @@ describe('ImportPreviewComponent', () => {
       imports: [ImportPreviewComponent],
       providers: [
         provideRouter([]),
+        // AuthService (injecté par le composant) dépend de HttpClient : client factice.
+        provideHttpClient(),
+        provideHttpClientTesting(),
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: { get: () => 'draft-123' } } },
