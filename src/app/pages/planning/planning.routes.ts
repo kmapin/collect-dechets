@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { agencyStaffOnlyGuard } from '../../core/guards/auth.guard';
+import { agencyStaffOnlyGuard, managerGuard } from '../../core/guards/auth.guard';
 
 export const PLANNING_ROUTES: Routes = [
   {
@@ -20,6 +20,8 @@ export const PLANNING_ROUTES: Routes = [
       },
       {
         path: 'create',
+        // Création et modification : manager uniquement, comme côté serveur (POST/PUT /api/planning).
+        canActivate: [managerGuard],
         loadComponent: () =>
           import('./planning-create/planning-create').then(m => m.PlanningCreate),
         title: 'Planning – Nouveau planning',

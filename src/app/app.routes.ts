@@ -1,5 +1,6 @@
 import { Routes } from "@angular/router";
-import { adminGuard,adminOrManagerGuard,managerGuard, authGuard, clientGuard, municipalityGuard, guestGuard }  from './core/guards/auth.guard';
+import { adminGuard, adminOrManagerGuard, authGuard, clientGuard, collectorGuard, municipalityGuard, guestGuard, planningModuleGuard, roleGuard } from './core/guards/auth.guard';
+import { UserRole } from './models/user.model';
 import { feeConfigAdminGuard } from './core/guards/fee-config-admin.guard';
 
 export const routes: Routes = [
@@ -90,6 +91,7 @@ export const routes: Routes = [
   },
 
   {
+    canActivate: [authGuard],
     path: "profile",
     loadComponent: () =>
       import("./pages/profile/profile").then((c) => c.Profile),
@@ -125,7 +127,7 @@ export const routes: Routes = [
   // ================= MODULE PLANNING =================
 
   {
-    // canActivate: [adminOrManagerGuard],
+    canActivate: [planningModuleGuard],
     path: 'planning',
     loadChildren: () =>
       import('./pages/planning/planning.routes').then(m => m.PLANNING_ROUTES),
@@ -135,7 +137,7 @@ export const routes: Routes = [
   // ================= MODULE PLANNING =================
 
   {
-    // canActivate: [adminOrManagerGuard],
+    canActivate: [roleGuard(UserRole.SUPER_ADMIN)],
     path: 'territorial',
     loadChildren: () =>
       import('./pages/decoupage-territorial/decoupage-territorial.routes').then(m => m.DECOUPAGE_TERRITORIAL_ROUTES),
@@ -144,7 +146,7 @@ export const routes: Routes = [
   // ================= MODULE ÉQUIPES =================
 
   {
-    // canActivate: [adminOrManagerGuard],
+    canActivate: [adminOrManagerGuard],
     path: 'teams',
     loadChildren: () =>
       import('./pages/teams/teams.routes').then(m => m.TEAMS_ROUTES),
@@ -238,6 +240,7 @@ export const routes: Routes = [
   },
 
   {
+    canActivate: [collectorGuard],
     path: "dashboard/collector",
     loadComponent: () =>
       import("./pages/dashboards/collector-dashboard/collector-dashboard").then(
@@ -303,6 +306,7 @@ export const routes: Routes = [
   },
 
   {
+    canActivate: [authGuard],
     path: "chat",
     loadComponent: () => import("./pages/chat/chat").then((c) => c.Chat),
   },
