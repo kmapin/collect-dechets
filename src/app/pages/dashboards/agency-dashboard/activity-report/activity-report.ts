@@ -1,0 +1,174 @@
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { environment } from '../../../../../environments/environment';
+
+/** T76 — réponse de GET /api/agency-reports/activity. */
+export interface AgencyActivityReport {
+  agencyId: string;
+  periode: { from: string; to: string; jours: number };
+  collectes: {
+    total: number; realisees: number; manquees: number; annulees: number; enAttente: number;
+    tauxRealisation: number | null;
+    motifsEchec: Record<string, number>;
+    parTypeDechet: Record<string, number>;
+    evolution: { date: string; prevues: number; realisees: number; manquees: number }[];
+  };
+  plannings: { total: number; parStatut: Record<string, number> };
+  signalements: {
+    recus: number; parStatut: Record<string, number>; parType: Record<string, number>;
+    resolusSurPeriode: number; delaiMoyenResolutionHeures: number | null;
+  };
+  demandesExpress: { total: number; parStatut: Record<string, number> };
+  avis: { nombre: number; noteMoyenne: number | null };
+  contrats: { nouveaux: number; actifs: number };
+}
+
+export const REPORT_LABELS: Record<string, Record<string, string>> = {
+  motifs: {
+    CLIENT_ABSENT: 'Client absent', ACCESS_IMPOSSIBLE: 'Accès impossible', CONTAINER_ABSENT: 'Bac absent',
+    VEHICLE_PROBLEM: 'Problème de véhicule', WEATHER: 'Météo', OTHER: 'Autre', non_renseigne: 'Non renseigné',
+  },
+  dechets: {
+    menagers: 'Ménagers', recyclables: 'Recyclables', verts: 'Déchets verts', encombrants: 'Encombrants', speciaux: 'Spéciaux',
+  },
+  plannings: {
+    brouillon: 'Brouillon', planifie: 'Planifié', en_cours: 'En cours', termine: 'Terminé', annule: 'Annulé',
+  },
+  signalements: { open: 'Ouvert', in_progress: 'En cours', resolved: 'Résolu' },
+  typesSignalement: {
+    missed_collection: 'Collecte manquée', compliance_issue: 'Non-conformité', complaint: 'Réclamation',
+    technical_issue: 'Problème technique', other: 'Autre',
+  },
+  demandes: { pending: 'En attente', accepted: 'Acceptée', rejected: 'Refusée', cancelled: 'Annulée' },
+};
+
+type Periode = '7' | '30' | '90' | 'custom';
+
+const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+@Component({
+  selector: 'app-agency-activity-report',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './activity-report.html',
+  styleUrl: './activity-report.scss',
+})
+export class AgencyActivityReportComponent implements OnInit {
+  private http = inject(HttpClient);
+
+  readonly labels = REPORT_LABELS;
+  periode = signal<Periode>('30');
+  from = signal('');
+  to = signal('');
+  report = signal<AgencyActivityReport | null>(null);
+  loading = signal(false);
+  error = signal<string | null>(null);
+
+  /** Hauteur maximale du graphique : le jour le plus chargé occupe toute la hauteur. */
+  maxParJour = computed(() =>
+    Math.max(1, ...(this.report()?.collectes.evolution ?? []).map(e => e.prevues)));
+
+  ngOnInit(): void {
+    this.setPeriode('30');
+  }
+
+  setPeriode(p: Periode): void {
+    this.periode.set(p);
+    if (p === 'custom') return;
+    const to = new Date();
+    const from = new Date(to.getTime() - (Number(p) - 1) * 86400000);
+    this.from.set(isoDay(from));
+    this.to.set(isoDay(to));
+    this.load();
+  }
+
+  load(): void {
+    if (!this.from() || !this.to()) return;
+    if (this.from() > this.to()) {
+      this.error.set('La date de début doit précéder la date de fin.');
+      return;
+    }
+    this.loading.set(true);
+    this.error.set(null);
+    const params = new HttpParams().set('from', this.from()).set('to', this.to());
+    this.http.get<{ success: boolean; data: AgencyActivityReport }>(
+      `${environment.apiUrl}/agency-reports/activity`, { params }
+    ).subscribe({
+      next: res => {
+        this.report.set(res.data);
+        this.loading.set(false);
+      },
+      error: err => {
+        this.loading.set(false);
+        this.error.set(err?.error?.message ?? 'Impossible de charger le rapport d\'activité.');
+      },
+    });
+  }
+
+  /** Lignes triées (plus grand nombre d'abord) d'un comptage, avec libellés. */
+  entries(counts: Record<string, number> | undefined, dict: Record<string, string>): { label: string; count: number }[] {
+    return Object.entries(counts ?? {})
+      .map(([k, count]) => ({ label: dict[k] ?? k, count }))
+      .sort((a, b) => b.count - a.count);
+  }
+
+  barHeight(value: number): number {
+    return Math.round((value / this.maxParJour()) * 100);
+  }
+
+  /** Export CSV (séparateur « ; », lisible directement dans Excel). */
+  exportCsv(): void {
+    const r = this.report();
+    if (!r) return;
+    const csv = buildActivityReportCsv(r);
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `rapport-activite-${r.periode.from}_${r.periode.to}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+}
+
+/** Contenu CSV du rapport (fonction pure, testée). */
+export function buildActivityReportCsv(r: AgencyActivityReport): string {
+  const L = REPORT_LABELS;
+  const cell = (v: string | number | null) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines: string[] = [];
+  const section = (title: string, headers: string[], rows: (string | number | null)[][]) => {
+    lines.push(cell(title));
+    lines.push(headers.map(cell).join(';'));
+    rows.forEach(row => lines.push(row.map(cell).join(';')));
+    lines.push('');
+  };
+  const pairs = (counts: Record<string, number>, dict: Record<string, string>) =>
+    Object.entries(counts).map(([k, n]) => [dict[k] ?? k, n]);
+
+  section(`Rapport d'activité du ${r.periode.from} au ${r.periode.to}`, ['Indicateur', 'Valeur'], [
+    ['Collectes prévues', r.collectes.total],
+    ['Collectes réalisées', r.collectes.realisees],
+    ['Collectes manquées', r.collectes.manquees],
+    ['Collectes annulées', r.collectes.annulees],
+    ['Collectes encore prévues', r.collectes.enAttente],
+    ['Taux de réalisation (%)', r.collectes.tauxRealisation],
+    ['Plannings', r.plannings.total],
+    ['Signalements reçus', r.signalements.recus],
+    ['Signalements résolus', r.signalements.resolusSurPeriode],
+    ['Délai moyen de résolution (h)', r.signalements.delaiMoyenResolutionHeures],
+    ['Demandes express', r.demandesExpress.total],
+    ['Avis clients', r.avis.nombre],
+    ['Note moyenne (sur 5)', r.avis.noteMoyenne],
+    ['Nouveaux contrats', r.contrats.nouveaux],
+    ['Contrats actifs (à ce jour)', r.contrats.actifs],
+  ]);
+  section('Motifs des collectes manquées', ['Motif', 'Nombre'], pairs(r.collectes.motifsEchec, L['motifs']));
+  section('Collectes réalisées par type de déchets', ['Type', 'Nombre'], pairs(r.collectes.parTypeDechet, L['dechets']));
+  section('Plannings par statut', ['Statut', 'Nombre'], pairs(r.plannings.parStatut, L['plannings']));
+  section('Signalements par type', ['Type', 'Nombre'], pairs(r.signalements.parType, L['typesSignalement']));
+  section('Demandes express par statut', ['Statut', 'Nombre'], pairs(r.demandesExpress.parStatut, L['demandes']));
+  section('Collectes par jour', ['Date', 'Prévues', 'Réalisées', 'Manquées'],
+    r.collectes.evolution.map(e => [e.date, e.prevues, e.realisees, e.manquees]));
+  return lines.join('\n');
+}

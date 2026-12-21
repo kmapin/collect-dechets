@@ -1,0 +1,84 @@
+<div class="admin-contact-messages-page">
+  <div class="page-header">
+    <div class="container">
+      <app-breadcrumb [items]="breadcrumbItems" variant="onColor"></app-breadcrumb>
+      <div class="header-content">
+        <div class="welcome-section">
+          <h1 class="page-title">Messages de contact</h1>
+          <p class="page-subtitle">{{ nouveaux() }} message(s) à traiter</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container content">
+    <div class="filters" role="tablist" aria-label="Filtrer les messages">
+      @for (f of filters; track f.value) {
+        <button type="button" class="filter-btn" role="tab" [class.active]="status() === f.value"
+          [attr.aria-selected]="status() === f.value" (click)="setFilter(f.value)">
+          {{ f.label }}
+        </button>
+      }
+    </div>
+
+    @if (loading()) {
+      <p class="state">Chargement…</p>
+    } @else if (loadError()) {
+      <div class="state error">
+        {{ loadError() }}
+        <button type="button" class="btn-secondary" (click)="load()">Réessayer</button>
+      </div>
+    } @else if (!items().length) {
+      <div class="state card">Aucun message.</div>
+    } @else {
+      <ul class="messages">
+        @for (item of items(); track item._id) {
+          <li class="card message" [class.done]="item.status === 'traite'">
+            <button type="button" class="message-head" (click)="toggle(item._id)" [attr.aria-expanded]="expandedId() === item._id">
+              <span class="who">
+                <strong>{{ item.firstName }} {{ item.lastName }}</strong>
+                <span class="muted">{{ item.email }}</span>
+              </span>
+              <span class="tag">{{ subjectLabels[item.subject] }}</span>
+              <span class="date">{{ item.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+              <i class="material-icons">{{ expandedId() === item._id ? 'expand_less' : 'expand_more' }}</i>
+            </button>
+            @if (expandedId() === item._id) {
+              <div class="message-body">
+                <p class="text">{{ item.message }}</p>
+                @if (item.status === 'traite') {
+                  <p class="muted">
+                    Traité le {{ item.handledAt | date: 'dd/MM/yyyy HH:mm' }}
+                    @if (item.handledBy) { par {{ item.handledBy.firstName }} {{ item.handledBy.lastName }} }
+                  </p>
+                }
+                <div class="actions">
+                  <a class="btn-secondary" [href]="replyLink(item)">
+                    <i class="material-icons">reply</i> Répondre par e-mail
+                  </a>
+                  @if (item.status === 'nouveau') {
+                    <button type="button" class="btn-primary" [disabled]="updatingId() === item._id" (click)="setStatus(item, 'traite')">
+                      <i class="material-icons">done</i> Marquer comme traité
+                    </button>
+                  } @else {
+                    <button type="button" class="btn-secondary" [disabled]="updatingId() === item._id" (click)="setStatus(item, 'nouveau')">
+                      <i class="material-icons">undo</i> Remettre à traiter
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (pageCount > 1) {
+        <nav class="pager" aria-label="Pagination">
+          <button type="button" class="btn-secondary" [disabled]="page() <= 1" (click)="goTo(page() - 1)">Précédent</button>
+          <span>Page {{ page() }} / {{ pageCount }}</span>
+          <button type="button" class="btn-secondary" [disabled]="page() >= pageCount" (click)="goTo(page() + 1)">Suivant</button>
+        </nav>
+      }
+    }
+  </div>
+</div>

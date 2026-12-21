@@ -27,7 +27,7 @@
 
     <!-- Types de déchets -->
     <div class="waste-types-grid">
-      @for (wasteType of getFilteredWasteTypes(); track wasteType) {
+      @for (wasteType of getFilteredWasteTypes(); track wasteType.id) {
         <div
           class="waste-type-card card"
           >
@@ -36,14 +36,14 @@
             [style.background-color]="wasteType.color"
             >
             <div class="waste-type-icon">
-              <i class="material-icons">{{ wasteType.icon }}</i>
+              @if (isMaterialIcon(wasteType.icon)) {<i class="material-icons">{{ wasteType.icon }}</i>} @else {<span class="waste-type-emoji">{{ wasteType.icon }}</span>}
             </div>
             <div class="waste-type-info">
               <h3 class="waste-type-name">{{ wasteType.name }}</h3>
               <p class="waste-type-description">{{ wasteType.description }}</p>
             </div>
             <div class="bin-indicator">
-              <div class="bin-icon" [style.background-color]="wasteType.binColor">
+              <div class="bin-icon" [style.background-color]="binSwatch(wasteType)">
                 <i class="material-icons">delete</i>
               </div>
               <span class="bin-label"
@@ -106,12 +106,14 @@
                   }
                 </ul>
               </div>
+              @if (wasteType.frequency) {
               <div class="collection-info">
                 <div class="collection-frequency">
                   <i class="material-icons">schedule</i>
                   <span>Collecte {{ wasteType.frequency }}</span>
                 </div>
               </div>
+              }
             </div>
           </div>
         }

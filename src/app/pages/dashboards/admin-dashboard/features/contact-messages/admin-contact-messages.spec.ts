@@ -1,0 +1,51 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { AdminContactMessages } from './admin-contact-messages';
+import { ContactMessage, ContactMessageService } from '../../../../../services/contact-message.service';
+import { AuthService } from '../../../../../services/auth.service';
+import { NotificationService } from '../../../../../services/notification.service';
+
+const msg = (over: Partial<ContactMessage> = {}): ContactMessage => ({
+  _id: 'm1', firstName: 'Awa', lastName: 'O.', email: 'awa@example.com', subject: 'technical',
+  message: 'Bug', status: 'nouveau', createdAt: '2026-12-20T10:00:00.000Z', ...over,
+});
+
+describe('AdminContactMessages (T80)', () => {
+  let service: jasmine.SpyObj<ContactMessageService>;
+
+  beforeEach(() => {
+    service = jasmine.createSpyObj('ContactMessageService', ['list', 'setStatus']);
+    service.list.and.returnValue(of({ items: [msg()], total: 1, page: 1, limit: 20, nouveaux: 1 }));
+    TestBed.configureTestingModule({
+      imports: [AdminContactMessages],
+      providers: [
+        provideRouter([]),
+        { provide: ContactMessageService, useValue: service },
+        { provide: AuthService, useValue: { getCurrentUser: () => ({ role: 'super_admin' }) } },
+        { provide: NotificationService, useValue: jasmine.createSpyObj('N', ['showSuccess', 'showError']) },
+      ],
+    });
+  });
+
+  it('charge les messages à traiter par défaut et filtre', () => {
+    const fixture = TestBed.createComponent(AdminContactMessages);
+    fixture.detectChanges();
+    expect(service.list).toHaveBeenCalledWith({ status: 'nouveau', page: 1, limit: 20 });
+    expect(fixture.nativeElement.textContent).toContain('Support technique');
+
+    fixture.componentInstance.setFilter('');
+    expect(service.list.calls.mostRecent().args[0]).toEqual({ status: '', page: 1, limit: 20 });
+  });
+
+  it('marque un message comme traité et recharge la liste', () => {
+    service.setStatus.and.returnValue(of(msg({ status: 'traite' })));
+    const fixture = TestBed.createComponent(AdminContactMessages);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    c.setStatus(c.items()[0], 'traite');
+    expect(service.setStatus).toHaveBeenCalledWith('m1', 'traite');
+    expect(service.list).toHaveBeenCalledTimes(2);
+    expect(c.replyLink(c.items()[0])).toContain('mailto:awa@example.com');
+  });
+});

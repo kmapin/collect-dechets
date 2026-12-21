@@ -38,23 +38,34 @@
       </div>
 
       <div class="contact-form-section">
-        <form class="contact-form card" (ngSubmit)="onSubmit()">
+        @if (sent()) {
+        <div class="contact-form card contact-sent" role="status">
+          <i class="material-icons">mark_email_read</i>
+          <h3>Message envoyé</h3>
+          <p>Merci, votre message a bien été transmis. Notre équipe vous répondra par e-mail.</p>
+          <button type="button" class="btn btn-secondary" (click)="newMessage()">Envoyer un autre message</button>
+        </div>
+        } @else {
+        <form class="contact-form card" #contactForm="ngForm" (ngSubmit)="onSubmit(contactForm)" novalidate>
           <h3>Envoyez-nous un message</h3>
+
+          <!-- Champ piège anti-robots : invisible pour les visiteurs, doit rester vide. -->
+          <input class="hp-field" type="text" name="website" [(ngModel)]="formData.website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
           <div class="form-row">
             <div class="form-group">
               <label for="firstName">Prénom *</label>
-              <input type="text" id="firstName" [(ngModel)]="formData.firstName" name="firstName" required>
+              <input type="text" id="firstName" [(ngModel)]="formData.firstName" name="firstName" required maxlength="80">
             </div>
             <div class="form-group">
               <label for="lastName">Nom *</label>
-              <input type="text" id="lastName" [(ngModel)]="formData.lastName" name="lastName" required>
+              <input type="text" id="lastName" [(ngModel)]="formData.lastName" name="lastName" required maxlength="80">
             </div>
           </div>
 
           <div class="form-group">
             <label for="email">Email *</label>
-            <input type="email" id="email" [(ngModel)]="formData.email" name="email" required>
+            <input type="email" id="email" [(ngModel)]="formData.email" name="email" required email maxlength="160">
           </div>
 
           <div class="form-group">
@@ -70,14 +81,19 @@
 
           <div class="form-group">
             <label for="message">Message *</label>
-            <textarea id="message" [(ngModel)]="formData.message" name="message" rows="5" required></textarea>
+            <textarea id="message" [(ngModel)]="formData.message" name="message" rows="5" required maxlength="5000"></textarea>
           </div>
 
-          <button type="submit" class="btn btn-primary">
+          @if (error()) {
+            <p class="form-error" role="alert">{{ error() }}</p>
+          }
+
+          <button type="submit" class="btn btn-primary" [disabled]="sending()">
             <i class="material-icons">send</i>
-            Envoyer le message
+            {{ sending() ? 'Envoi en cours…' : 'Envoyer le message' }}
           </button>
         </form>
+        }
       </div>
     </div>
   </div>

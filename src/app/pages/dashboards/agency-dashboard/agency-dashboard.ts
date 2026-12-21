@@ -91,6 +91,7 @@ import { ExcelImportComponent } from "../../../components/excel-import/excel-imp
 import { AgencyImportService } from "../../../services/agency-import.service";
 import { TerritorySelectComponent, TerritoryOption, toTerritoryOptions, toTerritoryOptionsById } from "../../../shared/territory-select/territory-select";
 import { MultiSelectComponent } from "../../../shared/multi-select/multi-select";
+import { AgencyActivityReportComponent } from "./activity-report/activity-report";
 
 interface Client {
   id: string;
@@ -225,7 +226,8 @@ type TabId =
   | "messages"
   | "vehicles"
   | "avis"
-  | "clients";
+  | "clients"
+  | "analytics";
 interface Vehicle {
   _id?: string;
   plate: string;
@@ -270,6 +272,7 @@ export enum CollectionStatus1 {
     ExcelImportComponent,
     TerritorySelectComponent,
     ScrollLockDirective,
+    AgencyActivityReportComponent,
   ],
   templateUrl: "./agency-dashboard.html",
   styleUrl: "./agency-dashboard.scss",
@@ -541,7 +544,8 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     { id: "demandes", label: "Demandes express", icon: "local_shipping", badge: 0 },
     { id: "vehicles", label: "Mobilité", icon: "directions_car", badge: null },
     { id: "messages", label: "Messages", icon: "message", badge: 0 },
-    // { id: "analytics", label: "Rapports", icon: "analytics", badge: null },
+    // T76 — rapport d'activité sur une période (GET /agency-reports/activity).
+    { id: "analytics", label: "Rapports", icon: "analytics", badge: null },
   ];
 
   weekDays = [

@@ -1,0 +1,154 @@
+<div class="admin-waste-reference-page">
+  <div class="page-header">
+    <div class="container">
+      <app-breadcrumb [items]="breadcrumbItems" variant="onColor"></app-breadcrumb>
+      <div class="header-content">
+        <div class="welcome-section">
+          <h1 class="page-title">Types de déchets et consignes</h1>
+          <p class="page-subtitle">Les fiches actives sont publiées sur la page publique des consignes de tri.</p>
+        </div>
+        <div class="header-actions">
+          <a class="btn-light" routerLink="/waste-types" target="_blank">
+            <i class="material-icons">open_in_new</i> Voir la page publique
+          </a>
+          <button type="button" class="btn-primary" (click)="startCreate()" [disabled]="editingId() !== null">
+            <i class="material-icons">add</i> Nouvelle fiche
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="container content">
+    @if (editingId() !== null) {
+      <form class="card edit-form" (ngSubmit)="save()" #f="ngForm">
+        <h2>{{ editingId() === 'new' ? 'Nouvelle fiche' : 'Modifier la fiche' }}</h2>
+
+        <div class="grid">
+          <label>Nom *
+            <input name="name" [(ngModel)]="form.name" required maxlength="80" />
+          </label>
+          <label>Type de collecte
+            <select name="code" [(ngModel)]="form.code">
+              <option value="">— Aucun —</option>
+              @for (c of codes; track c.value) {
+                <option [value]="c.value" [disabled]="usedCodes().has(c.value)">
+                  {{ c.label }}{{ usedCodes().has(c.value) ? ' (déjà utilisé)' : '' }}
+                </option>
+              }
+            </select>
+          </label>
+          <label class="wide">Description
+            <input name="description" [(ngModel)]="form.description" maxlength="200" />
+          </label>
+          <label>Icône <small>(emoji ou nom Material, ex. recycling)</small>
+            <input name="icon" [(ngModel)]="form.icon" maxlength="40" />
+          </label>
+          <label>Couleur de la fiche
+            <input type="color" name="color" [(ngModel)]="form.color" />
+          </label>
+          <label>Bac <small>(ex. Vert, Gris)</small>
+            <input name="binColor" [(ngModel)]="form.binColor" maxlength="40" />
+          </label>
+          <label>Fréquence de collecte
+            <input name="frequency" [(ngModel)]="form.frequency" maxlength="60" placeholder="Hebdomadaire" />
+          </label>
+          <label>Ordre d'affichage
+            <input type="number" name="order" [(ngModel)]="form.order" />
+          </label>
+          <label class="checkbox">
+            <input type="checkbox" name="active" [(ngModel)]="form.active" /> Publiée sur la page publique
+          </label>
+        </div>
+
+        <p class="hint">Listes : une entrée par ligne.</p>
+        <div class="grid lists">
+          <label>Instructions de tri
+            <textarea name="instructions" rows="5" [(ngModel)]="form.instructions"></textarea>
+          </label>
+          <label>Conseils pratiques
+            <textarea name="tips" rows="5" [(ngModel)]="form.tips"></textarea>
+          </label>
+          <label>Accepté
+            <textarea name="acceptedItems" rows="5" [(ngModel)]="form.acceptedItems"></textarea>
+          </label>
+          <label>Refusé
+            <textarea name="rejectedItems" rows="5" [(ngModel)]="form.rejectedItems"></textarea>
+          </label>
+        </div>
+
+        @if (formError()) {
+          <p class="error" role="alert">{{ formError() }}</p>
+        }
+
+        <div class="form-actions">
+          <button type="button" class="btn-secondary" (click)="cancel()" [disabled]="saving()">Annuler</button>
+          <button type="submit" class="btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+          </button>
+        </div>
+      </form>
+    }
+
+    @if (loading()) {
+      <p class="state">Chargement…</p>
+    } @else if (loadError()) {
+      <div class="state error">
+        {{ loadError() }}
+        <button type="button" class="btn-secondary" (click)="load()">Réessayer</button>
+      </div>
+    } @else if (!items().length) {
+      <div class="state card">
+        Aucune fiche : la page publique affiche les consignes par défaut.
+        Créez une fiche pour publier vos propres consignes.
+      </div>
+    } @else {
+      <div class="card table-wrap">
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th>Ordre</th>
+              <th>Fiche</th>
+              <th>Type de collecte</th>
+              <th>Bac</th>
+              <th>Fréquence</th>
+              <th>Statut</th>
+              <th class="actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items(); track item._id) {
+              <tr [class.inactive]="!item.active">
+                <td>{{ item.order }}</td>
+                <td>
+                  <span class="swatch" [style.background-color]="item.color || '#9e9e9e'">
+                    @if (isMaterialIcon(item.icon)) {<i class="material-icons">{{ item.icon }}</i>} @else {<span>{{ item.icon }}</span>}
+                  </span>
+                  <strong>{{ item.name }}</strong>
+                  @if (item.description) {<div class="muted">{{ item.description }}</div>}
+                </td>
+                <td>{{ codeLabel(item.code) || '—' }}</td>
+                <td>{{ item.binColor || '—' }}</td>
+                <td>{{ item.frequency || '—' }}</td>
+                <td>
+                  <button type="button" class="status" [class.on]="item.active" (click)="toggleActive(item)"
+                    [attr.aria-label]="item.active ? 'Désactiver' : 'Activer'">
+                    {{ item.active ? 'Publiée' : 'Masquée' }}
+                  </button>
+                </td>
+                <td class="actions">
+                  <button type="button" class="icon-btn" (click)="startEdit(item)" [disabled]="editingId() !== null" title="Modifier">
+                    <i class="material-icons">edit</i>
+                  </button>
+                  <button type="button" class="icon-btn danger" (click)="remove(item)" title="Supprimer">
+                    <i class="material-icons">delete</i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

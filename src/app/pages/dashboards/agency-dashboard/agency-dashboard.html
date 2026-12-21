@@ -1608,8 +1608,12 @@
                 </div>
               </div>
             }
-            <!-- Onglet Rapports -->
           </div>
+        }
+
+        <!-- Onglet Rapports (T76) : rendu seulement à l'ouverture, d'où un seul chargement -->
+        @if (activeTab === "analytics") {
+          <app-agency-activity-report></app-agency-activity-report>
         }
 
         <!-- ═══════════════ Onglet Mobilité / Véhicules ═══════════════ -->

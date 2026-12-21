@@ -1,0 +1,135 @@
+<div class="ar">
+  <div class="ar-header">
+    <div>
+      <h2>Rapport d'activité</h2>
+      @if (report(); as r) {
+        <p class="ar-sub">Du {{ r.periode.from | date:'dd/MM/yyyy' }} au {{ r.periode.to | date:'dd/MM/yyyy' }} ({{ r.periode.jours }} jours)</p>
+      }
+    </div>
+    <div class="ar-controls">
+      <div class="ar-periods" role="group" aria-label="Période">
+        <button type="button" [class.active]="periode() === '7'" (click)="setPeriode('7')">7 jours</button>
+        <button type="button" [class.active]="periode() === '30'" (click)="setPeriode('30')">30 jours</button>
+        <button type="button" [class.active]="periode() === '90'" (click)="setPeriode('90')">90 jours</button>
+        <button type="button" [class.active]="periode() === 'custom'" (click)="setPeriode('custom')">Personnalisée</button>
+      </div>
+      @if (periode() === 'custom') {
+        <div class="ar-custom">
+          <label>Du <input type="date" [ngModel]="from()" (ngModelChange)="from.set($event)" /></label>
+          <label>au <input type="date" [ngModel]="to()" (ngModelChange)="to.set($event)" /></label>
+          <button type="button" class="ar-btn" (click)="load()" [disabled]="loading()">Afficher</button>
+        </div>
+      }
+      <button type="button" class="ar-btn ar-btn--ghost" (click)="exportCsv()" [disabled]="!report() || loading()">
+        <i class="material-icons">download</i> Exporter (CSV)
+      </button>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="ar-error">
+      <i class="material-icons">error_outline</i>{{ error() }}
+      <button type="button" class="ar-btn ar-btn--ghost" (click)="load()">Réessayer</button>
+    </div>
+  }
+
+  @if (loading()) {
+    <p class="ar-muted">Chargement du rapport…</p>
+  } @else if (report(); as r) {
+    <div class="ar-kpis">
+      <div class="ar-kpi">
+        <span class="ar-kpi-val">{{ r.collectes.tauxRealisation === null ? '—' : (r.collectes.tauxRealisation + ' %') }}</span>
+        <span class="ar-kpi-lbl">Taux de réalisation</span>
+        <small>{{ r.collectes.realisees }} réalisées / {{ r.collectes.realisees + r.collectes.manquees }} terminées</small>
+      </div>
+      <div class="ar-kpi">
+        <span class="ar-kpi-val">{{ r.collectes.total }}</span>
+        <span class="ar-kpi-lbl">Collectes prévues</span>
+        <small>{{ r.collectes.manquees }} manquées · {{ r.collectes.annulees }} annulées · {{ r.collectes.enAttente }} à venir</small>
+      </div>
+      <div class="ar-kpi">
+        <span class="ar-kpi-val">{{ r.signalements.recus }}</span>
+        <span class="ar-kpi-lbl">Signalements reçus</span>
+        <small>{{ r.signalements.resolusSurPeriode }} résolus
+          @if (r.signalements.delaiMoyenResolutionHeures !== null) { · en {{ r.signalements.delaiMoyenResolutionHeures }} h en moyenne }
+        </small>
+      </div>
+      <div class="ar-kpi">
+        <span class="ar-kpi-val">{{ r.avis.noteMoyenne === null ? '—' : (r.avis.noteMoyenne + ' / 5') }}</span>
+        <span class="ar-kpi-lbl">Note des clients</span>
+        <small>{{ r.avis.nombre }} avis</small>
+      </div>
+      <div class="ar-kpi">
+        <span class="ar-kpi-val">{{ r.plannings.total }}</span>
+        <span class="ar-kpi-lbl">Plannings</span>
+        <small>{{ r.demandesExpress.total }} demandes express</small>
+      </div>
+      <div class="ar-kpi">
+        <span class="ar-kpi-val">{{ r.contrats.nouveaux }}</span>
+        <span class="ar-kpi-lbl">Nouveaux contrats</span>
+        <small>{{ r.contrats.actifs }} contrats actifs à ce jour</small>
+      </div>
+    </div>
+
+    <section class="ar-card">
+      <h3>Collectes par jour</h3>
+      @if (r.collectes.total === 0) {
+        <p class="ar-muted">Aucune collecte sur la période.</p>
+      } @else {
+        <div class="ar-chart" role="img" [attr.aria-label]="'Collectes par jour du ' + r.periode.from + ' au ' + r.periode.to">
+          @for (e of r.collectes.evolution; track e.date) {
+            <div class="ar-bar" [title]="(e.date | date:'dd/MM') + ' : ' + e.realisees + ' réalisées, ' + e.manquees + ' manquées sur ' + e.prevues">
+              <div class="ar-bar-stack" [style.height.%]="barHeight(e.prevues)">
+                <div class="ar-bar-missed" [style.flex-grow]="e.manquees"></div>
+                <div class="ar-bar-other" [style.flex-grow]="e.prevues - e.realisees - e.manquees"></div>
+                <div class="ar-bar-done" [style.flex-grow]="e.realisees"></div>
+              </div>
+            </div>
+          }
+        </div>
+        <div class="ar-legend">
+          <span><i class="dot dot--done"></i>Réalisées</span>
+          <span><i class="dot dot--missed"></i>Manquées</span>
+          <span><i class="dot dot--other"></i>Encore prévues</span>
+        </div>
+      }
+    </section>
+
+    <div class="ar-grid">
+      <section class="ar-card">
+        <h3>Motifs des collectes manquées</h3>
+        <ng-container *ngTemplateOutlet="liste; context: { rows: entries(r.collectes.motifsEchec, labels['motifs']) }"></ng-container>
+      </section>
+      <section class="ar-card">
+        <h3>Collectes réalisées par type de déchets</h3>
+        <ng-container *ngTemplateOutlet="liste; context: { rows: entries(r.collectes.parTypeDechet, labels['dechets']) }"></ng-container>
+      </section>
+      <section class="ar-card">
+        <h3>Plannings par statut</h3>
+        <ng-container *ngTemplateOutlet="liste; context: { rows: entries(r.plannings.parStatut, labels['plannings']) }"></ng-container>
+      </section>
+      <section class="ar-card">
+        <h3>Signalements par type</h3>
+        <ng-container *ngTemplateOutlet="liste; context: { rows: entries(r.signalements.parType, labels['typesSignalement']) }"></ng-container>
+      </section>
+      <section class="ar-card">
+        <h3>Demandes express</h3>
+        <ng-container *ngTemplateOutlet="liste; context: { rows: entries(r.demandesExpress.parStatut, labels['demandes']) }"></ng-container>
+      </section>
+    </div>
+
+    <p class="ar-muted ar-note">Les encaissements et retraits figurent dans le tableau de bord Finances.</p>
+  }
+</div>
+
+<ng-template #liste let-rows="rows">
+  @if (rows.length === 0) {
+    <p class="ar-muted">Aucune donnée sur la période.</p>
+  } @else {
+    <ul class="ar-list">
+      @for (row of rows; track row.label) {
+        <li><span>{{ row.label }}</span><strong>{{ row.count }}</strong></li>
+      }
+    </ul>
+  }
+</ng-template>

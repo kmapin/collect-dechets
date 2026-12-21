@@ -278,6 +278,26 @@ export const routes: Routes = [
       ),
   },
 
+  // T78 — référentiel des types de déchets et consignes de tri (page publique /waste-types).
+  {
+    canActivate: [adminGuard],
+    path: "dashboard/admin/waste-types",
+    loadComponent: () =>
+      import("./pages/dashboards/admin-dashboard/features/waste-reference/admin-waste-reference").then(
+        (c) => c.AdminWasteReference,
+      ),
+  },
+
+  // T80 — messages reçus par le formulaire de contact public.
+  {
+    canActivate: [adminGuard],
+    path: "dashboard/admin/contact-messages",
+    loadComponent: () =>
+      import("./pages/dashboards/admin-dashboard/features/contact-messages/admin-contact-messages").then(
+        (c) => c.AdminContactMessages,
+      ),
+  },
+
   {
     canActivate: [adminGuard],
     path: "quartiers",
