@@ -1,0 +1,192 @@
+.audit-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  justify-content: flex-end;
+  z-index: 1000;
+}
+
+.audit-panel {
+  width: min(560px, 100%);
+  height: 100%;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+}
+
+.audit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 18px 20px;
+  border-bottom: 1px solid #e2e8f0;
+
+  h3 { margin: 0; }
+  p { margin: 4px 0 0; color: #64748b; }
+}
+
+.audit-body {
+  padding: 18px 20px 28px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.icon-btn {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: #475569;
+  padding: 4px;
+  border-radius: 6px;
+
+  &:hover { background: #f1f5f9; }
+}
+
+.audit-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 14px;
+  align-items: end;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+
+    &.wide { grid-column: 1 / -1; }
+  }
+
+  input, textarea {
+    padding: 8px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 400;
+  }
+
+  .btn-primary { grid-column: 1 / -1; justify-self: start; }
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--primary-color, #2e7d32);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled { opacity: 0.6; cursor: not-allowed; }
+}
+
+.error { color: #c62828; margin: 0; }
+.empty { color: #64748b; margin: 0; }
+
+.result-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.score {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+
+  small { font-size: 0.7rem; font-weight: 500; margin-left: 2px; }
+}
+
+.score-ok { background: #16a34a; }
+.score-warning { background: #f59e0b; }
+.score-fail { background: #dc2626; }
+.score-na { background: #94a3b8; }
+
+.result-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9rem;
+  color: #475569;
+
+  strong { color: #0f172a; }
+}
+
+.comment { font-style: italic; color: #475569; margin: 12px 0 0; }
+
+.checks {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 4px 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border-left: 4px solid #94a3b8;
+  background: #f8fafc;
+
+  .badge { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; align-self: start; }
+  .check-text { display: flex; flex-direction: column; gap: 2px; font-size: 0.9rem; span { color: #475569; } }
+  .target { grid-column: 2; font-size: 0.8rem; color: #64748b; }
+}
+
+.check-ok { border-left-color: #16a34a; .badge { color: #15803d; } }
+.check-warning { border-left-color: #f59e0b; .badge { color: #b45309; } }
+.check-fail { border-left-color: #dc2626; .badge { color: #b91c1c; } }
+.check-na { .badge { color: #64748b; } }
+
+.audit-history {
+  h4 { margin: 0 0 8px; font-size: 0.85rem; text-transform: uppercase; color: #64748b; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid #e2e8f0;
+    background: #fff;
+    border-radius: 8px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.85rem;
+
+    &.active { border-color: var(--primary-color, #2e7d32); }
+  }
+
+  .mini-score {
+    color: #fff;
+    border-radius: 999px;
+    padding: 1px 8px;
+    font-weight: 700;
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .audit-form { grid-template-columns: 1fr; }
+  .check { grid-template-columns: 1fr; .target { grid-column: 1; } }
+}

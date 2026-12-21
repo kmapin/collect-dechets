@@ -1,0 +1,85 @@
+<div class="audit-overlay" (click)="closed.emit()">
+  <div class="audit-panel" role="dialog" aria-modal="true" aria-labelledby="audit-title" (click)="$event.stopPropagation()">
+    <header class="audit-header">
+      <div>
+        <h3 id="audit-title">Audit de conformité</h3>
+        <p>{{ agencyName }}</p>
+      </div>
+      <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Fermer">
+        <i class="material-icons">close</i>
+      </button>
+    </header>
+
+    <div class="audit-body">
+      @if (canRun) {
+        <form class="audit-form" (ngSubmit)="run()">
+          <label>Du
+            <input type="date" name="from" [(ngModel)]="from" />
+          </label>
+          <label>Au
+            <input type="date" name="to" [(ngModel)]="to" />
+          </label>
+          <label class="wide">Commentaire (facultatif)
+            <textarea name="comment" rows="2" maxlength="2000" [(ngModel)]="comment"
+              placeholder="Contexte, constats sur place…"></textarea>
+          </label>
+          <button type="submit" class="btn-primary" [disabled]="running()">
+            <i class="material-icons">fact_check</i>
+            {{ running() ? 'Audit en cours…' : "Lancer l'audit" }}
+          </button>
+        </form>
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+      }
+
+      @if (current(); as audit) {
+        <section class="audit-result">
+          <div class="result-head">
+            <div class="score" [class]="scoreClass(audit.score)">
+              {{ audit.score !== null ? audit.score : '—' }}<small>/100</small>
+            </div>
+            <div class="result-meta">
+              <strong>Audit du {{ audit.createdAt | date: 'dd/MM/yyyy HH:mm' }}</strong>
+              <span>Période : {{ audit.periodStart | date: 'dd/MM/yyyy' }} – {{ lastDay(audit) | date: 'dd/MM/yyyy' }}</span>
+              @if (auditorName(audit)) { <span>Par {{ auditorName(audit) }}</span> }
+            </div>
+          </div>
+          @if (audit.comment) {
+            <p class="comment">« {{ audit.comment }} »</p>
+          }
+          <ul class="checks">
+            @for (c of audit.checks; track c.code) {
+              <li [class]="'check check-' + c.status">
+                <span class="badge">{{ statusLabels[c.status] }}</span>
+                <div class="check-text">
+                  <strong>{{ c.label }}</strong>
+                  @if (c.detail) { <span>{{ c.detail }}</span> }
+                </div>
+                @if (c.target) { <span class="target">Objectif : {{ c.target }}</span> }
+              </li>
+            }
+          </ul>
+        </section>
+      } @else if (!loadingHistory()) {
+        <p class="empty">Aucun audit n'a encore été mené pour cette agence.</p>
+      }
+
+      @if (history().length > 1) {
+        <section class="audit-history">
+          <h4>Historique</h4>
+          <ul>
+            @for (h of history(); track h._id) {
+              <li>
+                <button type="button" [class.active]="current()?._id === h._id" (click)="select(h)">
+                  <span>{{ h.createdAt | date: 'dd/MM/yyyy' }}</span>
+                  <span class="mini-score" [class]="scoreClass(h.score)">{{ h.score ?? '—' }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  </div>
+</div>

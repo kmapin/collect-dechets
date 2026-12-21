@@ -20,6 +20,42 @@ export interface AgencyZoneTerritory {
   territoryName: string;
 }
 
+export interface AgencyLicense {
+  number: string | null;
+  issuedBy: string | null;
+  /** Date ISO (AAAA-MM-JJ à la saisie). */
+  issuedAt: string | null;
+  expiresAt: string | null;
+}
+
+export interface AgencyContact {
+  phone: string | null;
+  email: string | null;
+  website: string | null;
+}
+
+export type LicenseState = 'missing' | 'expired' | 'expiring' | 'valid';
+
+/** T08 — état de la licence : expirée, expirant sous 30 jours, valide ou absente. */
+export function licenseState(license: AgencyLicense | null | undefined, now = new Date()): LicenseState {
+  if (!license?.number) return 'missing';
+  if (!license.expiresAt) return 'valid';
+  const exp = new Date(license.expiresAt).getTime();
+  if (Number.isNaN(exp)) return 'valid';
+  if (exp <= now.getTime()) return 'expired';
+  return exp - now.getTime() <= 30 * 86_400_000 ? 'expiring' : 'valid';
+}
+
+/** Normalise la licence et les coordonnées reçues de l'API (dates ramenées à AAAA-MM-JJ). */
+export function mapAgencyLicense(api: any): AgencyLicense {
+  const d = (v: any) => (v ? String(v).slice(0, 10) : null);
+  return { number: api?.number ?? null, issuedBy: api?.issuedBy ?? null, issuedAt: d(api?.issuedAt), expiresAt: d(api?.expiresAt) };
+}
+
+export function mapAgencyContact(api: any): AgencyContact {
+  return { phone: api?.phone ?? null, email: api?.email ?? null, website: api?.website ?? null };
+}
+
 export interface Agency {
   _id: string;
   userId: string;
@@ -43,6 +79,9 @@ export interface Agency {
   owner?: string;
   zoneActivite?: string[];
   licenseNumber: string;
+  /** T08 — licence d'exploitation et coordonnées propres à l'agence. */
+  license?: AgencyLicense;
+  contact?: AgencyContact;
   members: AgencyMember[];
   serviceZones: ServiceZone[];
   services: WasteService[];

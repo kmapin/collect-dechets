@@ -1,9 +1,11 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, signal } from "@angular/core";
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, Optional, signal } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { Router, RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
-import { forkJoin, Observable, Subscription } from "rxjs";
-import { map } from "rxjs/operators";
+import { forkJoin, Observable, Subscription, of } from "rxjs";
+import { catchError, map } from "rxjs/operators";
+import { AgencyAuditService, AgencyAuditRecord, LatestAudit } from "../../../services/agency-audit.service";
+import { AgencyAuditPanel } from "../../../shared/agency-audit-panel/agency-audit-panel";
 import { AuthService } from "../../../services/auth.service";
 import { Webstockets, SocketNotification } from "../../../core/services/webstockets";
 import { AgencyService } from "../../../services/agency.service";
@@ -129,7 +131,8 @@ export interface AgencyAudit {
   completionRate: number;
   rating: number | null;
   revenue: number | null;
-  lastAudit: Date;
+  /** T73 — date du dernier audit réel ; null si l'agence n'a jamais été auditée. */
+  lastAudit: Date | null;
   complianceScore: number | null;
   issues: string[];
 }
@@ -161,7 +164,7 @@ export interface GroupedZoneStatistics {
 
 @Component({
   selector: 'app-municipality-dashboard',
-  imports: [CommonModule, RouterModule, FormsModule, Signalement, MiniChart, CoverageMap, TerritorySelectComponent],
+  imports: [CommonModule, RouterModule, FormsModule, Signalement, MiniChart, CoverageMap, TerritorySelectComponent, AgencyAuditPanel],
   templateUrl: './municipality-dashboard.html',
   styleUrl: './municipality-dashboard.scss'
 })
@@ -272,8 +275,12 @@ export class MunicipalityDashboard  implements OnInit, OnDestroy {
     private notificationService: NotificationService,
     private websocketService: Webstockets,
     private router: Router,
-    private cd: ChangeDetectorRef
+    private cd: ChangeDetectorRef,
+    @Optional() private agencyAuditService?: AgencyAuditService,
   ) {}
+
+  /** T73 — agence dont le panneau d'audit est ouvert. */
+  auditTarget: { id: string; name: string } | null = null;
 
   private newSignalementSub?: Subscription;
 
@@ -435,7 +442,9 @@ export class MunicipalityDashboard  implements OnInit, OnDestroy {
           )
         );
 
-        forkJoin(requests).subscribe((results) => {
+        // T73 — date et score du dernier audit réel de chaque agence.
+        const latest$ = (this.agencyAuditService?.latest() ?? of({} as Record<string, LatestAudit>)).pipe(catchError(() => of({} as Record<string, LatestAudit>)));
+        forkJoin([forkJoin(requests), latest$]).subscribe(([results, latestAudits]) => {
           this.agencyAudits = results.map(({ agency, stats }) => ({
             id: agency?._id,
             name: agency?.name,
@@ -444,7 +453,7 @@ export class MunicipalityDashboard  implements OnInit, OnDestroy {
             collectors: agency?.employees?.length || 0,
             zones: agency?.zoneActivite?.length || 0,
             userId: agency?.userId,
-            lastAudit: new Date(),
+            lastAudit: latestAudits[agency?._id]?.createdAt ? new Date(latestAudits[agency?._id].createdAt) : null,
             collectionsToday: stats?.collectionsToday ?? 0,
             completionRate: stats?.completionRate ?? 0,
             complianceScore: stats?.complianceScore ?? null,
@@ -1232,11 +1241,20 @@ export class MunicipalityDashboard  implements OnInit, OnDestroy {
     this.router.navigate(["/agencies", agencyId], { state: { fromDashboard: true } });
   }
 
+  /** T73 — ouvre le panneau d'audit de conformité de l'agence. */
   auditAgency(agencyId: string): void {
-    this.notificationService.showInfo(
-      "Audit",
-      "Lancement de l'audit de l'agence"
-    );
+    const agency = this.agencyAudits.find((a) => a.id === agencyId);
+    this.auditTarget = { id: agencyId, name: agency?.name ?? '' };
+  }
+
+  /** Après un audit : la carte reflète aussitôt la date et le score obtenus. */
+  onAgencyAudited(audit: AgencyAuditRecord): void {
+    const card = this.agencyAudits.find((a) => a.id === audit.agencyId || a.id === this.auditTarget?.id);
+    if (card) {
+      card.lastAudit = new Date(audit.createdAt);
+      card.complianceScore = audit.score;
+    }
+    this.cd.detectChanges();
   }
 
   contactAgency(agencyId?: string): void {

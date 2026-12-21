@@ -96,6 +96,45 @@
         </div>
       </div>
 
+      <!-- T75 — indicateurs des plannings actifs -->
+      @if (activeIndicators(); as ind) {
+        <div class="chart-card active-indicators">
+          <div class="chart-header">
+            <span class="chart-title">Plannings actifs ({{ ind.active }})</span>
+          </div>
+          <div class="ind-body">
+            <h4>Par type de planning</h4>
+            <ul class="ind-list">
+              @for (row of planningTypeRows; track row.key) {
+                <li><span>{{ row.label }}</span><strong>{{ ind.byType[row.key] ?? 0 }}</strong></li>
+              }
+            </ul>
+            <h4>Par type de déchets</h4>
+            <ul class="ind-bars">
+              @for (w of ind.byWasteType; track w.code) {
+                <li>
+                  <span class="ind-label">{{ w.label }}</span>
+                  <span class="ind-bar-wrap"><span class="ind-bar" [style.width.%]="(w.count / ind.maxWaste) * 100"></span></span>
+                  <strong>{{ w.count }}</strong>
+                </li>
+              }
+            </ul>
+            @if (ind.uncoveredZones !== null) {
+              <h4>Zones sans planning actif ({{ ind.uncoveredZones.length }} / {{ ind.zonesCount }})</h4>
+              @if (ind.uncoveredZones.length) {
+                <div class="ind-zones">
+                  @for (z of ind.uncoveredZones; track z.quartierId) {
+                    <span class="ind-zone">{{ z.quartierNom }}</span>
+                  }
+                </div>
+              } @else {
+                <p class="ind-ok">Toutes les zones déclarées ont un planning actif.</p>
+              }
+            }
+          </div>
+        </div>
+      }
+
       <!-- Donut – par statut -->
       <div class="chart-card">
         <div class="chart-header">

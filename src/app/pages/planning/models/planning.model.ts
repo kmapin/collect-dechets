@@ -94,6 +94,13 @@ export interface PlanningStatsApi {
   inProgress: number;
   completedToday: number;
   executionRate: number;
+  // T75 — plannings actifs (planifiés ou en cours) et zones sans planning actif.
+  activePlannings?: number;
+  activeByType?: Record<string, number>;
+  activeByWasteType?: Record<string, number>;
+  /** null pour la vue plateforme (sans agence). */
+  zonesCount?: number | null;
+  uncoveredZones?: { quartierId: string; quartierNom: string }[] | null;
 }
 
 export interface CollectionEvolutionDay {

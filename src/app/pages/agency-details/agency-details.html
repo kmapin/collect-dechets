@@ -412,9 +412,50 @@
                 </div>
                 <div class="contact-info">
                   <span class="contact-label">Téléphone</span>
-                  <a href="tel:{{ agency?.phone }}" class="contact-value"
-                    >{{ agency?.owner?.phone }}</a
+                  <a href="tel:{{ agency?.contact?.phone || $any(agency?.owner)?.phone }}" class="contact-value"
+                    >{{ agency?.contact?.phone || $any(agency?.owner)?.phone }}</a
                   >
+                </div>
+              </div>
+              @if (agency?.contact?.email) {
+              <div class="contact-item">
+                <div class="contact-icon">
+                  <i class="material-icons">mail</i>
+                </div>
+                <div class="contact-info">
+                  <span class="contact-label">E-mail</span>
+                  <a href="mailto:{{ agency?.contact?.email }}" class="contact-value">{{ agency?.contact?.email }}</a>
+                </div>
+              </div>
+              }
+              @if (agency?.contact?.website) {
+              <div class="contact-item">
+                <div class="contact-icon">
+                  <i class="material-icons">language</i>
+                </div>
+                <div class="contact-info">
+                  <span class="contact-label">Site internet</span>
+                  <a [href]="agency?.contact?.website" target="_blank" rel="noopener" class="contact-value">{{ agency?.contact?.website }}</a>
+                </div>
+              </div>
+              }
+              <div class="contact-item">
+                <div class="contact-icon">
+                  <i class="material-icons">badge</i>
+                </div>
+                <div class="contact-info">
+                  <span class="contact-label">Licence d'exploitation</span>
+                  <span class="contact-value">
+                    @switch (agencyLicenseState) {
+                      @case ('missing') { Non renseignée }
+                      @case ('expired') { {{ agency?.license?.number }} — expirée le {{ agency?.license?.expiresAt | date: 'dd/MM/yyyy' }} }
+                      @case ('expiring') { {{ agency?.license?.number }} — expire le {{ agency?.license?.expiresAt | date: 'dd/MM/yyyy' }} }
+                      @default {
+                        {{ agency?.license?.number }}
+                        @if (agency?.license?.expiresAt) { — valide jusqu'au {{ agency?.license?.expiresAt | date: 'dd/MM/yyyy' }} }
+                      }
+                    }
+                  </span>
                 </div>
               </div>
               <div class="contact-item">
@@ -593,6 +634,76 @@
               placeholder="Slogan de votre agence"
               required
             />
+          </div>
+        </div>
+        <!-- T08 — coordonnées propres à l'agence -->
+        <div class="form-section">
+          <h3>Coordonnées de l'agence</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="agencyPhone">
+                <i class="material-icons">phone</i>
+                Téléphone
+              </label>
+              <input type="tel" id="agencyPhone" name="agencyPhone" [(ngModel)]="userData.contact.phone"
+                class="form-control" placeholder="+226 70 00 00 00" maxlength="20" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="agencyEmail">
+                <i class="material-icons">mail</i>
+                E-mail
+              </label>
+              <input type="email" id="agencyEmail" name="agencyEmail" [(ngModel)]="userData.contact.email"
+                class="form-control" placeholder="contact@agence.bf" maxlength="160" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="agencyWebsite">
+              <i class="material-icons">language</i>
+              Site internet
+            </label>
+            <input type="url" id="agencyWebsite" name="agencyWebsite" [(ngModel)]="userData.contact.website"
+              class="form-control" placeholder="https://..." maxlength="200" />
+          </div>
+        </div>
+        <!-- T08 — licence d'exploitation -->
+        <div class="form-section">
+          <h3>Licence d'exploitation</h3>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="licenseNumber">
+                <i class="material-icons">badge</i>
+                Numéro de licence
+              </label>
+              <input type="text" id="licenseNumber" name="licenseNumber" [(ngModel)]="userData.license.number"
+                class="form-control" placeholder="LIC-2026-001" maxlength="60" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="licenseIssuedBy">
+                <i class="material-icons">account_balance</i>
+                Délivrée par
+              </label>
+              <input type="text" id="licenseIssuedBy" name="licenseIssuedBy" [(ngModel)]="userData.license.issuedBy"
+                class="form-control" placeholder="Mairie de Ouagadougou" maxlength="120" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="licenseIssuedAt">
+                <i class="material-icons">event</i>
+                Date de délivrance
+              </label>
+              <input type="date" id="licenseIssuedAt" name="licenseIssuedAt" [(ngModel)]="userData.license.issuedAt"
+                class="form-control" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="licenseExpiresAt">
+                <i class="material-icons">event_busy</i>
+                Date d'expiration
+              </label>
+              <input type="date" id="licenseExpiresAt" name="licenseExpiresAt" [(ngModel)]="userData.license.expiresAt"
+                class="form-control" />
+            </div>
           </div>
         </div>
         <div class="form-section">

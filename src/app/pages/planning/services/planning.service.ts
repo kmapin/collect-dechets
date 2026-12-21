@@ -86,6 +86,26 @@ export class PlanningService {
     };
   });
 
+  /**
+   * T75 — indicateurs serveur des plannings actifs (planifiés ou en cours) : répartition
+   * par type de planning et par type de déchets, zones déclarées sans planning actif.
+   * null tant que les statistiques serveur ne sont pas chargées.
+   */
+  readonly activeIndicators = computed(() => {
+    const api = this._statsApi();
+    if (!api || api.activeByType === undefined) return null;
+    const byWaste = Object.entries(api.activeByWasteType ?? {})
+      .map(([code, count]) => ({ code, label: WASTE_TYPE_LABELS[code as keyof typeof WASTE_TYPE_LABELS] ?? code, count }));
+    return {
+      active: api.activePlannings ?? 0,
+      byType: api.activeByType ?? {},
+      byWasteType: byWaste,
+      maxWaste: Math.max(1, ...byWaste.map((w) => w.count)),
+      zonesCount: api.zonesCount ?? null,
+      uncoveredZones: api.uncoveredZones ?? null,
+    };
+  });
+
   readonly planningsByType = computed(() => {
     const all = this._plannings();
     return {

@@ -1,11 +1,11 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, signal } from "@angular/core";
-import { DecimalPipe } from "@angular/common";
+import { DatePipe, DecimalPipe } from "@angular/common";
 
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { Subscription } from "rxjs";
 import { Webstockets } from "../../core/services/webstockets";
 import { AgencyService } from "../../services/agency.service";
-import { Agency, AgencyZoneTerritoryLevel, Statistics, Tarif } from "../../models/agency.model";
+import { Agency, AgencyZoneTerritoryLevel, LicenseState, Statistics, Tarif, licenseState, mapAgencyContact, mapAgencyLicense } from "../../models/agency.model";
 import { AuthService } from "../../services/auth.service";
 import { NotificationService } from "../../services/notification.service";
 import { RegisterUserData } from "../../models/user.model";
@@ -57,6 +57,7 @@ export interface AgencyZone {
     TerritorySelectComponent,
     ScrollLockDirective,
     DecimalPipe,
+    DatePipe,
   ],
   templateUrl: "./agency-details.html",
   styleUrl: "./agency-details.css",
@@ -74,6 +75,9 @@ export class AgencyDetails implements OnInit, OnDestroy {
     confirmPassword: "",
     isOwnerAgency: false,
     status: "",
+    // T08 — licence et coordonnées propres à l'agence.
+    license: mapAgencyLicense(null),
+    contact: mapAgencyContact(null),
     address: {
       arrondissement: "",
       sector: "",
@@ -929,7 +933,9 @@ export class AgencyDetails implements OnInit, OnDestroy {
       arrondissement: apiAgency.address.arrondissement || "",
       secteur: apiAgency.address.sector || "",
       quartier: apiAgency.address.neighborhood || "",
-      licenseNumber: apiAgency.licenseNumber || "",
+      licenseNumber: apiAgency.license?.number || apiAgency.licenseNumber || "",
+      license: mapAgencyLicense(apiAgency.license),
+      contact: mapAgencyContact(apiAgency.contact),
       members: apiAgency.members || [],
       serviceZones: apiAgency.serviceZones || [],
       services: apiAgency.services || [],
@@ -1129,7 +1135,14 @@ export class AgencyDetails implements OnInit, OnDestroy {
    * réellement changé, pour griser le bouton "Modifier le compte" tant que non. */
   private originalAgencyEditData: any = null;
 
+  /** T08 — état de la licence affiché sur la fiche. */
+  get agencyLicenseState(): LicenseState {
+    return licenseState(this.agency?.license);
+  }
+
   editAgency() {
+    if (this.agency && !this.agency.license) this.agency.license = mapAgencyLicense(null);
+    if (this.agency && !this.agency.contact) this.agency.contact = mapAgencyContact(null);
     this.userData = this.agency;
     console.log("[DEBUG] this.agency:", this.userData);
     this.onCityChange(this.userData.address.city);
@@ -1306,13 +1319,20 @@ export class AgencyDetails implements OnInit, OnDestroy {
     // Handle AGENCY role using the unified register method
 
     // Prepare agency registration data
+    // T08 — zoneActivite, statut et documents ne sont plus envoyés : ils écrasaient les
+    // zones de l'agence avec le seul quartier de son adresse (les zones se gèrent par
+    // /agencies/:id/zone, le statut par la validation super_admin).
+    const a = this.userData.address;
     const registrationData: any = {
       name: this.userData.name,
       agencyDescription: this.userData.agencyDescription,
-      zoneActivite: [this.userData.address.neighborhood],
       slogan: this.userData.slogan,
-      status: this.userData.status,
-      documents: [],
+      address: {
+        street: a.street, doorNumber: a.doorNumber, doorColor: a.doorColor, neighborhood: a.neighborhood,
+        sector: a.sector, arrondissement: a.arrondissement, city: a.city, postalCode: a.postalCode,
+      },
+      license: { ...this.userData.license },
+      contact: { ...this.userData.contact },
     };
 
     console.log(

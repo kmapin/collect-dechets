@@ -400,10 +400,19 @@
                   <i class="material-icons">message</i>
                   Contacter
                 </button>
+                <button class="btn btn-primary" (click)="auditAgency(agency.id)">
+                  <i class="material-icons">fact_check</i>
+                  Auditer
+                </button>
               </div>
               <div class="agency-footer">
-                <span class="last-audit">Dernier audit: {{ agency.lastAudit | date : "dd/MM/yyyy"
-                  }}</span>
+                <span class="last-audit">
+                  @if (agency.lastAudit) {
+                    Dernier audit : {{ agency.lastAudit | date : "dd/MM/yyyy" }}
+                  } @else {
+                    Jamais auditée
+                  }
+                </span>
                 <span class="revenue">{{ agency.revenue !== null ? (agency.revenue | number : "1.0-0") + ' FCFA/mois' :
                   'Revenus non disponibles' }}</span>
               </div>
@@ -411,6 +420,14 @@
             }
           </div>
         </div>
+        @if (auditTarget) {
+          <app-agency-audit-panel
+            [agencyId]="auditTarget.id"
+            [agencyName]="auditTarget.name"
+            (audited)="onAgencyAudited($event)"
+            (closed)="auditTarget = null"
+          ></app-agency-audit-panel>
+        }
         }
 
         <!-- Onglet Statistiques -->

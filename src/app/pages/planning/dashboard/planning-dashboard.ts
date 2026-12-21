@@ -83,6 +83,14 @@ export class PlanningDashboard implements OnInit, OnDestroy {
   stats   = this.planningService.stats;
   alerts  = this.planningService.alerts;
   zones   = this.planningService.zones;
+  /** T75 — plannings actifs par type / type de déchets et zones sans planning actif. */
+  activeIndicators = this.planningService.activeIndicators;
+  readonly planningTypeRows = [
+    { key: 'individuel', label: 'Client individuel' },
+    { key: 'groupe', label: 'Groupe de clients' },
+    { key: 'zone', label: 'Par zone' },
+    { key: 'secteur', label: 'Par secteur' },
+  ];
   recentPlannings = signal<Planning[]>([]);
 
 
