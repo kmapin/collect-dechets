@@ -40,34 +40,34 @@ describe('Gardes de rôle (T82)', () => {
     for (const guard of [adminGuard, adminOrManagerGuard, municipalityGuard, collectorGuard, planningModuleGuard]) {
       expect(await executer(guard)).toBe('/dashboard/client');
     }
-    expect(await executer(clientGuard)).toBeTrue();
+    expect(await executer(clientGuard)).toBe(true);
   });
 
   it('un manager passe adminOrManager et planning, pas admin ni mairie', async () => {
     connecter(UserRole.MANAGER);
-    expect(await executer(adminOrManagerGuard)).toBeTrue();
-    expect(await executer(planningModuleGuard)).toBeTrue();
+    expect(await executer(adminOrManagerGuard)).toBe(true);
+    expect(await executer(planningModuleGuard)).toBe(true);
     expect(await executer(adminGuard)).toBe('/dashboard/agency');
     expect(await executer(municipalityGuard)).toBe('/dashboard/agency');
   });
 
   it('un collecteur accède à son tableau de bord et au module planning, pas au tableau de bord agence', async () => {
     connecter(UserRole.COLLECTOR);
-    expect(await executer(collectorGuard)).toBeTrue();
-    expect(await executer(planningModuleGuard)).toBeTrue();
+    expect(await executer(collectorGuard)).toBe(true);
+    expect(await executer(planningModuleGuard)).toBe(true);
     expect(await executer(adminOrManagerGuard)).toBe('/dashboard/collector');
   });
 
   it('super_admin passe admin, adminOrManager et mairie', async () => {
     connecter(UserRole.SUPER_ADMIN);
     for (const guard of [adminGuard, adminOrManagerGuard, municipalityGuard]) {
-      expect(await executer(guard)).toBeTrue();
+      expect(await executer(guard)).toBe(true);
     }
   });
 
   it('la mairie passe sa garde, pas celle de l\'admin', async () => {
     connecter(UserRole.MUNICIPALITY);
-    expect(await executer(municipalityGuard)).toBeTrue();
+    expect(await executer(municipalityGuard)).toBe(true);
     expect(await executer(adminGuard)).toBe('/dashboard/municipality');
   });
 });
