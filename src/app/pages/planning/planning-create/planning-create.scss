@@ -672,6 +672,44 @@ $tr: .2s ease;
   border-top: 1px dashed $border;
 }
 
+// T26 — paramètres de récurrence
+.recurrence-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 14px;
+
+  .recurrence-days { grid-column: 1 / -1; }
+  .form-hint { display: block; margin-top: 6px; font-size: 12px; color: $text-2; }
+}
+
+.weekday-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.weekday-chip {
+  min-width: 52px;
+  padding: 8px 10px;
+  border: 1px solid $border;
+  border-radius: 999px;
+  background: #fff;
+  color: $text-2;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, color .15s;
+
+  &:hover { border-color: var(--primary-color); }
+  &:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 2px; }
+  &.selected {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: #fff;
+  }
+}
+
 .repeat-hint {
   display: flex;
   align-items: flex-start;

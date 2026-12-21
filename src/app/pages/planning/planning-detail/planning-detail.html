@@ -232,8 +232,8 @@
             </div>
             @if (canEditTeams()) {
               <button type="button" class="sec-action-btn" (click)="openAddTeamDrawer()">
-                <mat-icon>{{ assignedTeams().length > 0 ? 'swap_horiz' : 'add' }}</mat-icon>
-                {{ assignedTeams().length > 0 ? 'Changer' : 'Affecter' }}
+                <mat-icon>{{ assignedTeams().length > 0 && !multiTeamAllowed() ? 'swap_horiz' : 'add' }}</mat-icon>
+                {{ assignedTeams().length === 0 ? 'Affecter' : (multiTeamAllowed() ? 'Ajouter une équipe' : 'Changer') }}
               </button>
             }
           </div>
@@ -264,6 +264,7 @@
                     <th>Statut</th>
                     <th>Membres</th>
                     <th>Véhicule</th>
+                    @if (hasMultipleTeams()) { <th>Collectes</th> }
                     <th class="col-actions">Actions</th>
                   </tr>
                 </thead>
@@ -286,9 +287,10 @@
                       </td>
                       <td>{{ teamMembersNames(team) }}</td>
                       <td>{{ teamVehicleLabel(team) }}</td>
+                      @if (hasMultipleTeams()) { <td>{{ teamShareTotal(team._id) }}</td> }
                       <td class="col-actions">
                         @if (canEditTeams()) {
-                          <button type="button" class="action-btn" [disabled]="teamSaving()" (click)="removeTeam()" pTooltip="Retirer du planning" tooltipPosition="top">
+                          <button type="button" class="action-btn" [disabled]="teamSaving()" (click)="removeTeam(team._id)" pTooltip="Retirer du planning" tooltipPosition="top">
                             <mat-icon>person_remove</mat-icon>
                           </button>
                         } @else {
@@ -320,7 +322,7 @@
                     @if (canEditTeams()) {
                       <button type="button" class="tc-remove-btn"
                               [disabled]="teamSaving()"
-                              (click)="removeTeam()"
+                              (click)="removeTeam(team._id)"
                               pTooltip="Retirer du planning" tooltipPosition="left">
                         <mat-icon>person_remove</mat-icon>
                       </button>
@@ -331,6 +333,12 @@
                       <mat-icon>group</mat-icon>
                       <span>{{ teamMembersCount(team) }} membres</span>
                     </div>
+                    @if (hasMultipleTeams()) {
+                      <div class="tc-row">
+                        <mat-icon>home_work</mat-icon>
+                        <span>{{ teamShareTotal(team._id) }} collecte(s) attribuée(s)</span>
+                      </div>
+                    }
                     @if (team.phone) {
                       <div class="tc-row">
                         <mat-icon>phone</mat-icon>
@@ -371,7 +379,7 @@
             <div class="tmd-drawer">
               <div class="tmd-head">
                 <div>
-                  <h3>{{ assignedTeams().length > 0 ? 'Changer l\'équipe' : 'Affecter une équipe' }}</h3>
+                  <h3>{{ assignedTeams().length === 0 ? 'Affecter une équipe' : (multiTeamAllowed() ? 'Ajouter une équipe' : 'Changer l\'équipe') }}</h3>
                   <small>{{ availableTeams().length }} équipe(s) disponible(s)</small>
                 </div>
                 <button type="button" class="tmd-close" (click)="addTeamOpen.set(false)">
@@ -609,6 +617,7 @@
                     <tr>
                       <th>Client</th>
                       <th>Lieu de collecte</th>
+                      @if (hasMultipleTeams()) { <th>Équipe</th> }
                       <th>Statut</th>
                       <th class="col-actions">Actions</th>
                     </tr>
@@ -618,6 +627,22 @@
                       <tr>
                         <td>{{ c.clientName }}</td>
                         <td>{{ c.clientLocation || '—' }}</td>
+                        @if (hasMultipleTeams()) {
+                          <td>
+                            @if (c.status === 'Scheduled' && canReassign()) {
+                              <select class="rc-team-select" [ngModel]="c.teamId"
+                                      [disabled]="reassigningId() === c.id"
+                                      [attr.aria-label]="'Équipe chargée de la collecte de ' + c.clientName"
+                                      (ngModelChange)="reassignCollecte(c, $event)">
+                                @for (team of assignedTeams(); track team._id) {
+                                  <option [ngValue]="team._id">{{ team.name }}</option>
+                                }
+                              </select>
+                            } @else {
+                              {{ c.teamName || '—' }}
+                            }
+                          </td>
+                        }
                         <td>
                           <span class="rc-client-status"
                                 [class.rc-client-status--ok]="c.status === 'Collected'"

@@ -9,7 +9,7 @@ import {
   PlanningV2Api, PlanningV2CreateBody, PlanningStatsApi,
   ZoneCoverageApi, ConflictCheckResponse, TeamApi,
   ApiListResponse, WASTE_TYPE_LABELS, CollectionEvolutionDay,
-  PopulatedClientRef,
+  PopulatedClientRef, PlanningTeamShare,
 } from '../models/planning.model';
 
 @Injectable({ providedIn: 'root' })
@@ -418,22 +418,33 @@ export class PlanningService {
 
   // ── Team ↔ Planning (read-modify-write) ──────────────────────
 
+  /**
+   * T25 — ajoute une équipe au planning. Un planning individuel n'a qu'une équipe :
+   * la nouvelle remplace alors l'ancienne ; les autres types en cumulent plusieurs.
+   */
   addTeamToPlanning(planningId: string, teamId: string): Observable<Planning> {
-    return this._setTeamOnPlanning(planningId, teamId);
+    return this._updateTeamsOnPlanning(planningId, (ids, api) =>
+      api.type === 'individuel' ? [teamId] : (ids.includes(teamId) ? ids : [...ids, teamId]));
   }
 
-  removeTeamFromPlanning(planningId: string): Observable<Planning> {
-    return this._setTeamOnPlanning(planningId, null);
+  /** Retire une équipe (ou toutes, sans argument). */
+  removeTeamFromPlanning(planningId: string, teamId?: string): Observable<Planning> {
+    return this._updateTeamsOnPlanning(planningId, ids => teamId ? ids.filter(id => id !== teamId) : []);
   }
 
-  private _setTeamOnPlanning(planningId: string, teamId: string | null): Observable<Planning> {
+  private _updateTeamsOnPlanning(
+    planningId: string,
+    next: (currentIds: string[], api: PlanningV2Api) => string[],
+  ): Observable<Planning> {
     return this.http.get<any>(`${this.api}/planning/${planningId}`).pipe(
       switchMap(res => {
         const api: PlanningV2Api = res?.data ?? res;
-        if (teamId && (api.teamId === teamId)) {
+        const current = this._extractEquipeIds(api);
+        const ids = next(current, api);
+        if (ids.length === current.length && ids.every((id, i) => id === current[i])) {
           return of(this._mapPlanningV2(api, this._teams()));
         }
-        const body = this._buildUpdateBody(api, { teamId });
+        const body = this._buildUpdateBody(api, { equipeIds: ids, teamId: ids[0] ?? null });
         return this.http.put<any>(`${this.api}/planning/${planningId}`, body).pipe(
           map(r => {
             const updated: PlanningV2Api = r?.data ?? r;
@@ -510,6 +521,20 @@ export class PlanningService {
     ).pipe(map(res => res?.data ?? []), catchError(() => of([])));
   }
 
+  /** T25 — nombre de collectes par équipe (et par statut). */
+  getPlanningRepartition(planningId: string): Observable<PlanningTeamShare[]> {
+    return this.http.get<{ success: boolean; data: { teams: PlanningTeamShare[] } }>(
+      `${this.api}/planning/${planningId}/repartition`
+    ).pipe(map(res => res?.data?.teams ?? []), catchError(() => of([])));
+  }
+
+  /** T25 — déplace des collectes programmées vers une autre équipe du planning. */
+  reassignCollectes(planningId: string, collecteIds: string[], teamId: string): Observable<{ updated: number; teamId: string }> {
+    return this.http.patch<{ success: boolean; data: { updated: number; teamId: string } }>(
+      `${this.api}/planning/${planningId}/collectes/reassign`, { collecteIds, teamId }
+    ).pipe(map(res => res.data));
+  }
+
   /**
    * Rattrapage (Prompt 0, étape 5) — pas de nouvelle entité, retente la Collecte existante.
    * `nouvelleDate` (demande produit "permettre de redéfinir la date prévue lors d'un
@@ -584,16 +609,17 @@ export class PlanningService {
   // ── Private helpers ───────────────────────────────────────────
 
   private _mapPlanningV2(api: PlanningV2Api, teams: TeamApi[] = []): Planning {
-    // Champ principal pour l'équipe; fallback sur equipeIds[0] pour les anciens enregistrements
-    const legacyIds  = this._extractEquipeIds(api);
-    const teamId   = api.teamId ?? (legacyIds.length ? legacyIds[0] : null) ?? null;
-    const equipeIds  = teamId ? [teamId] : [];
+    // T25 — toutes les équipes du planning (plus seulement la première) ; `teamId`
+    // reste la première, pour les écrans qui n'en affichent qu'une.
+    const equipeIds = this._extractEquipeIds(api);
+    const teamId    = equipeIds[0] ?? api.teamId ?? null;
 
     // Pas de repli sur l'ID Mongo brut : si l'équipe n'est pas (encore) résolue
-    // localement, on laisse `teamName` vide plutôt que d'afficher un ID technique.
-    const teamName = teamId
-      ? teams.find(x => x._id === teamId)?.name
-      : undefined;
+    // localement, on prend le nom peuplé par l'API, sinon rien.
+    const teamNames = equipeIds
+      .map(id => teams.find(x => x._id === id)?.name
+        ?? (api.equipeIds ?? []).map(eq => typeof eq === 'string' ? null : eq).find(eq => eq?._id === id)?.name)
+      .filter((n): n is string => !!n);
 
     const wasteLabels = (api.typeDechets ?? []).map(t => WASTE_TYPE_LABELS[t] ?? t);
 
@@ -607,8 +633,11 @@ export class PlanningService {
       startTime:        api.startTime,
       endTime:          api.endTime,
       frequency:        api.frequency,
+      recurrenceInterval: api.recurrenceInterval ?? null,
+      recurrenceDays:   api.recurrenceDays ?? [],
+      recurrenceEndDate: api.recurrenceEndDate ?? null,
       teamId,
-      teams:            teamName ? [teamName] : [],
+      teams:            teamNames,
       equipeIds,
       wasteTypes:       wasteLabels,
       typeDechets:      api.typeDechets ?? [],
@@ -648,17 +677,22 @@ export class PlanningService {
   }
 
   private _buildUpdateBody(api: PlanningV2Api, overrides: Partial<PlanningV2CreateBody> = {}): Partial<PlanningV2CreateBody> {
-    const currentTeamId = api.teamId ?? this._extractEquipeIds(api)[0] ?? null;
+    // T25 — toutes les équipes sont renvoyées (avant : seule la première, ce qui
+    // retirait les autres équipes à chaque modification).
+    const currentIds = this._extractEquipeIds(api);
     return {
       type:             api.type,
       libelle:          api.libelle,
       frequency:        api.frequency,
+      recurrenceInterval: api.recurrenceInterval ?? null,
+      recurrenceDays:   api.recurrenceDays ?? [],
+      recurrenceEndDate: api.recurrenceEndDate ?? null,
       date:             api.date,
       startTime:        api.startTime,
       endTime:          api.endTime ?? undefined,
       typeDechets:      api.typeDechets ?? [],
-      teamId:         currentTeamId ?? undefined,
-      equipeIds:      currentTeamId ? [currentTeamId] : undefined,
+      teamId:           currentIds[0] ?? undefined,
+      equipeIds:        currentIds,
       clientId:         this._refId(api.clientId as any),
       groupeId:         this._refId(api.groupeId as any),
       villeId:          this._refId(api.villeId),

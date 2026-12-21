@@ -16,7 +16,7 @@ import { MessageService } from 'primeng/api';
 import { forkJoin } from 'rxjs';
 import * as L from 'leaflet';
 import { PlanningService } from '../services/planning.service';
-import { Planning, TeamApi } from '../models/planning.model';
+import { Planning, TeamApi, PlanningTeamShare, describeRecurrence } from '../models/planning.model';
 import { AgencyService } from '../../../services/agency.service';
 import { TerritoryHttpService } from '../../../services/territory-http.service';
 import { Arrondissement, City, Quartier, Sector } from '../../../models/countries-org.model';
@@ -41,6 +41,8 @@ interface PlanningCollecte {
   failureReason: string | null; comment: string | null;
   latitude: number | null; longitude: number | null;
   newDate: string | null;
+  /** T25 — équipe chargée de cette collecte. */
+  teamId: string | null; teamName: string;
 }
 type CoverageTerritoryLevel = 'ville' | 'arrondissement' | 'secteur' | 'quartier';
 interface CoverageTerritory {
@@ -206,17 +208,21 @@ export class PlanningDetailComponent implements OnInit, OnDestroy {
   teamSaving       = signal(false);
   teamSearch       = signal('');
 
+  /** T25 — toutes les équipes du planning, dans l'ordre de répartition. */
   assignedTeams = computed(() => {
-    const tid = this.planning()?.teamId;
-    if (!tid) return [];
-    const t = this.allTeams().find(x => x._id === tid);
-    return t ? [t] : [];
+    const p = this.planning();
+    const ids = p?.equipeIds?.length ? p.equipeIds : (p?.teamId ? [p.teamId] : []);
+    return ids
+      .map(id => this.allTeams().find(x => x._id === id))
+      .filter((t): t is TeamApi => !!t);
   });
+  /** Un planning individuel n'a qu'une équipe ; les autres types peuvent en cumuler. */
+  multiTeamAllowed = computed(() => this.planning()?.type !== 'individuel');
   availableTeams = computed(() => {
-    const tid = this.planning()?.teamId;
+    const ids = this.assignedTeams().map(t => t._id);
     const q   = this.teamSearch().toLowerCase();
     return this.allTeams()
-      .filter(t => t._id !== tid)
+      .filter(t => !ids.includes(t._id))
       .filter(t => !q || t.name.toLowerCase().includes(q));
   });
   canEditTeams = computed(() =>
@@ -262,8 +268,11 @@ export class PlanningDetailComponent implements OnInit, OnDestroy {
   });
 
   frequencyLabel = computed(() => {
-    const m: Record<string, string> = { unique: 'Collecte unique', quotidien: 'Quotidien', hebdomadaire: 'Hebdomadaire', bimensuel: 'Bimensuel', mensuel: 'Mensuel' };
-    return m[this.planning()?.frequency ?? ''] ?? '—';
+    const m: Record<string, string> = { unique: 'Collecte unique', quotidien: 'Quotidien', hebdomadaire: 'Hebdomadaire', bimensuel: 'Bimensuel', mensuel: 'Mensuel', personnalise: 'Personnalisée' };
+    const p = this.planning();
+    if (!p?.frequency) return '—';
+    // T26 — jours de semaine, intervalle personnalisé et date de fin.
+    return describeRecurrence(p.frequency, p, f => m[f] ?? f);
   });
 
 
@@ -435,6 +444,7 @@ export class PlanningDetailComponent implements OnInit, OnDestroy {
         this.collectes.set(list.map((c: any) => this._mapCollecte(c)));
         this.isLoadingCollectes.set(false);
         this._renderCollectePoints();
+        this._loadRepartition(planningId);
       },
       error: () => this.isLoadingCollectes.set(false),
     });
@@ -480,7 +490,50 @@ export class PlanningDetailComponent implements OnInit, OnDestroy {
       latitude: typeof locationCoordinates?.latitude === 'number' ? locationCoordinates.latitude : null,
       longitude: typeof locationCoordinates?.longitude === 'number' ? locationCoordinates.longitude : null,
       newDate: this.todayIso,
+      teamId: c.executedByTeamId ? (typeof c.executedByTeamId === 'string' ? c.executedByTeamId : c.executedByTeamId._id) : null,
+      teamName: typeof c.executedByTeamId === 'object' && c.executedByTeamId
+        ? (c.executedByTeamId.name || c.executedByTeamId.code || 'Équipe')
+        : (this.allTeams().find(t => t._id === c.executedByTeamId)?.name ?? ''),
     };
+  }
+
+  // ── T25 — répartition des collectes entre les équipes ─────────
+  teamShares     = signal<PlanningTeamShare[]>([]);
+  reassigningId  = signal<string | null>(null);
+
+  /** Plusieurs équipes : la colonne et la réaffectation n'ont de sens qu'à partir de deux. */
+  hasMultipleTeams = computed(() => (this.planning()?.equipeIds?.length ?? 0) > 1);
+  /** Réaffectation possible tant que la tournée n'est ni clôturée ni annulée. */
+  canReassign = computed(() => ['planifie', 'en_cours'].includes(this.planning()?.status ?? ''));
+
+  /** Nombre de collectes attribuées à une équipe (0 si inconnue). */
+  teamShareTotal(teamId: string): number {
+    return this.teamShares().find(s => s.teamId === teamId)?.total ?? 0;
+  }
+
+  private _loadRepartition(planningId: string): void {
+    if (!this.hasMultipleTeams()) { this.teamShares.set([]); return; }
+    this.svc.getPlanningRepartition(planningId).subscribe(shares => this.teamShares.set(shares));
+  }
+
+  /** Déplace une collecte programmée vers une autre équipe du planning. */
+  reassignCollecte(c: PlanningCollecte, teamId: string): void {
+    const pid = this.planning()?.id;
+    if (!pid || !teamId || teamId === c.teamId || this.reassigningId()) return;
+    this.reassigningId.set(c.id);
+    this.svc.reassignCollectes(pid, [c.id], teamId).subscribe({
+      next: () => {
+        const name = this.allTeams().find(t => t._id === teamId)?.name ?? 'Équipe';
+        this.updateCollecteField(c.id, { teamId, teamName: name });
+        this.msg.add({ severity: 'success', summary: 'Collecte réaffectée', detail: `${c.clientName} → ${name}` });
+        this.reassigningId.set(null);
+        this._loadRepartition(pid);
+      },
+      error: err => {
+        this.msg.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.error?.message ?? err?.error?.message ?? 'Réaffectation impossible', life: 5000 });
+        this.reassigningId.set(null);
+      },
+    });
   }
 
   updateCollecteField(id: string, patch: Partial<PlanningCollecte>): void {
@@ -624,11 +677,11 @@ export class PlanningDetailComponent implements OnInit, OnDestroy {
     });
   }
 
-  removeTeam(): void {
+  removeTeam(teamId?: string): void {
     const pid = this.planning()?.id;
     if (!pid || this.teamSaving()) return;
     this.teamSaving.set(true);
-    this.svc.removeTeamFromPlanning(pid).subscribe({
+    this.svc.removeTeamFromPlanning(pid, teamId).subscribe({
       next: p => {
         this.planning.update(prev => prev ? { ...prev, teamId: p.teamId, equipeIds: p.equipeIds, teams: p.teams } : prev);
         this.teamSaving.set(false);

@@ -13,7 +13,10 @@ import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MessageService } from 'primeng/api';
 import { PlanningService } from '../services/planning.service';
-import { PlanningType, WasteType, TeamApi, ConflictResult } from '../models/planning.model';
+import {
+  PlanningType, WasteType, TeamApi, ConflictResult, PlanningFrequency,
+  FREQUENCIES_WITH_WEEKDAYS, WEEKDAY_OPTIONS, describeRecurrence,
+} from '../models/planning.model';
 import { PlanningTypeSelectorComponent } from '../planning-type-selector/planning-type-selector';
 import { ZoneSelectorComponent, ZoneSelection } from '../zone-selector/zone-selector';
 import { TeamConflictDetectorComponent } from '../team-conflict-detector/team-conflict-detector';
@@ -146,7 +149,56 @@ export class PlanningCreate implements OnInit {
     { value: 'hebdomadaire', label: 'Hebdomadaire' },
     { value: 'bimensuel',    label: 'Bimensuel' },
     { value: 'mensuel',      label: 'Mensuel' },
+    { value: 'personnalise', label: 'Personnalisée (tous les N jours)' },
   ];
+
+  // ── T26 — récurrence ─────────────────────────────────────────
+  readonly weekdayOptions = WEEKDAY_OPTIONS;
+  frequencyAllowsWeekdays = computed(() =>
+    FREQUENCIES_WITH_WEEKDAYS.includes(this.formValue()['frequency'] as PlanningFrequency));
+  recurrenceSummary = computed(() => {
+    const fv = this.formValue();
+    return describeRecurrence(fv['frequency'], {
+      recurrenceInterval: fv['recurrenceInterval'],
+      recurrenceDays: this.frequencyAllowsWeekdays() ? (fv['recurrenceDays'] ?? []) : [],
+      recurrenceEndDate: fv['recurrenceEndDate'] ? this._dateToApiStr(fv['recurrenceEndDate']) : null,
+    }, f => this.getFrequencyLabel(f));
+  });
+
+  isWeekdaySelected(day: number): boolean {
+    return ((this.form.get('recurrenceDays')?.value ?? []) as number[]).includes(day);
+  }
+
+  toggleWeekday(day: number): void {
+    const cur = (this.form.get('recurrenceDays')?.value ?? []) as number[];
+    this.form.get('recurrenceDays')?.setValue(cur.includes(day) ? cur.filter(d => d !== day) : [...cur, day]);
+  }
+
+  /** Champs de récurrence à envoyer à l'API, selon la fréquence choisie. */
+  private _recurrenceBody(v: any): { recurrenceInterval: number | null; recurrenceDays: number[]; recurrenceEndDate: string | null } {
+    const freq = v.frequency as PlanningFrequency;
+    if (!freq || freq === 'unique') return { recurrenceInterval: null, recurrenceDays: [], recurrenceEndDate: null };
+    return {
+      recurrenceInterval: freq === 'personnalise' ? Number(v.recurrenceInterval) || null : null,
+      recurrenceDays: FREQUENCIES_WITH_WEEKDAYS.includes(freq) ? [...(v.recurrenceDays ?? [])] : [],
+      recurrenceEndDate: v.recurrenceEndDate ? this._dateToApiStr(v.recurrenceEndDate) : null,
+    };
+  }
+
+  private _recurrenceErrors(fv: Record<string, any>): string[] {
+    const errs: string[] = [];
+    const freq = fv['frequency'];
+    if (freq === 'personnalise') {
+      const n = Number(fv['recurrenceInterval']);
+      if (!Number.isInteger(n) || n < 1 || n > 365) errs.push('Indiquez un intervalle de 1 à 365 jours');
+    }
+    if (freq && freq !== 'unique' && fv['recurrenceEndDate'] && fv['date']) {
+      const fin = this._dateToApiStr(fv['recurrenceEndDate']);
+      const debut = this._dateToApiStr(fv['date']);
+      if (fin && debut && fin < debut) errs.push('La date de fin de la série précède la date du planning');
+    }
+    return errs;
+  }
 
   // ── API-loaded data ──────────────────────────────────────────
   apiTeams   = signal<TeamApi[]>([]);
@@ -175,7 +227,12 @@ export class PlanningCreate implements OnInit {
 
   // ── Selection signals ────────────────────────────────────────
   selectedWasteTypes      = signal<WasteType[]>([]);
-  selectedTeamId          = signal<string | null>(null);
+  /** T25 — équipes choisies, dans l'ordre (l'ordre fixe la répartition des collectes). */
+  selectedTeamIds         = signal<string[]>([]);
+  /** Première équipe (écrans et contrôles qui n'en affichent qu'une). */
+  selectedTeamId          = computed<string | null>(() => this.selectedTeamIds()[0] ?? null);
+  /** Un planning individuel n'a qu'une équipe ; les autres types peuvent en avoir plusieurs. */
+  multiTeamAllowed        = computed<boolean>(() => (this.formValue()['type'] ?? '') !== 'individuel');
   selectedClients         = signal<ClientOpt[]>([]);
   filteredClients         = signal<ClientOpt[]>([]);
   clientSearchQuery       = signal('');
@@ -274,10 +331,16 @@ export class PlanningCreate implements OnInit {
     return 0;
   });
 
-  estimatedDuration = computed<string>(() => {
+  /** Durée estimée en minutes : 5 min par foyer, partagées entre les équipes (T25). */
+  estimatedMinutes = computed<number | null>(() => {
     const h = this.estimatedHouseholds();
-    if (!h) return '--';
-    const totalMin = Math.ceil(h * 5);
+    if (!h) return null;
+    return Math.ceil((h * 5) / Math.max(1, this.selectedTeamIds().length));
+  });
+
+  estimatedDuration = computed<string>(() => {
+    const totalMin = this.estimatedMinutes();
+    if (!totalMin) return '--';
     const hh = Math.floor(totalMin / 60);
     const mm = totalMin % 60;
     return hh > 0 ? `${hh}h${String(mm).padStart(2, '0')}` : `${mm} min`;
@@ -323,7 +386,7 @@ export class PlanningCreate implements OnInit {
   );
 
   availableTeamsToAdd = computed<TeamApi[]>(() =>
-    this.apiTeams().filter(t => t._id !== this.selectedTeamId())
+    this.apiTeams().filter(t => !this.selectedTeamIds().includes(t._id))
   );
 
   isTeamConflicting(id: string): boolean { return this.conflictingTeamIds().includes(id); }
@@ -376,6 +439,9 @@ export class PlanningCreate implements OnInit {
           startTime:          planning.startTime ?? '08:00',
           endTime:            planning.endTime ?? '',
           frequency:          planning.frequency ?? 'unique',
+          recurrenceInterval: planning.recurrenceInterval ?? 2,
+          recurrenceDays:     planning.recurrenceDays ?? [],
+          recurrenceEndDate:  this._parsePlanningDate(planning.recurrenceEndDate ?? null),
           notes:              planning.notes ?? '',
           villeId:            planning.villeId ?? '',
           ville:              planning.ville ?? '',
@@ -392,7 +458,7 @@ export class PlanningCreate implements OnInit {
 
         // Signaux de sélection
         if (planning.typeDechets?.length) this.selectedWasteTypes.set(planning.typeDechets);
-        this.selectedTeamId.set(planning.teamId ?? planning.equipeIds?.[0] ?? null);
+        this.selectedTeamIds.set(this._teamIdsOf(planning));
 
         // Pour le type individuel : reconstituer le client sélectionné
         if (planning.type === 'individuel') {
@@ -475,6 +541,9 @@ export class PlanningCreate implements OnInit {
           startTime:          planning.startTime ?? '08:00',
           endTime:            planning.endTime ?? '',
           frequency:          planning.frequency ?? 'unique',
+          recurrenceInterval: planning.recurrenceInterval ?? 2,
+          recurrenceDays:     planning.recurrenceDays ?? [],
+          recurrenceEndDate:  this._parsePlanningDate(planning.recurrenceEndDate ?? null),
           notes:              '',
           villeId:            planning.villeId ?? '',
           ville:              planning.ville ?? '',
@@ -492,7 +561,7 @@ export class PlanningCreate implements OnInit {
         });
 
         if (planning.typeDechets?.length) this.selectedWasteTypes.set(planning.typeDechets);
-        this.selectedTeamId.set(planning.teamId ?? planning.equipeIds?.[0] ?? null);
+        this.selectedTeamIds.set(this._teamIdsOf(planning));
 
         // Reconstituer le client pour type individuel
         if (planning.type === 'individuel') {
@@ -597,6 +666,9 @@ export class PlanningCreate implements OnInit {
       startTime:           ['08:00', Validators.required],
       endTime:             [''],
       frequency:           ['unique', Validators.required],
+      recurrenceInterval:  [2],
+      recurrenceDays:      [[]],
+      recurrenceEndDate:   [null],
       wasteTypes:          [[]],
       specialInstructions: [''],
       teams:               [[]],
@@ -619,7 +691,7 @@ export class PlanningCreate implements OnInit {
         this.pickedDateStr.set(parsed ? this._dateToApiStr(parsed) : null);
       }
       if (d.wasteTypes?.length)    this.selectedWasteTypes.set(d.wasteTypes);
-      if (d.teams?.length)         this.selectedTeamId.set(d.teams[0] ?? null);
+      if (d.teams?.length)         this.selectedTeamIds.set([...d.teams]);
     } catch {  }
   }
 
@@ -646,6 +718,10 @@ export class PlanningCreate implements OnInit {
       this.existingGroups.set([]);
       this.zoneClientCount.set(null);
       this.zoneServiceLocationCount.set(null);
+      // T25 — un planning individuel ne garde qu'une équipe.
+      if (this.form.get('type')?.value === 'individuel' && this.selectedTeamIds().length > 1) {
+        this.selectedTeamIds.set(this.selectedTeamIds().slice(0, 1));
+      }
       if (this.form.get('type')?.value === 'individuel') this._ensureIcsLoaded();
     });
   }
@@ -689,9 +765,9 @@ export class PlanningCreate implements OnInit {
     switch (step) {
       case 0: return !!fv['type'];
       case 1: return this._validateTarget(fv);
-      case 2: return !!fv['date'] && !!fv['startTime'];
+      case 2: return !!fv['date'] && !!fv['startTime'] && this._recurrenceErrors(fv).length === 0;
       case 3: return this.selectedWasteTypes().length > 0;
-      case 4: return !!this.selectedTeamId();
+      case 4: return this.selectedTeamIds().length > 0;
       case 5:
         if (this.hasBlockingConflict()) return false;
         if (this.hasOnlyWarningConflicts()) return this.acknowledgeConflicts();
@@ -736,9 +812,10 @@ export class PlanningCreate implements OnInit {
       case 2:
         if (!fv['date'])      errs.push('Sélectionnez une date');
         if (!fv['startTime']) errs.push("Entrez l'heure de début");
+        errs.push(...this._recurrenceErrors(fv));
         break;
       case 3: if (!this.selectedWasteTypes().length) errs.push('Sélectionnez au moins un type de déchet'); break;
-      case 4: if (!this.selectedTeamId())            errs.push('Sélectionnez une équipe'); break;
+      case 4: if (!this.selectedTeamIds().length)    errs.push('Sélectionnez au moins une équipe'); break;
       case 6: if (!fv['libelle'])                    errs.push('Entrez un nom pour le planning'); break;
     }
     return errs;
@@ -1157,14 +1234,14 @@ export class PlanningCreate implements OnInit {
 
   // ── Conflict check ────────────────────────────────────────────
   runConflictCheck(): void {
-    const teamId  = this.selectedTeamId();
+    const teamIds = this.selectedTeamIds();
     const dateVal = this.formValue()['date'];
-    if (!teamId || !dateVal) { this.conflicts.set([]); return; }
+    if (!teamIds.length || !dateVal) { this.conflicts.set([]); return; }
     this.checkingConflicts.set(true);
     this.acknowledgeConflicts.set(false);
     const fv = this.formValue();
     this.svc.checkConflicts(
-      this._dateToApiStr(dateVal), [teamId], this.editId() ?? undefined,
+      this._dateToApiStr(dateVal), teamIds, this.editId() ?? undefined,
       {
         type: fv['type'],
         villeId: fv['villeId'],
@@ -1181,55 +1258,56 @@ export class PlanningCreate implements OnInit {
     });
   }
 
-  
+  /** Identifiants des équipes d'un planning chargé, dans l'ordre. */
+  private _teamIdsOf(planning: { teamId?: string | null; equipeIds?: string[] }): string[] {
+    const ids = (planning.equipeIds ?? []).filter(Boolean);
+    if (ids.length) return [...ids];
+    return planning.teamId ? [planning.teamId] : [];
+  }
+
+  /** T25 — enregistre la nouvelle liste d'équipes (mode édition) ou la garde en local. */
+  private _applyTeams(ids: string[], errorMsg: string): void {
+    if (!this.isEditMode()) {
+      this.selectedTeamIds.set(ids);
+      this.form.get('teams')?.setValue(ids);
+      return;
+    }
+    this.teamSaving.set(true);
+    this.svc.updatePlanning(this.editId()!, this._buildEditBody(ids)).subscribe({
+      next:  p   => { this.selectedTeamIds.set(this._teamIdsOf(p)); this.teamSaving.set(false); },
+      error: err => {
+        this.msgSvc.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.message ?? err?.error?.error?.message ?? errorMsg });
+        this.teamSaving.set(false);
+      },
+    });
+  }
+
   addTeamChip(teamId: string): void {
     if (!teamId || this.teamSaving()) return;
-    if (this.isEditMode()) {
-      if (this.selectedTeamId() === teamId) return;
-      this.teamSaving.set(true);
-      const body = this._buildEditBody(teamId);
-      this.svc.updatePlanning(this.editId()!, body).subscribe({
-        next:  p   => { this.selectedTeamId.set(p.teamId ?? null); this.teamSaving.set(false); },
-        error: err => {
-          this.msgSvc.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.message ?? err?.error?.error?.message ?? 'Impossible d\'ajouter l\'équipe' });
-          this.teamSaving.set(false);
-        },
-      });
-    } else {
-      this.toggleTeam(teamId);
-    }
+    const cur = this.selectedTeamIds();
+    if (cur.includes(teamId)) return;
+    this._applyTeams(this.multiTeamAllowed() ? [...cur, teamId] : [teamId], 'Impossible d\'ajouter l\'équipe');
   }
 
-  removeTeamChip(): void {
+  removeTeamChip(teamId?: string): void {
     if (this.teamSaving()) return;
-    if (this.isEditMode()) {
-      this.teamSaving.set(true);
-      const body = this._buildEditBody(null);
-      this.svc.updatePlanning(this.editId()!, body).subscribe({
-        next:  p   => { this.selectedTeamId.set(p.teamId ?? null); this.teamSaving.set(false); },
-        error: err => {
-          this.msgSvc.add({ severity: 'error', summary: 'Erreur', detail: err?.error?.message ?? err?.error?.error?.message ?? 'Impossible de retirer l\'équipe' });
-          this.teamSaving.set(false);
-        },
-      });
-    } else {
-      this.selectedTeamId.set(null);
-      this.form.get('teams')?.setValue([]);
-    }
+    const next = teamId ? this.selectedTeamIds().filter(id => id !== teamId) : [];
+    this._applyTeams(next, 'Impossible de retirer l\'équipe');
   }
 
-  private _buildEditBody(teamId: string | null): any {
+  private _buildEditBody(teamIds: string[]): any {
     const v = this.form.getRawValue();
     const body: any = {
       type:        v.type,
       libelle:     v.libelle,
       frequency:   v.frequency,
+      ...this._recurrenceBody(v),
       date:        this.pickedDateStr() || this._dateToApiStr(v.date),
       startTime:   v.startTime,
       endTime:     v.endTime || undefined,
       typeDechets: this.selectedWasteTypes(),
-      teamId:    teamId ?? undefined,
-      equipeIds:   teamId ? [teamId] : undefined,
+      teamId:      teamIds[0] ?? undefined,
+      equipeIds:   teamIds,
       notes:       v.notes || undefined,
     };
     if (v.clientId) {
@@ -1243,7 +1321,10 @@ export class PlanningCreate implements OnInit {
     if (v.quartierId)        body.quartierId        = v.quartierId;
 
     const cc = this.estimatedHouseholds();
-    if (cc !== null && cc > 0) { body.clientsCount = cc; body.estimatedDuration = Math.ceil(cc * 5); }
+    if (cc !== null && cc > 0) {
+      body.clientsCount = cc;
+      body.estimatedDuration = Math.ceil((cc * 5) / Math.max(1, teamIds.length));
+    }
     return body;
   }
 
@@ -1267,17 +1348,21 @@ export class PlanningCreate implements OnInit {
 
   // ── Team conflict detector output ────────────────────────────
   onTeamsChange(ids: string[]): void {
-    const id = ids[0] ?? null;
-    this.selectedTeamId.set(id);
-    this.form.get('teams')?.setValue(id ? [id] : []);
+    // Planning individuel : une seule équipe, la dernière choisie.
+    const next = this.multiTeamAllowed() ? [...ids] : ids.slice(-1);
+    this.selectedTeamIds.set(next);
+    this.form.get('teams')?.setValue(next);
   }
 
   toggleTeam(id: string): void {
-    const next = this.selectedTeamId() === id ? null : id;
-    this.selectedTeamId.set(next);
-    this.form.get('teams')?.setValue(next ? [next] : []);
+    const cur = this.selectedTeamIds();
+    let next: string[];
+    if (cur.includes(id)) next = cur.filter(x => x !== id);
+    else next = this.multiTeamAllowed() ? [...cur, id] : [id];
+    this.selectedTeamIds.set(next);
+    this.form.get('teams')?.setValue(next);
   }
-  isTeamSelected(id: string): boolean { return this.selectedTeamId() === id; }
+  isTeamSelected(id: string): boolean { return this.selectedTeamIds().includes(id); }
 
   // ── End time auto-calc ───────────────────────────────────────
   calculateEndTime(): void {
@@ -1286,7 +1371,7 @@ export class PlanningCreate implements OnInit {
 
     if (!start || !h) return;
     const [hh, mm] = start.split(':').map(Number);
-    const endMin   = hh * 60 + mm + Math.ceil(h * 5);
+    const endMin   = hh * 60 + mm + (this.estimatedMinutes() ?? Math.ceil(h * 5));
     const eh = Math.floor(endMin / 60) % 24;
     const em = endMin % 60;
     this.form.get('endTime')?.setValue(`${String(eh).padStart(2,'0')}:${String(em).padStart(2,'0')}`);
@@ -1310,17 +1395,18 @@ export class PlanningCreate implements OnInit {
     const agencyId  = this.svc.agencyId;
     const managerId = this.svc.managerId;
 
-    const teamId = this.selectedTeamId() ?? undefined;
+    const teamIds = this.selectedTeamIds();
     const body: any = {
       type:        v.type as PlanningType,
       libelle:     v.libelle,
       frequency:   v.frequency,
+      ...this._recurrenceBody(v),
       date:        this.pickedDateStr() || this._dateToApiStr(v.date),
       startTime:   v.startTime,
       endTime:     v.endTime || undefined,
       typeDechets: this.selectedWasteTypes(),
-      teamId,
-      equipeIds:   teamId ? [teamId] : undefined,
+      teamId:      teamIds[0] ?? undefined,
+      equipeIds:   teamIds,
       agencyId,
       managerId:   managerId || undefined,
       notes:       v.notes || undefined,
@@ -1341,7 +1427,7 @@ export class PlanningCreate implements OnInit {
     const clientsCount = this.estimatedHouseholds();
     if (clientsCount !== null && clientsCount > 0) {
       body.clientsCount      = clientsCount;
-      body.estimatedDuration = Math.ceil(clientsCount * 5);
+      body.estimatedDuration = this.estimatedMinutes() ?? Math.ceil(clientsCount * 5);
     }
 
     const doFinalize = (finalBody: any) => {
@@ -1409,9 +1495,9 @@ export class PlanningCreate implements OnInit {
 
   clearDraft(): void {
     localStorage.removeItem('planning_draft');
-    this.form.reset({ startTime: '08:00', frequency: 'unique', publishImmediately: true, notifyClients: true, notifyTeams: true });
+    this.form.reset({ startTime: '08:00', frequency: 'unique', recurrenceInterval: 2, recurrenceDays: [], recurrenceEndDate: null, publishImmediately: true, notifyClients: true, notifyTeams: true });
     this.selectedWasteTypes.set([]);
-    this.selectedTeamId.set(null);
+    this.selectedTeamIds.set([]);
     this.selectedClients.set([]);
     this.currentStep.set(0);
   }

@@ -78,6 +78,8 @@ interface UITeam {
 export class TeamConflictDetectorComponent implements OnChanges {
   @Input() selectedDate:        Date | null = null;
   @Input() selectedTeamIds:     string[]    = [];
+  /** T25 — sélection de plusieurs équipes (plannings de groupe, zone, secteur). */
+  @Input() multiple = false;
   @Input() newStartTime:        string      = '08:00';
   @Input() estimatedHouseholds: number      = 0;
   @Input() set externalTeams(val: TeamApi[]) {
@@ -259,8 +261,12 @@ export class TeamConflictDetectorComponent implements OnChanges {
   toggleTeam(id: string): void {
     const t = this.allTeams().find(x => x.id === id);
     if (!t || t.status === 'indisponible') return;
-    // Une seule équipe possible : bascule entre sélectionné et aucun
-    const next = this.teamIds().includes(id) ? [] : [id];
+    // Mode simple : une seule équipe (bascule entre sélectionnée et aucune) ;
+    // mode multiple (T25) : ajout ou retrait, dans l'ordre de sélection.
+    const cur = this.teamIds();
+    const next = cur.includes(id)
+      ? cur.filter(x => x !== id)
+      : (this.multiple ? [...cur, id] : [id]);
     this.teamIds.set(next);
     this.teamsChange.emit(next);
     this._checkConflicts();
@@ -269,7 +275,9 @@ export class TeamConflictDetectorComponent implements OnChanges {
   applySuggested(): void {
     const firstId = this.apiSuggestions()[0]?.equipeId
       ?? this.teamsEnriched().find(t => t.isSuggested && t.status !== 'indisponible')?.id;
-    const next = firstId ? [firstId] : [];
+    const cur = this.teamIds();
+    const next = !firstId ? cur
+      : (this.multiple ? (cur.includes(firstId) ? cur : [...cur, firstId]) : [firstId]);
     this.teamIds.set(next);
     this.teamsChange.emit(next);
   }

@@ -33,18 +33,19 @@
       </div>
     </div>
 
-    <!-- Selection summary (une seule équipe possible) -->
+    <!-- Selection summary (plusieurs équipes en mode multiple, T25) -->
     @if (selectedTeams().length > 0) {
-      @let team = selectedTeams()[0];
       <div class="tcd-sel-bar">
         <mat-icon>groups</mat-icon>
-        <span><strong>1</strong> équipe sélectionnée</span>
-        <span class="sel-chip" [style.border-color]="statusColor(team.status)">
-          <span class="sel-chip-dot" [style.background]="statusColor(team.status)"></span>
-          <span class="sel-chip-name" [pTooltip]="team.name" tooltipPosition="top">{{ team.name }}</span>
-          @if (isCritical(team.id)) { <mat-icon class="sel-chip-warn">error</mat-icon> }
-          @if (isWarning(team.id) && !isCritical(team.id)) { <mat-icon class="sel-chip-alert">warning</mat-icon> }
-        </span>
+        <span><strong>{{ selectedTeams().length }}</strong> équipe{{ selectedTeams().length > 1 ? 's' : '' }} sélectionnée{{ selectedTeams().length > 1 ? 's' : '' }}</span>
+        @for (team of selectedTeams(); track team.id) {
+          <span class="sel-chip" [style.border-color]="statusColor(team.status)">
+            <span class="sel-chip-dot" [style.background]="statusColor(team.status)"></span>
+            <span class="sel-chip-name" [pTooltip]="team.name" tooltipPosition="top">{{ team.name }}</span>
+            @if (isCritical(team.id)) { <mat-icon class="sel-chip-warn">error</mat-icon> }
+            @if (isWarning(team.id) && !isCritical(team.id)) { <mat-icon class="sel-chip-alert">warning</mat-icon> }
+          </span>
+        }
         @if (estimatedDuration() !== '--') {
           <span class="sel-duration">
             <mat-icon>timer</mat-icon> {{ estimatedDuration() }} estimé

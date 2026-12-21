@@ -2,7 +2,58 @@
 export type PlanningType = 'individuel' | 'groupe' | 'zone' | 'secteur';
 export type PlanningStatus = 'brouillon' | 'planifie' | 'en_cours' | 'termine' | 'annule';
 
-export type PlanningFrequency = 'unique' | 'quotidien' | 'hebdomadaire' | 'bimensuel' | 'mensuel';
+export type PlanningFrequency = 'unique' | 'quotidien' | 'hebdomadaire' | 'bimensuel' | 'mensuel' | 'personnalise';
+
+/** T26 — paramètres de récurrence (jours : 0 = dimanche … 6 = samedi). */
+export interface PlanningRecurrence {
+  recurrenceInterval?: number | null;
+  recurrenceDays?: number[];
+  recurrenceEndDate?: string | null;
+}
+
+/** Fréquences pour lesquelles on peut choisir des jours de semaine. */
+export const FREQUENCIES_WITH_WEEKDAYS: PlanningFrequency[] = ['quotidien', 'hebdomadaire', 'bimensuel'];
+
+/** Jours proposés, du lundi au dimanche. */
+export const WEEKDAY_OPTIONS: { value: number; short: string; label: string }[] = [
+  { value: 1, short: 'Lun', label: 'Lundi' },
+  { value: 2, short: 'Mar', label: 'Mardi' },
+  { value: 3, short: 'Mer', label: 'Mercredi' },
+  { value: 4, short: 'Jeu', label: 'Jeudi' },
+  { value: 5, short: 'Ven', label: 'Vendredi' },
+  { value: 6, short: 'Sam', label: 'Samedi' },
+  { value: 0, short: 'Dim', label: 'Dimanche' },
+];
+
+/** Libellé lisible d'une récurrence (« Hebdomadaire : lun., jeu. — jusqu'au 31/01/2027 »). */
+export function describeRecurrence(
+  frequency: PlanningFrequency | string | undefined,
+  rec: PlanningRecurrence = {},
+  frequencyLabel: (f: string) => string = f => f,
+): string {
+  if (!frequency || frequency === 'unique') return frequencyLabel('unique');
+  let text = frequency === 'personnalise'
+    ? `Tous les ${rec.recurrenceInterval ?? '?'} jour(s)`
+    : frequencyLabel(frequency);
+  const days = (rec.recurrenceDays ?? []);
+  if (days.length && FREQUENCIES_WITH_WEEKDAYS.includes(frequency as PlanningFrequency)) {
+    const names = WEEKDAY_OPTIONS.filter(d => days.includes(d.value)).map(d => d.short.toLowerCase() + '.');
+    text += ` : ${names.join(', ')}`;
+  }
+  if (rec.recurrenceEndDate) {
+    const [y, m, d] = String(rec.recurrenceEndDate).split('T')[0].split('-');
+    if (y && m && d) text += ` — jusqu'au ${d}/${m}/${y}`;
+  }
+  return text;
+}
+
+/** T25 — répartition des collectes d'un planning entre ses équipes. */
+export interface PlanningTeamShare {
+  teamId: string | null;
+  name: string;
+  total: number;
+  byStatus: Record<string, number>;
+}
 export type WasteType = 'menagers' | 'recyclables' | 'verts' | 'encombrants' | 'speciaux';
 
 
@@ -33,7 +84,7 @@ export interface PopulatedClientRef {
 }
 
 
-export interface PlanningV2Api {
+export interface PlanningV2Api extends PlanningRecurrence {
   _id: string;
   reference: string;
   type: PlanningType;
@@ -66,7 +117,7 @@ export interface PlanningV2Api {
 }
 
 
-export interface PlanningV2CreateBody {
+export interface PlanningV2CreateBody extends PlanningRecurrence {
   type: PlanningType;
   libelle: string;
   frequency?: PlanningFrequency;
@@ -211,7 +262,7 @@ export interface ApiListResponse<T> {
 }
 
 
-export interface Planning {
+export interface Planning extends PlanningRecurrence {
   id: string;
   reference: string;
   type: PlanningType;

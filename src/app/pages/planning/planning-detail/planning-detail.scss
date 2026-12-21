@@ -1199,3 +1199,16 @@ $shadow-hover: 0 4px 20px rgba(0,0,0,.10);
   }
 }
 
+
+// T25 — équipe d'une collecte (réaffectation)
+.rc-team-select {
+  max-width: 180px;
+  padding: 6px 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+
+  &:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; }
+  &:disabled { opacity: .6; }
+}

@@ -704,11 +704,46 @@
 
           @if (form.get('frequency')?.value !== 'unique') {
             <div class="repeat-section">
+              <div class="recurrence-grid">
+                @if (form.get('frequency')?.value === 'personnalise') {
+                  <div class="form-group">
+                    <label class="form-lbl" for="recurrenceInterval">Tous les … jours <span class="req">*</span></label>
+                    <input id="recurrenceInterval" type="number" class="form-inp" min="1" max="365" step="1"
+                           formControlName="recurrenceInterval" />
+                  </div>
+                }
+                @if (frequencyAllowsWeekdays()) {
+                  <div class="form-group recurrence-days">
+                    <span class="form-lbl">Jours de collecte (facultatif)</span>
+                    <div class="weekday-chips" role="group" aria-label="Jours de collecte">
+                      @for (d of weekdayOptions; track d.value) {
+                        <button type="button" class="weekday-chip"
+                                [class.selected]="isWeekdaySelected(d.value)"
+                                [attr.aria-pressed]="isWeekdaySelected(d.value)"
+                                [title]="d.label"
+                                (click)="toggleWeekday(d.value)">{{ d.short }}</button>
+                      }
+                    </div>
+                    <small class="form-hint">Sans jour choisi, la série suit la date de départ.</small>
+                  </div>
+                }
+                <div class="form-group">
+                  <label class="form-lbl">Fin de la série (facultatif)</label>
+                  <p-datepicker formControlName="recurrenceEndDate"
+                                [showIcon]="true"
+                                dateFormat="dd/mm/yy"
+                                [minDate]="form.get('date')?.value || today"
+                                [showClear]="true"
+                                placeholder="Sans date de fin"
+                                styleClass="w-full"
+                                [appendTo]="'body'" />
+                </div>
+              </div>
               <p class="repeat-hint">
                 <mat-icon>autorenew</mat-icon>
-                Un nouveau planning sera généré automatiquement selon cette fréquence à
-                chaque clôture, en reprenant la même configuration (équipe, déchets,
-                cible), jusqu'à annulation explicite de la série.
+                {{ recurrenceSummary() }}. Le planning suivant est généré automatiquement à
+                chaque clôture, avec la même configuration (équipes, déchets, cible),
+                jusqu'à la date de fin ou l'annulation de la série.
               </p>
             </div>
           }
@@ -761,13 +796,20 @@
               <mat-icon>groups</mat-icon>
             </div>
             <div>
-              <h2>Affectation de l'équipe</h2>
-              <p>Sélectionnez l'équipe disponible pour ce planning</p>
+              <h2>Affectation {{ multiTeamAllowed() ? 'des équipes' : 'de l\'équipe' }}</h2>
+              <p>
+                @if (multiTeamAllowed()) {
+                  Choisissez une ou plusieurs équipes : les foyers seront répartis entre elles
+                  au démarrage, par blocs de voisins, dans l'ordre de sélection.
+                } @else {
+                  Sélectionnez l'équipe disponible pour ce planning
+                }
+              </p>
             </div>
-            @if (selectedTeamId()) {
+            @if (selectedTeamIds().length) {
               <div class="count-badge" style="--cb-c:#8b5cf6;--cb-bg:#f5f3ff">
                 <mat-icon>groups</mat-icon>
-                1 équipe sélectionnée
+                {{ selectedTeamIds().length }} équipe{{ selectedTeamIds().length > 1 ? 's' : '' }} sélectionnée{{ selectedTeamIds().length > 1 ? 's' : '' }}
               </div>
             }
           </div>
@@ -792,23 +834,26 @@
             <!-- ── Mode édition : chip + sélecteur ── -->
             <div class="team-edit-wrap">
 
-              <!-- Chip équipe sélectionnée (unique) -->
-              @if (selectedTeamId(); as id) {
+              <!-- Chips des équipes sélectionnées (T25 : plusieurs possibles hors individuel) -->
+              @if (selectedTeamIds().length) {
                 <div class="team-chips">
-                  <div class="team-chip" [class.team-chip--conflict]="isTeamConflicting(id)">
-                    <span class="tc-dot" [style.background]="teamStatusColor(getTeamById(id)?.status ?? 'active')"></span>
-                    <span class="tc-name" [pTooltip]="getTeamById(id)?.name ?? 'Équipe'" tooltipPosition="top">{{ getTeamById(id)?.name ?? 'Équipe' }}</span>
-                    <span class="tc-count">{{ getTeamById(id)?.members?.length ?? 0 }} membres</span>
-                    @if (isTeamConflicting(id)) {
-                      <mat-icon class="tc-warn" pTooltip="Conflit détecté" tooltipPosition="top">warning</mat-icon>
-                    }
-                    <button class="tc-remove" type="button"
-                            [disabled]="teamSaving()"
-                            (click)="removeTeamChip()"
-                            pTooltip="Retirer" tooltipPosition="top">
-                      <mat-icon>close</mat-icon>
-                    </button>
-                  </div>
+                  @for (id of selectedTeamIds(); track id) {
+                    <div class="team-chip" [class.team-chip--conflict]="isTeamConflicting(id)">
+                      <span class="tc-dot" [style.background]="teamStatusColor(getTeamById(id)?.status ?? 'active')"></span>
+                      <span class="tc-name" [pTooltip]="getTeamById(id)?.name ?? 'Équipe'" tooltipPosition="top">{{ getTeamById(id)?.name ?? 'Équipe' }}</span>
+                      <span class="tc-count">{{ getTeamById(id)?.members?.length ?? 0 }} membres</span>
+                      @if (isTeamConflicting(id)) {
+                        <mat-icon class="tc-warn" pTooltip="Conflit détecté" tooltipPosition="top">warning</mat-icon>
+                      }
+                      <button class="tc-remove" type="button"
+                              [disabled]="teamSaving()"
+                              (click)="removeTeamChip(id)"
+                              [attr.aria-label]="'Retirer ' + (getTeamById(id)?.name ?? 'l\'équipe')"
+                              pTooltip="Retirer" tooltipPosition="top">
+                        <mat-icon>close</mat-icon>
+                      </button>
+                    </div>
+                  }
                 </div>
               } @else {
                 <div class="teams-empty">
@@ -819,11 +864,11 @@
 
               <!-- Sélecteur : assigner ou changer l'équipe -->
               <div class="team-add-row">
-                <mat-icon>{{ selectedTeamId() ? 'swap_horiz' : 'add_circle_outline' }}</mat-icon>
+                <mat-icon>{{ selectedTeamId() && !multiTeamAllowed() ? 'swap_horiz' : 'add_circle_outline' }}</mat-icon>
                 <select class="form-inp team-add-select" #addSel
                         [disabled]="teamSaving()"
                         (change)="addTeamChip(addSel.value); addSel.value = ''">
-                  <option value="">— {{ selectedTeamId() ? 'Changer l\'équipe' : 'Sélectionner une équipe' }} —</option>
+                  <option value="">— {{ !selectedTeamId() ? 'Sélectionner une équipe' : (multiTeamAllowed() ? 'Ajouter une équipe' : 'Changer l\'équipe') }} —</option>
                   @for (t of availableTeamsToAdd(); track t._id) {
                     <option [value]="t._id">{{ t.name }} ({{ t.members?.length ?? 0 }} membres)</option>
                   }
@@ -837,7 +882,8 @@
           } @else {
             <app-team-conflict-detector
               [selectedDate]="formValue()['date']"
-              [selectedTeamIds]="selectedTeamId() ? [selectedTeamId()!] : []"
+              [selectedTeamIds]="selectedTeamIds()"
+              [multiple]="multiTeamAllowed()"
               [newStartTime]="formValue()['startTime'] ?? '08:00'"
               [estimatedHouseholds]="estimatedHouseholds() ?? 0"
               [externalTeams]="apiTeams()"
@@ -909,7 +955,7 @@
                   {{ form.get('startTime')?.value }}{{ form.get('endTime')?.value ? ' – ' + form.get('endTime')?.value : '' }}
                 </span>
               </div>
-              <div class="sum-row"><span class="sum-lbl">Fréquence</span><span class="sum-val">{{ getFrequencyLabel(form.get('frequency')?.value) }}</span></div>
+              <div class="sum-row"><span class="sum-lbl">Fréquence</span><span class="sum-val">{{ recurrenceSummary() }}</span></div>
               @if (estimatedDuration() !== '--') {
                 <div class="sum-row"><span class="sum-lbl">Durée est.</span><span class="sum-val sum-bold">{{ estimatedDuration() }}</span></div>
               }
@@ -937,16 +983,24 @@
             <!-- Équipe -->
             <div class="sum-card" [class.card-conflict]="conflictingTeamIds().length > 0">
               <div class="sum-title">
-                <mat-icon>groups</mat-icon> Équipe
+                <mat-icon>groups</mat-icon> Équipe{{ selectedTeamIds().length > 1 ? 's' : '' }}
                 @if (conflictingTeamIds().length > 0) {
                   <span class="conflict-chip"><mat-icon>warning</mat-icon> conflit détecté</span>
                 }
               </div>
-              @if (selectedTeamId(); as id) {
-                <div class="sum-row" [class.conflict-row]="isTeamConflicting(id)">
-                  <span class="sum-lbl">{{ getTeamById(id)?.name ?? 'Équipe' }}</span>
-                  <span class="sum-val">{{ getTeamById(id)?.members?.length ?? 0 }} membre(s)</span>
-                </div>
+              @if (selectedTeamIds().length) {
+                @for (id of selectedTeamIds(); track id) {
+                  <div class="sum-row" [class.conflict-row]="isTeamConflicting(id)">
+                    <span class="sum-lbl">{{ getTeamById(id)?.name ?? 'Équipe' }}</span>
+                    <span class="sum-val">{{ getTeamById(id)?.members?.length ?? 0 }} membre(s)</span>
+                  </div>
+                }
+                @if (selectedTeamIds().length > 1) {
+                  <div class="sum-row">
+                    <span class="sum-lbl">Répartition</span>
+                    <span class="sum-val">Foyers partagés entre les {{ selectedTeamIds().length }} équipes au démarrage</span>
+                  </div>
+                }
               } @else {
                 <div class="sum-row"><span class="sum-lbl" style="color:#94a3b8">Aucune équipe</span></div>
               }
