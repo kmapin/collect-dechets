@@ -257,7 +257,7 @@
       </p>
       }
       <img
-        [src]="selectedImage"
+        [src]="photoSrc(selectedImage)"
         alt="Image en plein écran"
         class="full-image"
       />
@@ -414,7 +414,8 @@
         <div class="sig-drawer-photos">
           <button *ngFor="let photo of incident.photos" class="sig-photo-thumb"
             (click)="showPictures(); openImageModal(photo, incident)">
-            <i class="material-icons">image</i>
+            <img *ngIf="photoSrc(photo) as src; else sansApercu" [src]="src" alt="Photo du signalement" loading="lazy" />
+            <ng-template #sansApercu><i class="material-icons">image</i></ng-template>
           </button>
         </div>
       </div>

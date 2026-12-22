@@ -8,6 +8,7 @@ import { AgencyService } from '../../../services/agency.service';
 import { RegisterUserData } from '../../../models/user.model';
 import { PLANNING_DETAIL_ROLES } from '../../../shared/notification-route.util';
 import { ScrollLockDirective } from '../../../shared/scroll-lock.directive';
+import { resolvePhotoUrl } from '../../../shared/photo-url.util';
 import { PlanningSummaryDrawer } from '../../../components/planning-summary-drawer/planning-summary-drawer';
 interface Incident {
   _id: string;
@@ -250,6 +251,11 @@ export class Signalement implements OnDestroy {
 
   selectedImage: string | null = null;
   incidentSelected: Incident | null = null;
+  /** T47 — adresse affichable d'une photo (fichier envoyé au serveur ou https). */
+  photoSrc(photo: string | null | undefined): string | null {
+    return resolvePhotoUrl(photo);
+  }
+
   openImageModal(imageUrl: string, incident: Incident): void {
     this.selectedImage = imageUrl;
     this.incidentSelected = incident;

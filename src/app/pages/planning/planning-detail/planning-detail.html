@@ -831,6 +831,15 @@
                     </div>
                     <h4 class="inc-title">{{ inc.title }}</h4>
                     <p class="inc-desc">{{ inc.description }}</p>
+                    @if (inc.photos.length) {
+                      <div class="inc-photos">
+                        @for (photo of inc.photos; track photo) {
+                          <a [href]="photo" target="_blank" rel="noopener" title="Ouvrir la photo">
+                            <img [src]="photo" alt="Photo de l'incident" loading="lazy" />
+                          </a>
+                        }
+                      </div>
+                    }
                     <div class="inc-footer">
                       <span><mat-icon>person</mat-icon>{{ inc.reporter }}</span>
                       <span><mat-icon>access_time</mat-icon>{{ formatFrDateTime(inc.reportedAt) }}</span>

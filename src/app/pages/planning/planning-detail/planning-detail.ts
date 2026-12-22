@@ -27,10 +27,13 @@ import { dashboardRouteForRole, dashboardLabelForRole } from '../../../shared/no
 import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { readBreadcrumbTrail } from '../../../shared/breadcrumb-trail.util';
 import { ScrollLockDirective } from '../../../shared/scroll-lock.directive';
+import { resolvePhotoUrls } from '../../../shared/photo-url.util';
 interface Incident {
   id: string; severity: 'critical' | 'warning' | 'info';
   title: string; description: string; reporter: string;
   reportedAt: string; resolved: boolean; resolvedAt?: string;
+  /** T47 — photos jointes (adresses affichables). */
+  photos: string[];
 }
 interface ActivityEvent {
   date: string; icon: string; color: string; title: string; detail: string;
@@ -976,8 +979,10 @@ export class PlanningDetailComponent implements OnInit, OnDestroy {
   }
 
   private _mapSignalementToIncident(s: any): Incident {
-    const reporterName = s.clientId?.firstName || s.clientId?.lastName
-      ? `${s.clientId?.firstName ?? ''} ${s.clientId?.lastName ?? ''}`.trim()
+    // T47 — l'auteur réel du signalement (collecteur, client…), à défaut le client.
+    const auteur = s.reportedBy?.firstName || s.reportedBy?.lastName ? s.reportedBy : s.clientId;
+    const reporterName = auteur?.firstName || auteur?.lastName
+      ? `${auteur?.firstName ?? ''} ${auteur?.lastName ?? ''}`.trim()
       : 'Client';
     return {
       id: s._id,
@@ -988,6 +993,7 @@ export class PlanningDetailComponent implements OnInit, OnDestroy {
       reportedAt: s.createdAt,
       resolved: s.status === 'resolved',
       resolvedAt: s.resolvedAt,
+      photos: resolvePhotoUrls(s.photos),
     };
   }
   notifIcon(c: string): string {
