@@ -2494,17 +2494,19 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     return new Array(Math.floor(rating)).fill(0);
   }
 
-  getStatusText(status: CollectionStatus): string {
-    const statusTexts = {
-      [CollectionStatus.SCHEDULED]: "Programmée",
-      [CollectionStatus.IN_PROGRESS]: "En cours",
-      [CollectionStatus.COMPLETED]: "Terminée",
-      [CollectionStatus.MISSED]: "Manquée",
-      [CollectionStatus.CANCELLED]: "Annulée",
-      [CollectionStatus.REPORTED]: "Signalée",
-      [CollectionStatus.COLLECTED]: "Collectée",
+  getStatusText(status: CollectionStatus | string): string {
+    // Clés en minuscules : le backend et les templates mélangent la casse
+    // ('Collected' vs 'collected'), on normalise avant la recherche.
+    const statusTexts: Record<string, string> = {
+      scheduled: "Programmée",
+      in_progress: "En cours",
+      completed: "Terminée",
+      missed: "Manquée",
+      cancelled: "Annulée",
+      reported: "Signalée",
+      collected: "Collectée",
     };
-    return statusTexts[status] || status;
+    return statusTexts[(status || "").toLowerCase()] || status;
   }
 
   // Une Collecte V1 a un collectorId individuel ; une Collecte issue d'un Planning V2
