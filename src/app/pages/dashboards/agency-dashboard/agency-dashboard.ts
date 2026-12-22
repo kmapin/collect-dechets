@@ -774,6 +774,32 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     });
   }
 
+  /** Changement de statut depuis le menu déroulant du tableau : en cas d'échec
+   *  on remet la valeur affichée sur le statut réel du véhicule. */
+  onVehicleStatusSelect(vehicle: Vehicle, event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const previous = vehicle.status;
+    const next = select.value as Vehicle['status'];
+    if (!vehicle._id || previous === next) return;
+    this.vehicleService.update(vehicle._id, { status: next }).subscribe({
+      next: (updated) => {
+        vehicle.status = updated?.status ?? next;
+        this.filterVehicles();
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        select.value = previous;
+        this.notificationService.showError('Erreur', 'Impossible de changer le statut.');
+      }
+    });
+  }
+
+  /** Clic sur une carte KPI : filtre par statut (re-clic = retire le filtre). */
+  toggleVehicleStatusFilter(status: string): void {
+    this.vehiclesStatusFilter = this.vehiclesStatusFilter === status ? 'all' : status;
+    this.filterVehicles();
+  }
+
   toggleVehicleStatus(vehicle: Vehicle): void {
     const cycleOrder: Vehicle['status'][] = ['disponible', 'en_service', 'maintenance', 'hors_service'];
     this.setVehicleStatus(vehicle, cycleOrder[(cycleOrder.indexOf(vehicle.status) + 1) % cycleOrder.length]);

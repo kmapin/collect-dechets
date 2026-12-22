@@ -1,9 +1,14 @@
 <div class="ar">
+  <!-- En-tête de section (même design que les autres onglets) -->
   <div class="ar-header">
-    <div>
+    <div class="ar-title">
       <h2>Rapport d'activité</h2>
       @if (report(); as r) {
-        <p class="ar-sub">Du {{ r.periode.from | date:'dd/MM/yyyy' }} au {{ r.periode.to | date:'dd/MM/yyyy' }} ({{ r.periode.jours }} jours)</p>
+        <p class="ar-sub">
+          <i class="material-icons">date_range</i>
+          Du {{ r.periode.from | date:'dd/MM/yyyy' }} au {{ r.periode.to | date:'dd/MM/yyyy' }}
+          <span class="ar-sub-days">{{ r.periode.jours }} jours</span>
+        </p>
       }
     </div>
     <div class="ar-controls">
@@ -11,124 +16,191 @@
         <button type="button" [class.active]="periode() === '7'" (click)="setPeriode('7')">7 jours</button>
         <button type="button" [class.active]="periode() === '30'" (click)="setPeriode('30')">30 jours</button>
         <button type="button" [class.active]="periode() === '90'" (click)="setPeriode('90')">90 jours</button>
-        <button type="button" [class.active]="periode() === 'custom'" (click)="setPeriode('custom')">Personnalisée</button>
+        <button type="button" [class.active]="periode() === 'custom'" (click)="setPeriode('custom')">
+          <i class="material-icons">tune</i>Personnalisée
+        </button>
       </div>
-      @if (periode() === 'custom') {
-        <div class="ar-custom">
-          <label>Du <input type="date" [ngModel]="from()" (ngModelChange)="from.set($event)" /></label>
-          <label>au <input type="date" [ngModel]="to()" (ngModelChange)="to.set($event)" /></label>
-          <button type="button" class="ar-btn" (click)="load()" [disabled]="loading()">Afficher</button>
-        </div>
-      }
       <button type="button" class="ar-btn ar-btn--ghost" (click)="exportCsv()" [disabled]="!report() || loading()">
         <i class="material-icons">download</i> Exporter (CSV)
       </button>
     </div>
   </div>
 
+  @if (periode() === 'custom') {
+    <div class="ar-custom">
+      <label>Du <input type="date" [ngModel]="from()" (ngModelChange)="from.set($event)" /></label>
+      <label>au <input type="date" [ngModel]="to()" (ngModelChange)="to.set($event)" /></label>
+      <button type="button" class="ar-btn" (click)="load()" [disabled]="loading()">
+        <i class="material-icons">search</i> Afficher
+      </button>
+    </div>
+  }
+
   @if (error()) {
     <div class="ar-error">
-      <i class="material-icons">error_outline</i>{{ error() }}
+      <i class="material-icons">error_outline</i>
+      <span>{{ error() }}</span>
       <button type="button" class="ar-btn ar-btn--ghost" (click)="load()">Réessayer</button>
     </div>
   }
 
   @if (loading()) {
-    <p class="ar-muted">Chargement du rapport…</p>
+    <div class="ar-loading"><i class="material-icons spin">sync</i> Chargement du rapport…</div>
   } @else if (report(); as r) {
+    <!-- KPI -->
     <div class="ar-kpis">
-      <div class="ar-kpi">
+      <div class="ar-kpi" style="--sc: #16a34a">
+        <div class="ar-kpi-top">
+          <span class="ar-kpi-icon"><i class="material-icons">task_alt</i></span>
+          <span class="ar-kpi-lbl">Taux de réalisation</span>
+        </div>
         <span class="ar-kpi-val">{{ r.collectes.tauxRealisation === null ? '—' : (r.collectes.tauxRealisation + ' %') }}</span>
-        <span class="ar-kpi-lbl">Taux de réalisation</span>
-        <small>{{ r.collectes.realisees }} réalisées / {{ r.collectes.realisees + r.collectes.manquees }} terminées</small>
+        <div class="ar-progress"><div [style.width.%]="r.collectes.tauxRealisation ?? 0"></div></div>
+        <small>{{ r.collectes.realisees }} réalisées sur {{ r.collectes.realisees + r.collectes.manquees }} terminées</small>
       </div>
-      <div class="ar-kpi">
+
+      <div class="ar-kpi" style="--sc: #2563eb">
+        <div class="ar-kpi-top">
+          <span class="ar-kpi-icon"><i class="material-icons">event</i></span>
+          <span class="ar-kpi-lbl">Collectes prévues</span>
+        </div>
         <span class="ar-kpi-val">{{ r.collectes.total }}</span>
-        <span class="ar-kpi-lbl">Collectes prévues</span>
-        <small>{{ r.collectes.manquees }} manquées · {{ r.collectes.annulees }} annulées · {{ r.collectes.enAttente }} à venir</small>
+        <div class="ar-chips">
+          <span class="ar-chip ar-chip--red">{{ r.collectes.manquees }} manquée(s)</span>
+          <span class="ar-chip">{{ r.collectes.annulees }} annulée(s)</span>
+          <span class="ar-chip ar-chip--blue">{{ r.collectes.enAttente }} à venir</span>
+        </div>
       </div>
-      <div class="ar-kpi">
+
+      <div class="ar-kpi" style="--sc: #f59e0b">
+        <div class="ar-kpi-top">
+          <span class="ar-kpi-icon"><i class="material-icons">report_problem</i></span>
+          <span class="ar-kpi-lbl">Signalements reçus</span>
+        </div>
         <span class="ar-kpi-val">{{ r.signalements.recus }}</span>
-        <span class="ar-kpi-lbl">Signalements reçus</span>
-        <small>{{ r.signalements.resolusSurPeriode }} résolus
-          @if (r.signalements.delaiMoyenResolutionHeures !== null) { · en {{ r.signalements.delaiMoyenResolutionHeures }} h en moyenne }
+        <small>
+          {{ r.signalements.resolusSurPeriode }} résolu(s)
+          @if (r.signalements.delaiMoyenResolutionHeures !== null) {
+            · délai moyen {{ r.signalements.delaiMoyenResolutionHeures | number:'1.0-1' }} h
+          }
         </small>
       </div>
-      <div class="ar-kpi">
-        <span class="ar-kpi-val">{{ r.avis.noteMoyenne === null ? '—' : (r.avis.noteMoyenne + ' / 5') }}</span>
-        <span class="ar-kpi-lbl">Note des clients</span>
-        <small>{{ r.avis.nombre }} avis</small>
+
+      <div class="ar-kpi" style="--sc: #eab308">
+        <div class="ar-kpi-top">
+          <span class="ar-kpi-icon"><i class="material-icons">star</i></span>
+          <span class="ar-kpi-lbl">Note des clients</span>
+        </div>
+        <span class="ar-kpi-val">
+          @if (r.avis.noteMoyenne === null) { — } @else { {{ r.avis.noteMoyenne }}<span class="ar-kpi-unit">/ 5</span> }
+        </span>
+        <small>{{ r.avis.nombre === 0 ? 'Aucun avis sur la période' : r.avis.nombre + ' avis' }}</small>
       </div>
-      <div class="ar-kpi">
+
+      <div class="ar-kpi" style="--sc: #8b5cf6">
+        <div class="ar-kpi-top">
+          <span class="ar-kpi-icon"><i class="material-icons">calendar_month</i></span>
+          <span class="ar-kpi-lbl">Plannings</span>
+        </div>
         <span class="ar-kpi-val">{{ r.plannings.total }}</span>
-        <span class="ar-kpi-lbl">Plannings</span>
-        <small>{{ r.demandesExpress.total }} demandes express</small>
+        <small>{{ r.demandesExpress.total }} demande(s) express</small>
       </div>
-      <div class="ar-kpi">
+
+      <div class="ar-kpi" style="--sc: #0d9488">
+        <div class="ar-kpi-top">
+          <span class="ar-kpi-icon"><i class="material-icons">description</i></span>
+          <span class="ar-kpi-lbl">Nouveaux contrats</span>
+        </div>
         <span class="ar-kpi-val">{{ r.contrats.nouveaux }}</span>
-        <span class="ar-kpi-lbl">Nouveaux contrats</span>
         <small>{{ r.contrats.actifs }} contrats actifs à ce jour</small>
       </div>
     </div>
 
+    <!-- Graphique -->
     <section class="ar-card">
-      <h3>Collectes par jour</h3>
+      <div class="ar-card-head">
+        <h3><i class="material-icons">bar_chart</i> Collectes par jour</h3>
+        @if (r.collectes.total > 0) {
+          <div class="ar-legend">
+            <span><i class="dot dot--done"></i>Réalisées</span>
+            <span><i class="dot dot--missed"></i>Manquées</span>
+            <span><i class="dot dot--other"></i>Encore prévues</span>
+          </div>
+        }
+      </div>
       @if (r.collectes.total === 0) {
-        <p class="ar-muted">Aucune collecte sur la période.</p>
+        <div class="ar-empty"><i class="material-icons">insights</i>Aucune collecte sur la période.</div>
       } @else {
-        <div class="ar-chart" role="img" [attr.aria-label]="'Collectes par jour du ' + r.periode.from + ' au ' + r.periode.to">
-          @for (e of r.collectes.evolution; track e.date) {
-            <div class="ar-bar" [title]="(e.date | date:'dd/MM') + ' : ' + e.realisees + ' réalisées, ' + e.manquees + ' manquées sur ' + e.prevues">
-              <div class="ar-bar-stack" [style.height.%]="barHeight(e.prevues)">
-                <div class="ar-bar-missed" [style.flex-grow]="e.manquees"></div>
-                <div class="ar-bar-other" [style.flex-grow]="e.prevues - e.realisees - e.manquees"></div>
-                <div class="ar-bar-done" [style.flex-grow]="e.realisees"></div>
-              </div>
+        <div class="ar-chart-wrap">
+          <div class="ar-yaxis">
+            @for (t of yTicks(); track t) { <span>{{ t }}</span> }
+          </div>
+          <div class="ar-plot">
+            <div class="ar-grid-lines">
+              @for (t of yTicks(); track t) { <span></span> }
             </div>
-          }
-        </div>
-        <div class="ar-legend">
-          <span><i class="dot dot--done"></i>Réalisées</span>
-          <span><i class="dot dot--missed"></i>Manquées</span>
-          <span><i class="dot dot--other"></i>Encore prévues</span>
+            <div class="ar-chart" role="img" [attr.aria-label]="'Collectes par jour du ' + r.periode.from + ' au ' + r.periode.to">
+              @for (e of r.collectes.evolution; track e.date) {
+                <div class="ar-bar" [title]="(e.date | date:'dd/MM') + ' : ' + e.realisees + ' réalisées, ' + e.manquees + ' manquées sur ' + e.prevues">
+                  <div class="ar-bar-stack" [style.height.%]="barHeight(e.prevues)">
+                    <div class="ar-bar-missed" [style.flex-grow]="e.manquees"></div>
+                    <div class="ar-bar-other" [style.flex-grow]="e.prevues - e.realisees - e.manquees"></div>
+                    <div class="ar-bar-done" [style.flex-grow]="e.realisees"></div>
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="ar-xaxis">
+              @for (e of r.collectes.evolution; track e.date; let i = $index, n = $count) {
+                <span>{{ showXLabel(i, n) ? (e.date | date:'dd/MM') : '' }}</span>
+              }
+            </div>
+          </div>
         </div>
       }
     </section>
 
+    <!-- Répartitions -->
     <div class="ar-grid">
-      <section class="ar-card">
-        <h3>Motifs des collectes manquées</h3>
+      <section class="ar-card" style="--sc: #ef4444">
+        <h3><i class="material-icons">event_busy</i> Motifs des collectes manquées</h3>
         <ng-container *ngTemplateOutlet="liste; context: { rows: entries(r.collectes.motifsEchec, labels['motifs']) }"></ng-container>
       </section>
-      <section class="ar-card">
-        <h3>Collectes réalisées par type de déchets</h3>
+      <section class="ar-card" style="--sc: #16a34a">
+        <h3><i class="material-icons">recycling</i> Collectes réalisées par type de déchets</h3>
         <ng-container *ngTemplateOutlet="liste; context: { rows: entries(r.collectes.parTypeDechet, labels['dechets']) }"></ng-container>
       </section>
-      <section class="ar-card">
-        <h3>Plannings par statut</h3>
+      <section class="ar-card" style="--sc: #8b5cf6">
+        <h3><i class="material-icons">calendar_month</i> Plannings par statut</h3>
         <ng-container *ngTemplateOutlet="liste; context: { rows: entries(r.plannings.parStatut, labels['plannings']) }"></ng-container>
       </section>
-      <section class="ar-card">
-        <h3>Signalements par type</h3>
+      <section class="ar-card" style="--sc: #f59e0b">
+        <h3><i class="material-icons">report_problem</i> Signalements par type</h3>
         <ng-container *ngTemplateOutlet="liste; context: { rows: entries(r.signalements.parType, labels['typesSignalement']) }"></ng-container>
       </section>
-      <section class="ar-card">
-        <h3>Demandes express</h3>
+      <section class="ar-card" style="--sc: #2563eb">
+        <h3><i class="material-icons">bolt</i> Demandes express</h3>
         <ng-container *ngTemplateOutlet="liste; context: { rows: entries(r.demandesExpress.parStatut, labels['demandes']) }"></ng-container>
       </section>
     </div>
 
-    <p class="ar-muted ar-note">Les encaissements et retraits figurent dans le tableau de bord Finances.</p>
+    <p class="ar-note"><i class="material-icons">info_outline</i> Les encaissements et retraits figurent dans le tableau de bord Finances.</p>
   }
 </div>
 
 <ng-template #liste let-rows="rows">
   @if (rows.length === 0) {
-    <p class="ar-muted">Aucune donnée sur la période.</p>
+    <div class="ar-empty ar-empty--sm"><i class="material-icons">inbox</i>Aucune donnée sur la période.</div>
   } @else {
     <ul class="ar-list">
       @for (row of rows; track row.label) {
-        <li><span>{{ row.label }}</span><strong>{{ row.count }}</strong></li>
+        <li>
+          <div class="ar-list-row">
+            <span>{{ row.label }}</span>
+            <strong>{{ row.count }} <em>{{ row.pct }} %</em></strong>
+          </div>
+          <div class="ar-list-bar"><div [style.width.%]="row.pct"></div></div>
+        </li>
       }
     </ul>
   }

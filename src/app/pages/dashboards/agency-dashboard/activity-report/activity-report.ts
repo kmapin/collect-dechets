@@ -39,7 +39,7 @@ export const REPORT_LABELS: Record<string, Record<string, string>> = {
   signalements: { open: 'Ouvert', in_progress: 'En cours', resolved: 'Résolu' },
   typesSignalement: {
     missed_collection: 'Collecte manquée', compliance_issue: 'Non-conformité', complaint: 'Réclamation',
-    technical_issue: 'Problème technique', other: 'Autre',
+    technical_issue: 'Problème technique', other: 'Autre', non_renseigne: 'Non renseigné',
   },
   demandes: { pending: 'En attente', accepted: 'Acceptée', rejected: 'Refusée', cancelled: 'Annulée' },
 };
@@ -47,6 +47,12 @@ export const REPORT_LABELS: Record<string, Record<string, string>> = {
 type Periode = '7' | '30' | '90' | 'custom';
 
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
+
+/** Clé technique sans libellé connu → texte lisible (« non_renseigne » → « Non renseigne »). */
+const humanize = (k: string) => {
+  const s = k.replace(/_/g, ' ').trim();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
 
 @Component({
   selector: 'app-agency-activity-report',
@@ -107,10 +113,26 @@ export class AgencyActivityReportComponent implements OnInit {
     });
   }
 
-  /** Lignes triées (plus grand nombre d'abord) d'un comptage, avec libellés. */
-  entries(counts: Record<string, number> | undefined, dict: Record<string, string>): { label: string; count: number }[] {
-    return Object.entries(counts ?? {})
-      .map(([k, count]) => ({ label: dict[k] ?? k, count }))
+  /** Graduations de l'axe Y : max, moitié, 0. */
+  yTicks = computed(() => {
+    const max = this.maxParJour();
+    const mid = Math.round(max / 2);
+    return mid > 0 && mid < max ? [max, mid, 0] : [max, 0];
+  });
+
+  /** N'affiche qu'environ 8 dates sous le graphique (toujours la dernière). */
+  showXLabel(index: number, total: number): boolean {
+    const step = Math.max(1, Math.ceil(total / 8));
+    return index % step === 0 || index === total - 1;
+  }
+
+  /** Lignes triées (plus grand nombre d'abord) d'un comptage, avec libellés
+   *  et part du total (pour la barre de proportion). */
+  entries(counts: Record<string, number> | undefined, dict: Record<string, string>): { label: string; count: number; pct: number }[] {
+    const rows = Object.entries(counts ?? {}).map(([k, count]) => ({ label: dict[k] ?? humanize(k), count }));
+    const total = rows.reduce((s, r) => s + r.count, 0) || 1;
+    return rows
+      .map(r => ({ ...r, pct: Math.round((r.count / total) * 100) }))
       .sort((a, b) => b.count - a.count);
   }
 
