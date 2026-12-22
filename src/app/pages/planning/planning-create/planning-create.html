@@ -351,6 +351,57 @@
                 <div class="form-group">
                   <label class="form-lbl">Sélectionner les clients <span class="req">*</span></label>
 
+                  <!-- T41 — import d'une liste de clients (CSV) -->
+                  <div class="csv-import">
+                    <div class="csv-import-head">
+                      <label class="csv-import-btn" [class.disabled]="csvImportLoading()">
+                        <mat-icon>upload_file</mat-icon>
+                        {{ csvImportLoading() ? 'Analyse du fichier…' : 'Importer une liste (CSV)' }}
+                        <input type="file" accept=".csv,text/csv,text/plain" hidden
+                               [disabled]="csvImportLoading()" (change)="onClientCsvSelected($event)" />
+                      </label>
+                      <span class="csv-import-hint">
+                        Une ligne par client avec son téléphone ou son e-mail (colonne « telephone » ou « email »,
+                        séparateur ; ou ,). Seuls les clients actifs de l'agence sont retenus.
+                      </span>
+                    </div>
+
+                    @if (csvImportError()) {
+                      <p class="csv-import-error"><mat-icon>error_outline</mat-icon>{{ csvImportError() }}</p>
+                    }
+
+                    @if (csvImportPreview(); as preview) {
+                      <div class="csv-import-result">
+                        <p class="csv-import-summary">
+                          <strong>{{ csvImportFileName() }}</strong> : {{ preview.totalLines }} ligne(s),
+                          {{ preview.matched.length }} client(s) retrouvé(s)
+                          @if (preview.duplicates.length) {, {{ preview.duplicates.length }} doublon(s)}
+                          @if (preview.unmatched.length) {, {{ preview.unmatched.length }} ligne(s) non reconnue(s)}.
+                        </p>
+                        @if (preview.unmatched.length) {
+                          <details class="csv-import-unmatched">
+                            <summary>Voir les lignes non reconnues</summary>
+                            <ul>
+                              @for (u of preview.unmatched.slice(0, 50); track u.line) {
+                                <li>Ligne {{ u.line }} — {{ u.value || '(vide)' }} : {{ u.reason }}</li>
+                              }
+                              @if (preview.unmatched.length > 50) {
+                                <li>… et {{ preview.unmatched.length - 50 }} autre(s)</li>
+                              }
+                            </ul>
+                          </details>
+                        }
+                        <div class="csv-import-actions">
+                          <button type="button" class="btn-ghost" (click)="cancelClientCsvImport()">Annuler</button>
+                          <button type="button" class="btn-next" [disabled]="!csvImportNewCount()"
+                                  (click)="applyClientCsvImport()">
+                            Ajouter {{ csvImportNewCount() }} client(s) à la sélection
+                          </button>
+                        </div>
+                      </div>
+                    }
+                  </div>
+
                   <div class="gcs-layout">
 
                     <!-- ── Filtres ───────────────────────────────── -->

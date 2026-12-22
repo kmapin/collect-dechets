@@ -9,7 +9,7 @@ import {
   PlanningV2Api, PlanningV2CreateBody, PlanningStatsApi,
   ZoneCoverageApi, ConflictCheckResponse, TeamApi,
   ApiListResponse, WASTE_TYPE_LABELS, CollectionEvolutionDay,
-  PopulatedClientRef, PlanningTeamShare,
+  PopulatedClientRef, PlanningTeamShare, ClientImportPreview,
 } from '../models/planning.model';
 
 @Injectable({ providedIn: 'root' })
@@ -397,6 +397,13 @@ export class PlanningService {
     return this.http.post<any>(`${this.api}/client-groups`, body).pipe(
       map(res => res?.data ?? res)
     );
+  }
+
+  /** T41 — aperçu d'un import CSV : lignes rapprochées des clients actifs de l'agence. */
+  previewClientImport(csv: string): Observable<ClientImportPreview> {
+    return this.http.post<{ success: boolean; data: ClientImportPreview }>(
+      `${this.api}/client-groups/agency/${this.agencyId}/import-preview`, { csv }
+    ).pipe(map(res => res.data));
   }
 
   deleteClientGroup(groupId: string): Observable<any> {

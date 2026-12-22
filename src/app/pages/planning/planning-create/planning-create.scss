@@ -1699,3 +1699,61 @@ $tr: .2s ease;
   .waste-grid { grid-template-columns: repeat(2, 1fr); }
   .step-panel { padding: 16px; }
 }
+
+// ── T41 — import CSV de clients ─────────────────────────────────
+.csv-import {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px dashed #c4b5fd;
+  border-radius: 10px;
+  background: #faf5ff;
+}
+.csv-import-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+.csv-import-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #8b5cf6;
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  &.disabled { opacity: 0.6; cursor: wait; }
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+}
+.csv-import-hint {
+  flex: 1 1 260px;
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+.csv-import-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  color: #b91c1c;
+  font-size: 0.85rem;
+  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+}
+.csv-import-result {
+  margin-top: 10px;
+  font-size: 0.85rem;
+}
+.csv-import-unmatched {
+  margin: 6px 0;
+  ul { margin: 6px 0 0 18px; max-height: 160px; overflow: auto; }
+  li { color: #6b7280; }
+}
+.csv-import-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}

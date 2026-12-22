@@ -16,6 +16,7 @@ import { PlanningService } from '../services/planning.service';
 import {
   PlanningType, WasteType, TeamApi, ConflictResult, PlanningFrequency,
   FREQUENCIES_WITH_WEEKDAYS, WEEKDAY_OPTIONS, describeRecurrence,
+  ClientImportPreview, CLIENT_IMPORT_MAX_BYTES,
 } from '../models/planning.model';
 import { PlanningTypeSelectorComponent } from '../planning-type-selector/planning-type-selector';
 import { ZoneSelectorComponent, ZoneSelection } from '../zone-selector/zone-selector';
@@ -234,6 +235,12 @@ export class PlanningCreate implements OnInit {
   /** Un planning individuel n'a qu'une équipe ; les autres types peuvent en avoir plusieurs. */
   multiTeamAllowed        = computed<boolean>(() => (this.formValue()['type'] ?? '') !== 'individuel');
   selectedClients         = signal<ClientOpt[]>([]);
+
+  // ── T41 — import CSV (groupe "nouveau") ──────────────────────
+  csvImportPreview  = signal<ClientImportPreview | null>(null);
+  csvImportLoading  = signal(false);
+  csvImportError    = signal('');
+  csvImportFileName = signal('');
   filteredClients         = signal<ClientOpt[]>([]);
   clientSearchQuery       = signal('');
 
@@ -1015,6 +1022,80 @@ export class PlanningCreate implements OnInit {
     );
   }
   isClientSelected(id: string): boolean { return this.selectedClients().some(c => c.id === id); }
+
+  // ── T41 — import CSV de clients dans le groupe ───────────────
+  /** Lit le fichier choisi et demande l'aperçu au serveur (rien n'est enregistré). */
+  async onClientCsvSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    this.csvImportError.set('');
+    this.csvImportPreview.set(null);
+    if (file.size > CLIENT_IMPORT_MAX_BYTES) {
+      this.csvImportError.set('Fichier trop volumineux (90 Ko au maximum, environ 3 000 lignes).');
+      return;
+    }
+    this.csvImportFileName.set(file.name);
+    this.csvImportLoading.set(true);
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      this.csvImportLoading.set(false);
+      this.csvImportError.set('Impossible de lire ce fichier.');
+      return;
+    }
+    this.svc.previewClientImport(text).subscribe({
+      next: preview => {
+        this.csvImportLoading.set(false);
+        this.csvImportPreview.set(preview);
+      },
+      error: err => {
+        this.csvImportLoading.set(false);
+        this.csvImportError.set(err?.error?.error ?? err?.error?.message ?? "L'import a échoué.");
+      },
+    });
+  }
+
+  /** Nombre de clients retrouvés qui ne sont pas encore dans la sélection. */
+  csvImportNewCount = computed(() => {
+    const preview = this.csvImportPreview();
+    if (!preview) return 0;
+    const selected = new Set(this.selectedClients().map(c => c.id));
+    return preview.matched.filter(m => !selected.has(m.client._id)).length;
+  });
+
+  /** Ajoute à la sélection du groupe les clients retrouvés dans le fichier. */
+  applyClientCsvImport(): void {
+    const preview = this.csvImportPreview();
+    if (!preview) return;
+    const selected = new Set(this.selectedClients().map(c => c.id));
+    const added: ClientOpt[] = preview.matched
+      .filter(m => !selected.has(m.client._id))
+      .map(m => ({
+        id:           m.client._id,
+        name:         `${m.client.firstName ?? ''} ${m.client.lastName ?? ''}`.trim(),
+        address:      [m.client.address?.neighborhood, m.client.address?.city].filter(Boolean).join(', '),
+        zone:         m.client.address?.arrondissement ?? '',
+        neighborhood: m.client.address?.neighborhood ?? '',
+        phone:        m.client.phone,
+      }));
+    this.selectedClients.set([...this.selectedClients(), ...added]);
+    this.msgSvc.add({
+      severity: 'success',
+      summary: 'Import CSV',
+      detail: `${added.length} client(s) ajouté(s) à la sélection.`,
+    });
+    this.csvImportPreview.set(null);
+    this.csvImportFileName.set('');
+  }
+
+  cancelClientCsvImport(): void {
+    this.csvImportPreview.set(null);
+    this.csvImportError.set('');
+    this.csvImportFileName.set('');
+  }
 
   // ── Grille de sélection clients (groupe "nouveau") ────────────
   private _loadGcsClients(): void {

@@ -382,3 +382,26 @@ export const WASTE_TYPE_LABELS: Record<WasteType, string> = {
   encombrants: 'Encombrants',
   speciaux: 'Déchets spéciaux',
 };
+
+// ── T41 — import CSV de clients dans un groupe ──────────────────
+export interface ClientImportMatch {
+  line: number;
+  value: string;
+  client: {
+    _id: string;
+    firstName: string;
+    lastName: string;
+    phone?: string;
+    address?: { neighborhood?: string; city?: string; arrondissement?: string };
+  };
+}
+
+export interface ClientImportPreview {
+  totalLines: number;
+  matched: ClientImportMatch[];
+  unmatched: { line: number; value: string; reason: string }[];
+  duplicates: { line: number; value: string; clientId: string }[];
+}
+
+/** Taille maximale acceptée par le serveur pour un CSV (90 Ko). */
+export const CLIENT_IMPORT_MAX_BYTES = 90 * 1024;
