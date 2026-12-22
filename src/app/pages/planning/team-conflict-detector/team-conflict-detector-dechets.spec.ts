@@ -23,6 +23,16 @@ describe('T30 — véhicules adaptés aux déchets', () => {
     req.flush({ success: true, data: { conflicts: [], suggestions: [], hasBlockingConflict: false } });
   });
 
+  it('T29 — le contrôle des conflits transmet le créneau horaire', () => {
+    TestBed.inject(PlanningService)
+      .checkConflicts('2027-01-04', ['t1'], undefined, { startTime: '14:00', endTime: '17:00' })
+      .subscribe();
+    const req = http.expectOne(r => r.url.endsWith('/planning/check-conflicts'));
+    expect(req.request.body.startTime).toBe('14:00');
+    expect(req.request.body.endTime).toBe('17:00');
+    req.flush({ success: true, data: { conflicts: [], suggestions: [], hasBlockingConflict: false } });
+  });
+
   it('le véhicule enregistre les déchets choisis par l\'agence', () => {
     TestBed.inject(VehicleService)
       .update('v1', { wasteTypes: ['menagers', 'recyclables'] })

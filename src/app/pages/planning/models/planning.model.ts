@@ -177,7 +177,8 @@ export interface ZoneCoverageApi {
 export interface ConflictResult {
   equipeId?: string;
   equipeName?: string;
-  conflictType: 'schedule' | 'schedule_week' | 'zone' | 'client' | 'group' | string;
+  /** T29 — schedule : créneaux qui se chevauchent (bloquant) ; schedule_day : même jour, autre créneau. */
+  conflictType: 'schedule' | 'schedule_day' | 'schedule_week' | 'zone' | 'client' | 'group' | string;
   conflictingPlanningRef: string;
   message: string;
   blocking: boolean;

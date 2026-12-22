@@ -1336,6 +1336,9 @@ export class PlanningCreate implements OnInit {
         serviceLocationId: this.selectedServiceLocationId() ?? undefined,
         // T30 — véhicule de l'équipe adapté aux déchets choisis.
         typeDechets: this.selectedWasteTypes(),
+        // T29 — le conflit d'équipe porte sur le créneau horaire.
+        startTime: fv['startTime'] || undefined,
+        endTime: fv['endTime'] || undefined,
       },
     ).subscribe({
       next:  res => { this.conflicts.set(res.conflicts ?? []); this.checkingConflicts.set(false); },

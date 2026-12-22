@@ -470,7 +470,7 @@ export class PlanningService {
     date: string,
     equipeIds: string[],
     excludePlanningId?: string,
-    extra?: { type?: string; villeId?: string; arrondissementId?: string; secteurId?: string; quartierId?: string; clientId?: string; groupeId?: string; serviceLocationId?: string; typeDechets?: string[] },
+    extra?: { type?: string; villeId?: string; arrondissementId?: string; secteurId?: string; quartierId?: string; clientId?: string; groupeId?: string; serviceLocationId?: string; typeDechets?: string[]; startTime?: string; endTime?: string },
   ): Observable<ConflictCheckResponse> {
     const body: any = { date, equipeIds, ...extra };
     if (excludePlanningId) body.excludePlanningId = excludePlanningId;

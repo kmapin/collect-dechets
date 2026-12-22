@@ -83,6 +83,8 @@ export class TeamConflictDetectorComponent implements OnChanges {
   /** T30 — déchets du planning : une équipe au véhicule inadapté est signalée. */
   @Input() wasteTypes: string[] = [];
   @Input() newStartTime:        string      = '08:00';
+  /** T29 — heure de fin du nouveau planning (vide : jusqu'à la fin de la journée). */
+  @Input() newEndTime:          string      = '';
   @Input() estimatedHouseholds: number      = 0;
   @Input() set externalTeams(val: TeamApi[]) {
     this._externalTeamsSignal.set(val ?? []);
@@ -222,7 +224,7 @@ export class TeamConflictDetectorComponent implements OnChanges {
       }
     }
 
-    if ((c['selectedDate'] || c['wasteTypes']) && this.teamIds().length) {
+    if ((c['selectedDate'] || c['wasteTypes'] || c['newStartTime'] || c['newEndTime']) && this.teamIds().length) {
       this._checkConflicts();
     }
 
@@ -249,7 +251,11 @@ export class TeamConflictDetectorComponent implements OnChanges {
 
     const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
     this.isCheckingConflicts.set(true);
-    this.svc.checkConflicts(dateStr, ids, undefined, { typeDechets: this.wasteTypes ?? [] }).subscribe({
+    this.svc.checkConflicts(dateStr, ids, undefined, {
+      typeDechets: this.wasteTypes ?? [],
+      startTime: this.newStartTime || undefined,
+      endTime: this.newEndTime || undefined,
+    }).subscribe({
       next: res => {
         this.apiConflicts.set(res.conflicts ?? []);
         this.apiSuggestions.set(res.suggestions ?? []);
@@ -397,11 +403,15 @@ export class TeamConflictDetectorComponent implements OnChanges {
     return apiConflicts
       .filter(c => c.equipeId === teamId)
       .map(c => ({
-        kind:       'schedule' as ConflictKind,
-        severity:   'critical' as ConflictSeverity,
+        kind:       (c.conflictType?.startsWith('vehicle') ? 'vehicle' : 'schedule') as ConflictKind,
+        // T29 — seuls les conflits bloquants (créneau occupé, véhicule…) sont critiques ;
+        // le même jour sur un autre créneau reste un avertissement.
+        severity:   (c.blocking ? 'critical' : 'warning') as ConflictSeverity,
         message:    c.message,
-        detail:     `Conflit avec ${c.conflictingPlanningRef}`,
-        suggestion: 'Choisir une autre équipe ou changer la date',
+        detail:     c.conflictingPlanningRef?.startsWith('vehicule') ? 'Véhicule de l\'équipe' : `Conflit avec ${c.conflictingPlanningRef}`,
+        suggestion: c.blocking
+          ? 'Choisir une autre équipe, un autre créneau ou une autre date'
+          : 'Possible : vérifier que l\'équipe a le temps entre les deux créneaux',
       }));
   }
 
