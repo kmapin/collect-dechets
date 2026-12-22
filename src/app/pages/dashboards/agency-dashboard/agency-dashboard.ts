@@ -244,6 +244,8 @@ interface Vehicle {
   mileage?: number;
   lastMaintenance?: string;
   agencyId?: string;
+  /** T30 — déchets que l'agence juge ce véhicule apte à transporter (vide : non renseigné). */
+  wasteTypes?: string[];
 }
 export enum CollectionStatus1 {
   SCHEDULED = 'Scheduled',
@@ -604,10 +606,11 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     plate: string; model: string; type: string;
     capacityTons: number; status: string;
     fuelLevel: number; mileage: number; lastMaintenance: string;
+    wasteTypes: string[];
   } = this.emptyVehicleForm();
 
   private emptyVehicleForm() {
-    return { plate: '', model: '', type: '', capacityTons: 0, status: 'disponible', fuelLevel: 100, mileage: 0, lastMaintenance: '' };
+    return { plate: '', model: '', type: '', capacityTons: 0, status: 'disponible', fuelLevel: 100, mileage: 0, lastMaintenance: '', wasteTypes: [] as string[] };
   }
 
   /** Instantané pris à l'ouverture de l'édition d'un engin — griser "Enregistrer"
@@ -659,6 +662,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       fuelLevel: vehicle.fuelLevel ?? 100,
       mileage: vehicle.mileage ?? 0,
       lastMaintenance: vehicle.lastMaintenance ?? '',
+      wasteTypes: [...(vehicle.wasteTypes ?? [])],
     };
     this.originalVehicleForm = JSON.parse(JSON.stringify(this.vehicleForm));
     this.showVehicleModal = true;
@@ -688,6 +692,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       fuelLevel: this.vehicleForm.fuelLevel,
       mileage: this.vehicleForm.mileage,
       ...(this.vehicleForm.lastMaintenance ? { lastMaintenance: this.vehicleForm.lastMaintenance } : {}),
+      wasteTypes: this.vehicleForm.wasteTypes,
     };
 
     this.isSavingVehicle = true;
@@ -702,9 +707,9 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
           this.notificationService.showSuccess('Succès', 'Engin modifié avec succès.');
           this.cdr.detectChanges();
         },
-        error: () => {
+        error: (err) => {
           this.isSavingVehicle = false;
-          this.notificationService.showError('Erreur', 'Impossible de modifier l\'engin.');
+          this.notificationService.showError('Erreur', err?.error?.message || 'Impossible de modifier l\'engin.');
         }
       });
     } else {
@@ -719,9 +724,9 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
           this.notificationService.showSuccess('Succès', 'Engin ajouté avec succès.');
           this.cdr.detectChanges();
         },
-        error: () => {
+        error: (err) => {
           this.isSavingVehicle = false;
-          this.notificationService.showError('Erreur', 'Impossible d\'ajouter l\'engin.');
+          this.notificationService.showError('Erreur', err?.error?.message || 'Impossible d\'ajouter l\'engin.');
         }
       });
     }
@@ -3825,6 +3830,21 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     ctrl?.markAsTouched();
   }
   showTariffsModal = false;
+
+  // ── T30 — déchets acceptés par un véhicule (choix de l'agence) ──
+  isVehicleWasteTypeSelected(value: string): boolean {
+    return this.vehicleForm.wasteTypes.includes(value);
+  }
+
+  toggleVehicleWasteType(value: string): void {
+    const cur = this.vehicleForm.wasteTypes;
+    this.vehicleForm.wasteTypes = cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value];
+  }
+
+  /** « Tous types » tant que l'agence n'a rien choisi : aucun contrôle au planning. */
+  vehicleWasteTypesLabel(types?: string[] | null): string {
+    return types?.length ? tarifWasteTypesLabel(types) : 'Tous types (non précisé)';
+  }
 
   openTariffsModal() {
     // Réinitialiser le formulaire sauf si on est en mode édition

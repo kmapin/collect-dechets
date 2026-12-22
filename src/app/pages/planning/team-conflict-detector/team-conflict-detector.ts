@@ -80,6 +80,8 @@ export class TeamConflictDetectorComponent implements OnChanges {
   @Input() selectedTeamIds:     string[]    = [];
   /** T25 — sélection de plusieurs équipes (plannings de groupe, zone, secteur). */
   @Input() multiple = false;
+  /** T30 — déchets du planning : une équipe au véhicule inadapté est signalée. */
+  @Input() wasteTypes: string[] = [];
   @Input() newStartTime:        string      = '08:00';
   @Input() estimatedHouseholds: number      = 0;
   @Input() set externalTeams(val: TeamApi[]) {
@@ -220,7 +222,7 @@ export class TeamConflictDetectorComponent implements OnChanges {
       }
     }
 
-    if (c['selectedDate'] && this.teamIds().length) {
+    if ((c['selectedDate'] || c['wasteTypes']) && this.teamIds().length) {
       this._checkConflicts();
     }
 
@@ -247,7 +249,7 @@ export class TeamConflictDetectorComponent implements OnChanges {
 
     const dateStr = `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
     this.isCheckingConflicts.set(true);
-    this.svc.checkConflicts(dateStr, ids).subscribe({
+    this.svc.checkConflicts(dateStr, ids, undefined, { typeDechets: this.wasteTypes ?? [] }).subscribe({
       next: res => {
         this.apiConflicts.set(res.conflicts ?? []);
         this.apiSuggestions.set(res.suggestions ?? []);

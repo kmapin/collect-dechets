@@ -938,6 +938,7 @@
               [newStartTime]="formValue()['startTime'] ?? '08:00'"
               [estimatedHouseholds]="estimatedHouseholds() ?? 0"
               [externalTeams]="apiTeams()"
+              [wasteTypes]="selectedWasteTypes()"
               (teamsChange)="onTeamsChange($event)"
             ></app-team-conflict-detector>
           }

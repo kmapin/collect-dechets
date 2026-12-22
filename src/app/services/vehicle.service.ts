@@ -14,6 +14,8 @@ export interface VehicleApiBody {
   fuelLevel?: number;
   mileage?: number;
   lastMaintenance?: string;
+  /** T30 — déchets que l'agence juge ce véhicule apte à transporter (vide : non contrôlé). */
+  wasteTypes?: string[];
 }
 
 @Injectable({ providedIn: 'root' })

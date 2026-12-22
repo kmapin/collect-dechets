@@ -1310,6 +1310,8 @@ export class PlanningCreate implements OnInit {
     const next = cur.includes(id) ? cur.filter(w => w !== id) : [...cur, id];
     this.selectedWasteTypes.set(next);
     this.form.get('wasteTypes')?.setValue(next);
+    // T30 — les déchets changent : revérifier les véhicules des équipes choisies.
+    if (this.selectedTeamIds().length) this.runConflictCheck();
   }
   isWasteTypeSelected(id: WasteType): boolean { return this.selectedWasteTypes().includes(id); }
 
@@ -1332,6 +1334,8 @@ export class PlanningCreate implements OnInit {
         clientId: fv['clientId'],
         groupeId: this.groupMode() === 'existing' ? this.selectedExistingGroupId() ?? undefined : undefined,
         serviceLocationId: this.selectedServiceLocationId() ?? undefined,
+        // T30 — véhicule de l'équipe adapté aux déchets choisis.
+        typeDechets: this.selectedWasteTypes(),
       },
     ).subscribe({
       next:  res => { this.conflicts.set(res.conflicts ?? []); this.checkingConflicts.set(false); },

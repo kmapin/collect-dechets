@@ -1723,6 +1723,7 @@
                       <th>Immatriculation</th>
                       <th>Modèle</th>
                       <th>Capacité (t)</th>
+                      <th>Déchets acceptés</th>
                       <th>Carburant</th>
                       <th>Kilométrage</th>
                       <th>Statut</th>
@@ -1742,6 +1743,7 @@
                         <td class="cell-immat">{{ vehicle.plate }}</td>
                         <td>{{ vehicle.model }}</td>
                         <td>{{ vehicle.capacityTons > 0 ? vehicle.capacityTons + " t" : "—" }}</td>
+                        <td>{{ vehicleWasteTypesLabel(vehicle.wasteTypes) }}</td>
                         <td>
                           @if (vehicle.fuelLevel != null) {
                             <div class="fuel-bar-wrap">
@@ -1815,6 +1817,7 @@
                           ><i class="material-icons">fitness_center</i>
                           {{ vehicle.capacityTons > 0 ? vehicle.capacityTons + " t" : "—" }}</span
                         >
+                        <span><i class="material-icons">delete_outline</i> {{ vehicleWasteTypesLabel(vehicle.wasteTypes) }}</span>
                         @if (vehicle.mileage != null) {
                           <span><i class="material-icons">speed</i> {{ vehicle.mileage | number }} km</span>
                         }
@@ -1972,6 +1975,21 @@
                         <div class="form-group">
                           <label class="form-label">Dernier entretien</label>
                           <input type="date" class="form-input" [(ngModel)]="vehicleForm.lastMaintenance" />
+                        </div>
+                        <!-- T30 — l'agence choisit les déchets que ce véhicule peut transporter -->
+                        <div class="form-group full-width">
+                          <label class="form-label">Déchets acceptés</label>
+                          <div class="tariff-waste-options" role="group" aria-label="Déchets acceptés par le véhicule">
+                            @for (opt of tariffWasteTypeOptions; track opt.value) {
+                              <label class="tariff-waste-option" [class.selected]="isVehicleWasteTypeSelected(opt.value)">
+                                <input type="checkbox"
+                                       [checked]="isVehicleWasteTypeSelected(opt.value)"
+                                       (change)="toggleVehicleWasteType(opt.value)" />
+                                {{ opt.label }}
+                              </label>
+                            }
+                          </div>
+                          <small class="form-hint">Un planning ne pourra pas affecter l'équipe de ce véhicule à des déchets non cochés. Sans choix, aucun contrôle.</small>
                         </div>
                       </div>
                     </div>
