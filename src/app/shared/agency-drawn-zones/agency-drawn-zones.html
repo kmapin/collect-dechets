@@ -1,0 +1,65 @@
+<section class="adz">
+  <header class="adz-head">
+    <div>
+      <h3>Zones dessinées sur la carte</h3>
+      <p>Un lieu de collecte situé dans l'une de ces zones est couvert par l'agence, en plus des zones choisies dans le découpage territorial.</p>
+    </div>
+    @if (editable) {
+      <div class="adz-actions">
+        <button type="button" class="adz-btn" (click)="startDrawing()" [disabled]="!canAdd()"
+          [title]="zones().length >= maxZones ? maxZones + ' zones au plus' : 'Dessiner une nouvelle zone'">
+          <i class="material-icons">draw</i> Dessiner une zone
+        </button>
+        <button type="button" class="adz-btn adz-btn--primary" (click)="save()" [disabled]="!dirty() || saving() || drawing()">
+          <i class="material-icons">save</i> {{ saving() ? 'Enregistrement…' : 'Enregistrer' }}
+        </button>
+      </div>
+    }
+  </header>
+
+  @if (drawing()) {
+    <div class="adz-draw" role="status">
+      <span>Cliquez sur la carte pour placer les points du contour ({{ draftPoints().length }} placé(s)).</span>
+      <label>
+        Nom
+        <input type="text" [ngModel]="draftName()" (ngModelChange)="draftName.set($event)" [maxlength]="maxName" />
+      </label>
+      <button type="button" class="adz-btn" (click)="undoPoint()" [disabled]="!draftPoints().length">Retirer le dernier point</button>
+      <button type="button" class="adz-btn" (click)="cancelDrawing()">Abandonner</button>
+      <button type="button" class="adz-btn adz-btn--primary" (click)="finishDrawing()" [disabled]="!!draftProblem()"
+        [title]="draftProblem() || 'Fermer le contour'">Terminer la zone</button>
+      @if (draftPoints().length && draftProblem()) { <small class="adz-hint">{{ draftProblem() }}</small> }
+    </div>
+  }
+
+  <div class="adz-body">
+    <div #mapEl class="adz-map" [class.adz-map--drawing]="drawing()" aria-label="Carte des zones dessinées"></div>
+
+    <aside class="adz-list">
+      @if (loading()) {
+        <p class="adz-empty">Chargement…</p>
+      } @else if (!zones().length) {
+        <p class="adz-empty">Aucune zone dessinée.</p>
+      } @else {
+        <ul>
+          @for (zone of zones(); track $index; let i = $index) {
+            <li [class.active]="selected() === i">
+              <span class="adz-dot" [style.background]="color(i)"></span>
+              @if (editable) {
+                <input type="text" [ngModel]="zone.name" (ngModelChange)="rename(i, $event)" [maxlength]="maxName"
+                  aria-label="Nom de la zone" />
+              } @else {
+                <span class="adz-name">{{ zone.name }}</span>
+              }
+              <button type="button" class="adz-icon" (click)="focus(i)" title="Voir sur la carte"><i class="material-icons">center_focus_strong</i></button>
+              @if (editable) {
+                <button type="button" class="adz-icon adz-icon--danger" (click)="remove(i)" title="Retirer la zone"><i class="material-icons">delete</i></button>
+              }
+            </li>
+          }
+        </ul>
+      }
+      @if (dirty()) { <p class="adz-unsaved">Modifications non enregistrées.</p> }
+    </aside>
+  </div>
+</section>

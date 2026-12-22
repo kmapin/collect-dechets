@@ -2,6 +2,7 @@ import { Agency } from "./../../../models/agency.model";
 import * as L from "leaflet";
 import { saveFilters, loadFilters, hasNonDefaultFilters } from "../../../shared/filter-persistence.util";
 import { ScrollLockDirective } from "../../../shared/scroll-lock.directive";
+import { AgencyDrawnZones } from "../../../shared/agency-drawn-zones/agency-drawn-zones";
 import { catchError, forkJoin, map, of, switchMap, Subscription } from "rxjs";
 import {
   AfterViewChecked,
@@ -258,6 +259,7 @@ export enum CollectionStatus1 {
 @Component({
   selector: "app-agency-dashboard",
   imports: [
+    AgencyDrawnZones,
     CommonModule,
     RouterModule,
     FormsModule,
