@@ -41,7 +41,7 @@ const WORK_DAYS = [
 
 const STEPS = [
   { key: 0, label: 'Infos de base',   icon: 'info'          },
-  { key: 1, label: 'Véhicule & Zone', icon: 'local_shipping' },
+  { key: 1, label: 'Véhicule', icon: 'local_shipping' },
   { key: 2, label: 'Membres',         icon: 'group'          },
   { key: 3, label: 'Aperçu',          icon: 'preview'        },
 ];
@@ -88,7 +88,6 @@ export class TeamCreate {
   // ── UI Signals ───────────────────────────────────────────────
   currentStep          = signal(0);
   memberSearch         = signal('');
-  zoneSearch           = signal('');
   saving               = signal(false);
   autosaveStatus       = signal<'idle' | 'saving' | 'saved'>('idle');
   hasDraft             = signal(!!localStorage.getItem(DRAFT_KEY));
@@ -103,9 +102,9 @@ export class TeamCreate {
     status:      ['active' as TeamStatus, Validators.required],
     color:       [TEAM_COLORS[0]],
     description: [''],
-    // Step 2 — T15 : véhicule et au moins une zone obligatoires
+    // Step 2 — T15 : véhicule obligatoire. Les zones d'intervention ne sont plus
+    // demandées à la création : aucune règle (planning, conflits) n'en dépend.
     vehicleId: ['', Validators.required],
-    zoneIds:   [[] as string[], Validators.required],
     // Step 3
     members:     this.fb.array<ReturnType<TeamCreate['_memberGroup']>>([]),
     maxCapacity: [8, [Validators.required, Validators.min(1), Validators.max(30)]],
@@ -168,20 +167,6 @@ export class TeamCreate {
     );
   });
 
-  filteredZones = computed(() => {
-    const q = this.zoneSearch().toLowerCase();
-    if (!q) return this.svc.availableZones();
-    return this.svc.availableZones().filter(z =>
-      z.name.toLowerCase().includes(q) || z.ville.toLowerCase().includes(q)
-    );
-  });
-
-  selectedZones = computed(() => {
-    this.formLive();
-    const ids = (this.form.get('zoneIds')?.value ?? []) as string[];
-    return this.svc.availableZones().filter(z => ids.includes(z.id));
-  });
-
   /** T15, T18 — exactement un chef d'équipe, au plus un chauffeur ; null si la composition est valide. */
   compositionError = computed(() => {
     this.formLive();
@@ -197,8 +182,7 @@ export class TeamCreate {
     this.formLive();
     return [
       this.form.get('name')!.valid,
-      !!this.form.get('vehicleId')!.value && !this.vehicleConflict()
-        && ((this.form.get('zoneIds')!.value ?? []) as string[]).length > 0,
+      !!this.form.get('vehicleId')!.value && !this.vehicleConflict(),
       this.membersArray.length > 0 && !this.compositionError(),
       true,
     ];
@@ -207,9 +191,8 @@ export class TeamCreate {
   constructor() {
     // Load real collectors from API for step 3 member selection
     this.svc.loadCollectors();
-    // Load vehicles and zones from API for step 2
+    // Load vehicles from API for step 2
     this.svc.loadAvailableVehiclesFromApi();
-    this.svc.loadAvailableZonesFromApi();
     // Toutes les équipes existantes — nécessaire pour vehicleConflict() ci-dessous
     // (même vérification "véhicule déjà assigné à une équipe" que team-form.ts,
     // le drawer de création/édition rapide).
@@ -269,17 +252,6 @@ export class TeamCreate {
     this.currentStep.update(s => s + 1);
   }
   prevStep(): void { if (this.currentStep() > 0) this.currentStep.update(s => s - 1); }
-
-  // ── Vehicle & Zone ───────────────────────────────────────────
-  toggleZone(id: string): void {
-    const ids = [...((this.form.get('zoneIds')?.value ?? []) as string[])];
-    const idx = ids.indexOf(id);
-    if (idx >= 0) ids.splice(idx, 1); else ids.push(id);
-    this.form.get('zoneIds')!.setValue(ids);
-  }
-  isZoneSelected(id: string): boolean {
-    return ((this.form.get('zoneIds')?.value ?? []) as string[]).includes(id);
-  }
 
   // ── Members ──────────────────────────────────────────────────
   toggleCandidate(c: CandidateMember): void {
@@ -381,7 +353,7 @@ export class TeamCreate {
   onSubmit(): void {
     if (this.form.invalid || this.stepValidity().some(ok => !ok)) {
       this.form.markAllAsTouched();
-      const detail = this.compositionError() ?? 'Le véhicule, au moins une zone et un chef d\'équipe sont obligatoires.';
+      const detail = this.compositionError() ?? 'Le véhicule et un chef d\'équipe sont obligatoires.';
       this.msg.add({ severity: 'warn', summary: 'Formulaire incomplet', detail });
       return;
     }
@@ -391,10 +363,6 @@ export class TeamCreate {
     const vehicle = raw.vehicleId
       ? this.svc.availableVehicles().find(v => v.id === raw.vehicleId)
       : undefined;
-    const zones = (raw.zoneIds as string[])
-      .map(id => this.svc.availableZones().find(z => z.id === id))
-      .filter(Boolean) as any[];
-
     const members: TeamMember[] = (raw.members as any[]).map((m, i) => ({
       id:           `LOCAL-${Date.now()}-${i}`,
       userId:       m.userId || null,
@@ -412,7 +380,7 @@ export class TeamCreate {
       color:       raw.color ?? '#3b82f6',
       description: raw.description ?? '',
       members,
-      zones,
+      zones: [],
       vehicle: vehicle
         ? { ...vehicle, lastMaintenance: '—', fuelLevel: 80, mileage: 0 }
         : undefined,

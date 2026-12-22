@@ -170,8 +170,8 @@
             <mat-icon>local_shipping</mat-icon>
           </div>
           <div>
-            <h2>Véhicule & Zones</h2>
-            <p>Affectez un véhicule et définissez les zones d'intervention</p>
+            <h2>Véhicule</h2>
+            <p>Affectez un véhicule à l'équipe</p>
           </div>
         </div>
 
@@ -227,56 +227,6 @@
               </label>
             }
           </div>
-        </section>
-
-        <!-- ── Zones ── -->
-        <section class="tc-section">
-          <h3 class="tc-section-title">
-            <mat-icon>place</mat-icon>Zones d'intervention <span class="req">*</span>
-            @if (selectedZones().length > 0) {
-              <span class="tc-badge">{{ selectedZones().length }} sélectionnée(s)</span>
-            }
-          </h3>
-
-          <div class="tc-zone-search">
-            <mat-icon>search</mat-icon>
-            <input type="text" placeholder="Rechercher une zone…"
-                   [value]="zoneSearch()"
-                   (input)="zoneSearch.set($any($event.target).value)" />
-          </div>
-
-          <div class="tc-zone-grid">
-            @for (z of filteredZones(); track z.id) {
-              <label class="tc-zone-card" [class.tc-zone-card--selected]="isZoneSelected(z.id)">
-                <input type="checkbox" [checked]="isZoneSelected(z.id)" (change)="toggleZone(z.id)" hidden />
-                <div class="tzc-top">
-                  <mat-icon>place</mat-icon>
-                  <div class="tzc-text">
-                    <span class="tzc-name">{{ z.name.split('–')[0].trim() }}</span>
-                    <span class="tzc-sub">{{ z.ville }}{{ z.arrondissement ? ' · ' + z.arrondissement : '' }}</span>
-                  </div>
-                  @if (isZoneSelected(z.id)) {
-                    <mat-icon class="tzc-check">check_circle</mat-icon>
-                  }
-                </div>
-                @if (z.householdsCount > 0) {
-                  <div class="tzc-count"><mat-icon>home</mat-icon>{{ z.householdsCount }} ménages</div>
-                }
-              </label>
-            }
-          </div>
-
-          @if (selectedZones().length > 0) {
-            <div class="tc-selected-tags">
-              <span class="tc-tags-label">Sélectionnées :</span>
-              @for (z of selectedZones(); track z.id) {
-                <span class="tc-tag">
-                  {{ z.name.split('–')[0].trim() }}
-                  <button type="button" (click)="toggleZone(z.id)"><mat-icon>close</mat-icon></button>
-                </span>
-              }
-            </div>
-          }
         </section>
       </div>
     }
@@ -521,19 +471,6 @@
                   <div class="tpc-row-body">
                     <span class="tpc-lbl">Véhicule</span>
                     <span class="tpc-val">{{ selectedVehicle()!.plate }} – {{ selectedVehicle()!.model }}</span>
-                  </div>
-                </div>
-              }
-              @if (selectedZones().length > 0) {
-                <div class="tpc-row">
-                  <mat-icon>place</mat-icon>
-                  <div class="tpc-row-body">
-                    <span class="tpc-lbl">Zones ({{ selectedZones().length }})</span>
-                    <div class="tpc-zone-chips">
-                      @for (z of selectedZones(); track z.id) {
-                        <span class="tpc-zone-chip">{{ z.name.split('–')[0].trim() }}</span>
-                      }
-                    </div>
                   </div>
                 </div>
               }

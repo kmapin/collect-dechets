@@ -327,59 +327,6 @@ $bg-white : #fff;
 }
 
 // ── Zone search + grid ────────────────────────────────────────
-.tc-zone-search {
-  display: flex; align-items: center; gap: 8px;
-  border: $border; border-radius: $radius-sm; padding: 0 12px; height: 38px;
-  background: $bg-white; margin-bottom: 12px;
-  &:focus-within { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.1); }
-  mat-icon { font-size: 17px; width: 17px; height: 17px; color: $fg-light; }
-  input { flex: 1; border: none; outline: none; font-size: 13px; color: $fg; background: transparent; }
-}
-.tc-zone-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px;
-  max-height: 280px;
-  overflow-y: auto;
-  padding-right: 2px;
-  margin-bottom: 12px;
-}
-.tc-zone-card {
-  border: 2px solid #e2e8f0; border-radius: $radius-sm;
-  padding: 12px; cursor: pointer; background: #fafbfd; transition: all .18s;
-  &:hover:not(.tc-zone-card--selected) { border-color: #94a3b8; }
-  &--selected { border-color: #16a34a; background: #f0fdf4; }
-}
-.tzc-top { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px;
-  mat-icon { font-size: 16px; width: 16px; height: 16px; color: #16a34a; margin-top: 1px; flex-shrink: 0; }
-}
-.tzc-text { flex: 1; min-width: 0; }
-.tzc-name { display: block; font-size: 12px; font-weight: 600; color: $fg; }
-.tzc-sub  { display: block; font-size: 11px; color: $fg-light; }
-.tzc-check { font-size: 16px; width: 16px; height: 16px; color: #16a34a; flex-shrink: 0; }
-.tzc-count {
-  display: flex; align-items: center; gap: 4px;
-  font-size: 11px; color: $fg-light;
-  mat-icon { font-size: 13px; width: 13px; height: 13px; }
-}
-.tc-selected-tags {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
-  padding: 10px 0 0;
-}
-.tc-tags-label { font-size: 11px; color: $fg-light; font-weight: 600; }
-.tc-tag {
-  display: flex; align-items: center; gap: 4px;
-  padding: 3px 8px 3px 10px; border-radius: 999px;
-  background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0;
-  font-size: 11px; font-weight: 600;
-  button {
-    background: transparent; border: none; cursor: pointer; color: #059669;
-    display: flex; align-items: center; padding: 0; line-height: 1;
-    mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    &:hover { color: #ef4444; }
-  }
-}
-
 // ── Members layout (step 3) ───────────────────────────────────
 .tc-members-layout {
   display: grid;
@@ -585,9 +532,6 @@ $bg-white : #fff;
 .tpc-row-body { flex: 1; min-width: 0; }
 .tpc-lbl { display: block; font-size: 10px; font-weight: 600; color: $fg-light; text-transform: uppercase; letter-spacing: .5px; margin-bottom: 2px; }
 .tpc-val { font-size: 13px; color: $fg; }
-.tpc-zone-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.tpc-zone-chip { padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: $fg-muted; font-size: 11px; font-weight: 500; }
-
 .tc-right-col { display: flex; flex-direction: column; gap: 16px; }
 
 .tc-members-recap {
