@@ -147,7 +147,8 @@ export interface PlanningStatsApi {
   executionRate: number;
   // T75 — plannings actifs (planifiés ou en cours) et zones sans planning actif.
   activePlannings?: number;
-  activeByType?: Record<string, number>;
+  /** Un type sans planning actif peut être absent : d'où Partial. */
+  activeByType?: Partial<Record<string, number>>;
   activeByWasteType?: Record<string, number>;
   /** null pour la vue plateforme (sans agence). */
   zonesCount?: number | null;

@@ -11,7 +11,6 @@ import {
 import {
   vehicleTypeIcon, vehicleStatusColor, vehicleStatusLabel, vehicleTypeLabel,
 } from '../../models/team-labels';
-import { PhoneInputDirective } from '../../../../shared/phone-input.directive';
 import { ScrollLockDirective } from '../../../../shared/scroll-lock.directive';
 
 const TEAM_COLORS = [
@@ -23,7 +22,7 @@ const TEAM_COLORS = [
 @Component({
   selector: 'app-team-form',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, MatIconModule, TooltipModule, PhoneInputDirective, ScrollLockDirective],
+  imports: [CommonModule, ReactiveFormsModule, MatIconModule, TooltipModule, ScrollLockDirective],
   templateUrl: './team-form.html',
   styleUrl: './team-form.scss',
 })
