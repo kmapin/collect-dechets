@@ -32,6 +32,10 @@ export class DataTableComponent<T> {
   @Input() loading = false;
   @Input() skeletonRows = 5;
   @Input() emptyMessage = 'Aucune donnée.';
+  /** Icône de l'état vide. */
+  @Input() emptyIcon = 'inbox';
+  /** Sans bordure ni arrondi : tableau intégré dans une carte (.fin-card). */
+  @Input() flush = false;
 
   readonly sortKey = signal<keyof T | null>(null);
   readonly sortDirection = signal<'asc' | 'desc'>('asc');

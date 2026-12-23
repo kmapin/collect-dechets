@@ -33,7 +33,7 @@
     } @else {
       <ul class="messages">
         @for (item of items(); track item._id) {
-          <li class="card message" [class.done]="item.status === 'traite'">
+          <li class="card message" [id]="'contact-msg-' + item._id" [class.done]="item.status === 'traite'" [class.highlight]="highlightId() === item._id">
             <button type="button" class="message-head" (click)="toggle(item._id)" [attr.aria-expanded]="expandedId() === item._id">
               <span class="who">
                 <strong>{{ item.firstName }} {{ item.lastName }}</strong>

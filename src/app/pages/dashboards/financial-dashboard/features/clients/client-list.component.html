@@ -1,124 +1,111 @@
-<section class="fin-clients" aria-label="Liste des clients">
-  <div class="fin-clients__header">
-    <h2>Abonnés</h2>
-    <app-search-filter placeholder="Nom, prénom, quartier…" [value]="filtres().search" (valueChange)="onRechercheChange($event)" />
-    <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
-  </div>
-
-  <div class="fin-clients__tabs" role="tablist" aria-label="Filtrer par statut">
-    <button
-      type="button"
-      role="tab"
-      [class.active]="filtres().statut === ClientStatut.ACTIF"
-      [attr.aria-selected]="filtres().statut === ClientStatut.ACTIF"
-      (click)="changerFiltreStatut(ClientStatut.ACTIF)"
-    >
-      Actifs
-    </button>
-    <button
-      type="button"
-      role="tab"
-      [class.active]="filtres().statut === ClientStatut.INACTIF"
-      [attr.aria-selected]="filtres().statut === ClientStatut.INACTIF"
-      (click)="changerFiltreStatut(ClientStatut.INACTIF)"
-    >
-      Inactifs
-    </button>
-    <button
-      type="button"
-      role="tab"
-      [class.active]="filtres().statut === 'Tous'"
-      [attr.aria-selected]="filtres().statut === 'Tous'"
-      (click)="changerFiltreStatut('Tous')"
-    >
-      Tous
-    </button>
-  </div>
-
-  <app-error-state *ngIf="erreur() as message" [message]="message" (retry)="reessayer()" />
-
-  <div class="fin-clients__table-wrap" *ngIf="!erreur()">
-    <table class="fin-clients__table">
-      <thead>
-        <tr>
-          <th scope="col">Client</th>
-          <th scope="col">Quartier</th>
-          <th scope="col">Téléphone</th>
-          <th scope="col">Statut</th>
-          <th scope="col" *ngIf="afficherColonneFinance()">Situation paiement</th>
-        </tr>
-      </thead>
-      <tbody>
-        <ng-container *ngIf="!chargement(); else squelette">
-          <tr *ngFor="let client of items()" class="fin-clients__row" (click)="ouvrirFiche(client.idClient)" tabindex="0"
-              (keydown.enter)="ouvrirFiche(client.idClient)">
-            <td data-label="Client">{{ client.nom }} {{ client.prenom }}</td>
-            <td data-label="Quartier">{{ client.quartier ?? '—' }}</td>
-            <td data-label="Téléphone">{{ client.telephone ?? '—' }}</td>
-            <td data-label="Statut">
-              <app-status-badge [label]="badgeStatut(client.statut).label" [icon]="badgeStatut(client.statut).icon" [variant]="badgeStatut(client.statut).variant" />
-            </td>
-            <td data-label="Situation paiement" *ngIf="afficherColonneFinance()">
-              <span *ngIf="chargementSituations()" class="fin-clients__skeleton-cell"></span>
-              <app-status-badge
-                *ngIf="!chargementSituations()"
-                [label]="badgeSituation(situationDe(client.idClient)).label"
-                [icon]="badgeSituation(situationDe(client.idClient)).icon"
-                [variant]="badgeSituation(situationDe(client.idClient)).variant"
-              />
-            </td>
-          </tr>
-          <tr *ngIf="!items().length">
-            <td [attr.colspan]="afficherColonneFinance() ? 5 : 4" class="fin-clients__empty">Aucun client ne correspond à ces critères.</td>
-          </tr>
-        </ng-container>
-        <ng-template #squelette>
-          <tr *ngFor="let i of [0, 1, 2, 3, 4]" aria-hidden="true">
-            <td *ngFor="let c of (afficherColonneFinance() ? [0,1,2,3,4] : [0,1,2,3])"><span class="fin-clients__skeleton-cell"></span></td>
-          </tr>
-        </ng-template>
-      </tbody>
-    </table>
-
-    <!-- Pagination (même modèle que la liste Clients/Employés du dashboard agence) -->
-    <div class="fin-clients__pagination" *ngIf="total() > 0">
-      <div class="fin-clients__pagination-left">
-        <span class="fin-clients__pagination-details">
-          {{ (page() - 1) * itemsPerPage() + 1 }}–{{ finDePage }} sur <strong>{{ total() }}</strong> client(s)
-        </span>
-        <div class="fin-clients__per-page">
-          <label>Afficher</label>
-          <select (change)="changerTaillePage(+$any($event.target).value)">
-            <option *ngFor="let taille of taillesPageDisponibles" [value]="taille" [selected]="taille === itemsPerPage()">{{ taille }}</option>
-          </select>
-          <span>par page</span>
-        </div>
+<section class="fin-clients" aria-label="Liste des abonnés">
+  <header class="fin-page-head">
+    <div class="fin-page-head__title">
+      <span class="fin-page-head__icon fin-page-head__icon--teal"><i class="material-icons" aria-hidden="true">group</i></span>
+      <div>
+        <h2>Abonnés</h2>
+        <p>Clients de l'agence et leur situation de paiement. Cliquez sur un abonné pour ouvrir sa fiche.</p>
       </div>
-      <nav class="fin-pagination" *ngIf="totalPages > 1" aria-label="Pagination des clients">
-        <button type="button" [disabled]="page() <= 1" (click)="changerPage(1)" title="Première page">
-          <i class="material-icons">first_page</i>
-        </button>
-        <button type="button" [disabled]="page() <= 1" (click)="changerPage(page() - 1)" title="Page précédente">
-          <i class="material-icons">chevron_left</i>
-        </button>
-        <span class="fin-pagination__numbers">
-          <button
-            type="button"
-            *ngFor="let p of getPageNumbers()"
-            class="fin-pagination__page-number"
-            [class.active]="p === page()"
-            (click)="changerPage(p)"
-          >
-            {{ p }}
-          </button>
-        </span>
-        <button type="button" [disabled]="page() >= totalPages" (click)="changerPage(page() + 1)" title="Page suivante">
-          <i class="material-icons">chevron_right</i>
-        </button>
-        <button type="button" [disabled]="page() >= totalPages" (click)="changerPage(totalPages)" title="Dernière page">
-          <i class="material-icons">last_page</i>
-        </button>
-      </nav>
     </div>
+  </header>
+
+  <div class="fin-card fin-card--flush">
+    <div class="fin-toolbar">
+      <div class="fin-seg" role="tablist" aria-label="Filtrer par statut">
+        <button type="button" role="tab" [class.active]="filtres().statut === ClientStatut.ACTIF" [attr.aria-selected]="filtres().statut === ClientStatut.ACTIF" (click)="changerFiltreStatut(ClientStatut.ACTIF)">Actifs</button>
+        <button type="button" role="tab" [class.active]="filtres().statut === ClientStatut.INACTIF" [attr.aria-selected]="filtres().statut === ClientStatut.INACTIF" (click)="changerFiltreStatut(ClientStatut.INACTIF)">Inactifs</button>
+        <button type="button" role="tab" [class.active]="filtres().statut === 'Tous'" [attr.aria-selected]="filtres().statut === 'Tous'" (click)="changerFiltreStatut('Tous')">Tous</button>
+      </div>
+      <app-search-filter placeholder="Nom, prénom, quartier…" [value]="filtres().search" (valueChange)="onRechercheChange($event)" />
+      <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
+      <span class="fin-toolbar__spacer"></span>
+      @if (!chargement() && !erreur()) {
+        <span class="fin-toolbar__count"><strong>{{ total() }}</strong> abonné{{ total() > 1 ? "s" : "" }}</span>
+      }
+    </div>
+
+    @if (erreur(); as message) {
+      <div class="fin-card__body">
+        <app-error-state [message]="message" (retry)="reessayer()" />
+      </div>
+    } @else {
+      <div class="fin-clients__table-wrap">
+        <table class="fin-clients__table">
+          <thead>
+            <tr>
+              <th scope="col">Abonné</th>
+              <th scope="col">Quartier</th>
+              <th scope="col">Téléphone</th>
+              <th scope="col">Statut</th>
+              @if (afficherColonneFinance()) {
+                <th scope="col">Situation de paiement</th>
+              }
+              <th scope="col" class="fin-clients__chevron-col"><span class="sr-only">Ouvrir</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (chargement()) {
+              @for (i of [0, 1, 2, 3, 4]; track i) {
+                <tr aria-hidden="true">
+                  @for (c of afficherColonneFinance() ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4]; track c) {
+                    <td><span class="fin-clients__skeleton-cell"></span></td>
+                  }
+                </tr>
+              }
+            } @else {
+              @for (client of items(); track client.idClient) {
+                @let nom = client.nom + " " + client.prenom;
+                <tr class="fin-clients__row" (click)="ouvrirFiche(client.idClient)" tabindex="0" (keydown.enter)="ouvrirFiche(client.idClient)" [attr.aria-label]="'Ouvrir la fiche de ' + nom">
+                  <td data-label="Abonné">
+                    <div class="fin-clients__who">
+                      <span class="fin-clients__avatar" [style.background]="couleurAvatar(nom)">{{ initiales(nom) }}</span>
+                      <strong>{{ nom }}</strong>
+                    </div>
+                  </td>
+                  <td data-label="Quartier">
+                    @if (client.quartier) {
+                      <span class="fin-clients__place"><i class="material-icons" aria-hidden="true">place</i>{{ client.quartier }}</span>
+                    } @else { <span class="fin-muted">—</span> }
+                  </td>
+                  <td data-label="Téléphone">{{ client.telephone ?? "—" }}</td>
+                  <td data-label="Statut">
+                    <app-status-badge [label]="badgeStatut(client.statut).label" [icon]="badgeStatut(client.statut).icon" [variant]="badgeStatut(client.statut).variant" />
+                  </td>
+                  @if (afficherColonneFinance()) {
+                    <td data-label="Situation de paiement">
+                      @if (chargementSituations()) {
+                        <span class="fin-clients__skeleton-cell"></span>
+                      } @else {
+                        @let situation = badgeSituation(situationDe(client.idClient));
+                        <app-status-badge [label]="situation.label" [icon]="situation.icon" [variant]="situation.variant" />
+                      }
+                    </td>
+                  }
+                  <td class="fin-clients__chevron-col" aria-hidden="true"><i class="material-icons">chevron_right</i></td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="afficherColonneFinance() ? 6 : 5" class="fin-clients__empty">
+                    <i class="material-icons" aria-hidden="true">person_search</i>
+                    <span>{{ filtresNonDefaut() ? "Aucun abonné ne correspond à ces critères." : "Aucun abonné pour le moment." }}</span>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-fin-pagination
+        [page]="page()"
+        [total]="total()"
+        [pageSize]="itemsPerPage()"
+        [pageSizes]="taillesPageDisponibles"
+        singulier="abonné"
+        pluriel="abonnés"
+        (pageChange)="changerPage($event)"
+        (pageSizeChange)="changerTaillePage($event)"
+      />
+    }
   </div>
 </section>

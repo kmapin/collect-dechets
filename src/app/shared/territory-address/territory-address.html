@@ -1,0 +1,79 @@
+<div class="ta-grid">
+  @if (paysOptions.length > 1 || !paysId) {
+    <div class="ta-field">
+      <label class="ta-label">Pays @if (required) {<span class="ta-req">*</span>}</label>
+      <app-territory-select
+        ariaLabel="Pays"
+        [appearance]="appearance"
+        [options]="paysOptions"
+        [value]="paysId"
+        [disabled]="loading || !paysOptions.length"
+        placeholder="Sélectionner un pays"
+        (valueChange)="changerPays($event)"
+      />
+    </div>
+  }
+
+  <div class="ta-field">
+    <label class="ta-label">Ville @if (required) {<span class="ta-req">*</span>}</label>
+    <app-territory-select
+      ariaLabel="Ville"
+      [appearance]="appearance"
+      [options]="villesOptions"
+      [value]="villeId"
+      [disabled]="loading || !paysId"
+      placeholder="Sélectionner une ville"
+      (valueChange)="changerVille($event)"
+    />
+  </div>
+
+  @if (arrondissementsOptions.length) {
+    <div class="ta-field">
+      <label class="ta-label">Arrondissement @if (required) {<span class="ta-req">*</span>}</label>
+      <app-territory-select
+        ariaLabel="Arrondissement"
+        [appearance]="appearance"
+        [options]="arrondissementsOptions"
+        [value]="arrondissementId"
+        placeholder="Sélectionner un arrondissement"
+        (valueChange)="changerArrondissement($event)"
+      />
+    </div>
+  }
+
+  @if (secteursOptions.length) {
+    <div class="ta-field">
+      <label class="ta-label">Secteur @if (required) {<span class="ta-req">*</span>}</label>
+      <app-territory-select
+        ariaLabel="Secteur"
+        [appearance]="appearance"
+        [options]="secteursOptions"
+        [value]="secteurId"
+        placeholder="Sélectionner un secteur"
+        (valueChange)="changerSecteur($event)"
+      />
+    </div>
+  }
+
+  @if (quartiersOptions.length) {
+    <div class="ta-field">
+      <label class="ta-label">Quartier @if (required) {<span class="ta-req">*</span>}</label>
+      <app-territory-select
+        ariaLabel="Quartier"
+        [appearance]="appearance"
+        [options]="quartiersOptions"
+        [value]="quartierId"
+        placeholder="Sélectionner un quartier"
+        (valueChange)="changerQuartier($event)"
+      />
+    </div>
+  }
+</div>
+
+@if (loading) {
+  <p class="ta-hint" role="status">Chargement du découpage territorial…</p>
+} @else if (error) {
+  <p class="ta-error" role="alert">{{ error }}</p>
+} @else if (villeId && !arrondissementsOptions.length && !secteursOptions.length && !quartiersOptions.length) {
+  <p class="ta-hint">Aucune subdivision n'est déclarée sous cette ville.</p>
+}

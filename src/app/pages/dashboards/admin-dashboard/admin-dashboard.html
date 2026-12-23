@@ -177,26 +177,60 @@
           <div class="overview-grid">
 
             <div class="overview-section card">
-              <h3>
-                <i class="material-icons">pie_chart</i>
-                Répartition des Déchets
-              </h3>
-              <div class="waste-chart">
-                <div *ngFor="let waste of wasteStatistics" class="waste-item">
-                  <div class="waste-color" [style.background-color]="waste.color"></div>
-                  <div class="waste-info">
-                    <div class="waste-type">{{ waste.type }}</div>
-                    <div class="waste-quantity">
-                      {{ waste.quantity }}t ({{ waste.percentage }}%)
-                    </div>
-                  </div>
-                  <div class="waste-trend">
-                    <i class="material-icons" [class]="'trend-' + waste.trend">
-                      {{ getTrendIcon(waste.trend) }}
-                    </i>
-                  </div>
-                </div>
+              <div class="overview-section-header">
+                <h3>
+                  <i class="material-icons">pie_chart</i>
+                  Répartition des Déchets
+                </h3>
+                @if (wasteStatistics.length) {
+                  <span class="ov-total-chip">
+                    <i class="material-icons">scale</i>
+                    {{ wasteTotal | number: '1.0-1' }} t collectées
+                  </span>
+                }
               </div>
+
+              @if (!wasteStatistics.length) {
+                <div class="empty-state">
+                  <i class="material-icons">pie_chart_outline</i>
+                  <h3>Aucune donnée de collecte</h3>
+                  <p>La répartition apparaîtra dès les premières pesées.</p>
+                </div>
+              } @else {
+                <!-- Proportions en une seule barre -->
+                <div class="waste-stack" role="img" aria-label="Répartition des déchets collectés">
+                  @for (waste of wasteStatistics; track waste.type) {
+                    @if (waste.percentage > 0) {
+                      <span class="waste-stack-seg" [style.width.%]="waste.percentage"
+                        [style.background-color]="waste.color"
+                        [title]="waste.type + ' · ' + waste.percentage + '%'"></span>
+                    }
+                  }
+                </div>
+
+                <div class="waste-chart">
+                  @for (waste of wasteStatistics; track waste.type) {
+                    <div class="waste-item" [class.waste-item-empty]="!waste.quantity">
+                      <span class="waste-color" [style.background-color]="waste.color"></span>
+                      <div class="waste-info">
+                        <div class="waste-row">
+                          <span class="waste-type">{{ waste.type }}</span>
+                          <span class="waste-quantity">{{ waste.quantity | number: '1.0-1' }} t</span>
+                          <span class="waste-pct">{{ waste.percentage }}%</span>
+                        </div>
+                        <div class="waste-bar">
+                          <div class="waste-bar-fill" [style.width.%]="waste.percentage"
+                            [style.background-color]="waste.color"></div>
+                        </div>
+                      </div>
+                      <i class="material-icons waste-trend" [ngClass]="'trend-' + waste.trend"
+                        [title]="getTrendLabel(waste.trend)" [attr.aria-label]="getTrendLabel(waste.trend)">
+                        {{ getTrendIcon(waste.trend) }}
+                      </i>
+                    </div>
+                  }
+                </div>
+              }
             </div>
 
             <div class="overview-section card">
@@ -361,41 +395,54 @@
           </div>
 
           <div class="overview-section card">
-            <h3>
-              <i class="material-icons">notifications</i>
-              Alertes Récentes
-            </h3>
+            <div class="overview-section-header">
+              <h3>
+                <i class="material-icons">notifications</i>
+                Alertes Récentes
+              </h3>
+              <button type="button" class="ov-link" (click)="switchTab('incidents')">
+                Voir tous les signalements
+                <i class="material-icons">arrow_forward</i>
+              </button>
+            </div>
             <div class="alerts-list">
-              <!-- État vide pour les alertes récentes -->
-              <div *ngIf="!getRecentIncidents().length" class="empty-state">
-                <i class="material-icons">notifications_none</i>
-                <h3>Aucune alerte récente</h3>
-                <p>Aucun incident ou alerte n'a été signalé récemment.</p>
-              </div>
-
-              <div *ngFor="let incident of getRecentIncidents()" class="alert-item ">
-                <div class="alert-severity" [class]="'severity-' + incident.severity.toLowerCase()">
-                  <i class="material-icons">{{
-                    getSeverityIcon(incident.severity.toLowerCase())
-                    }}</i>
-                </div>
-                <div class="alert-content">
-                  <div class="alert-title">
-                    {{ getIncidentTypeText(incident.type.toLowerCase()) }}
+              @for (incident of getRecentIncidents(); track $index) {
+                @let sev = (incident?.severity || 'low').toLowerCase();
+                <div class="alert-item" [ngClass]="'alert-sev-' + sev">
+                  <div class="alert-severity" [ngClass]="'severity-' + sev" [title]="getSeverityText(sev)">
+                    <i class="material-icons">{{ getSeverityIcon(sev) }}</i>
                   </div>
-                  <div class="alert-agency">
-                    {{ incident?.agency?.name ?? incident?.agencyId?.name ?? '—' }}
+                  <div class="alert-content">
+                    <div class="alert-title">
+                      {{ getIncidentTypeText((incident?.type || '').toLowerCase()) }}
+                      <span class="severity-badge" [ngClass]="'severity-' + sev">{{ getSeverityText(sev) }}</span>
+                    </div>
+                    <div class="alert-meta">
+                      <span class="alert-agency">
+                        <i class="material-icons">business</i>
+                        {{ $any(incident)?.agency?.name ?? $any(incident)?.agencyId?.name ?? '—' }}
+                      </span>
+                      @if (incidentDate(incident); as d) {
+                        <span class="alert-time" [title]="d | date: 'dd/MM/yyyy HH:mm'">
+                          <i class="material-icons">schedule</i>
+                          {{ timeAgo(d) }}
+                        </span>
+                      }
+                    </div>
                   </div>
-                  <div class="alert-time">
-                    {{ incident.date | date : "dd/MM HH:mm" }}
+                  <div class="alert-status">
+                    <span class="status-badge" [ngClass]="'status-' + incident.status">
+                      {{ getIncidentStatusText(incident.status) }}
+                    </span>
                   </div>
                 </div>
-                <div class="alert-status">
-                  <span class="status-badge" [class]="'status-' + (incident.status)">
-                    {{ getIncidentStatusText(incident.status) }}
-                  </span>
+              } @empty {
+                <div class="empty-state">
+                  <i class="material-icons">notifications_none</i>
+                  <h3>Aucune alerte récente</h3>
+                  <p>Aucun incident ou alerte n'a été signalé récemment.</p>
                 </div>
-              </div>
+              }
             </div>
           </div>
         </div>
@@ -1366,9 +1413,9 @@
 
                     <div class="tes-body">
                       <div class="tes-name">{{ ag.name }}</div>
-                      <div class="tes-sub">
+                      <div class="tes-sub" [title]="agencyZoneSummary(ag)">
                         <i class="material-icons">layers</i>
-                        {{ ag.zoneActivite?.length || 0 }} zones &middot;
+                        {{ agencyZoneCount(ag) }} zone{{ agencyZoneCount(ag) > 1 ? 's' : '' }} &middot;
                         {{ ag.address?.city || 'Ouagadougou' }}
                       </div>
                     </div>
@@ -1439,7 +1486,7 @@
                     <div class="tsd-kpi">
                       <div class="tsd-kpi-val"
                         [style.color]="AGENCY_PALETTE[selectedAgencyIndex! % AGENCY_PALETTE.length]">
-                        {{ selectedAgency.zoneActivite?.length || 0 }}
+                        {{ agencyZoneCount(selectedAgency) }}
                       </div>
                       <div class="tsd-kpi-lbl">Zones</div>
                     </div>
@@ -1500,14 +1547,26 @@
                   <div class="tsd-section">
                     <div class="tsd-section-label">
                       <i class="material-icons">map</i>
-                      Zones d'intervention ({{ selectedAgency.zoneActivite?.length || 0 }})
+                      Zones d'intervention ({{ agencyZoneCount(selectedAgency) }})
                     </div>
                     <div class="tsd-zones-chips">
-                      <span *ngFor="let z of selectedAgency.zoneActivite" class="zone-chip"
-                        [style.borderColor]="AGENCY_PALETTE[selectedAgencyIndex! % AGENCY_PALETTE.length]"
-                        [style.color]="AGENCY_PALETTE[selectedAgencyIndex! % AGENCY_PALETTE.length]">
-                        {{ z }}
-                      </span>
+                      @for (z of selectedAgencyZones; track z.key) {
+                        <span class="zone-chip" [title]="zoneLevelLabel(z.level)"
+                          [style.borderColor]="AGENCY_PALETTE[selectedAgencyIndex! % AGENCY_PALETTE.length]"
+                          [style.color]="AGENCY_PALETTE[selectedAgencyIndex! % AGENCY_PALETTE.length]">
+                          {{ zoneDisplayName(z) }}
+                        </span>
+                      }
+                      @for (dz of selectedAgency.drawnZones ?? []; track dz.name) {
+                        <span class="zone-chip" title="Zone dessinée sur la carte"
+                          [style.borderColor]="AGENCY_PALETTE[selectedAgencyIndex! % AGENCY_PALETTE.length]"
+                          [style.color]="AGENCY_PALETTE[selectedAgencyIndex! % AGENCY_PALETTE.length]">
+                          ✎ {{ dz.name }}
+                        </span>
+                      }
+                      @if (!agencyZoneCount(selectedAgency)) {
+                        <span class="tsd-section-sub">Aucune zone déclarée</span>
+                      }
                     </div>
                   </div>
 
@@ -2693,29 +2752,14 @@
             <i class="material-icons section-icon-mat">location_on</i>
             <h4>Adresse</h4>
           </div>
-          <div class="info-row">
-            <div class="form-group">
-              <label class="form-label">Rue</label>
-              <input class="form-input" type="text" [(ngModel)]="selectedUser.address.street" name="editStreet"
-                placeholder="Rue, n° porte" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Ville</label>
-              <input class="form-input" type="text" [(ngModel)]="selectedUser.address.city" name="editCity"
-                placeholder="Ville" />
-            </div>
-          </div>
-          <div class="info-row">
-            <div class="form-group">
-              <label class="form-label">Quartier</label>
-              <input class="form-input" type="text" [(ngModel)]="selectedUser.address.neighborhood"
-                name="editNeighborhood" placeholder="Quartier" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Secteur</label>
-              <input class="form-input" type="text" [(ngModel)]="selectedUser.address.sector" name="editSector"
-                placeholder="Secteur" />
-            </div>
+          <app-territory-address
+            [value]="editUserTerritoryInitial"
+            (valueChange)="onEditUserTerritoryChange($event)"
+            />
+          <div class="form-group edit-address-street">
+            <label class="form-label">Rue</label>
+            <input class="form-input" type="text" [(ngModel)]="selectedUser.address.street" name="editStreet"
+              placeholder="Rue, n° porte" />
           </div>
         </div>
 
@@ -2989,50 +3033,12 @@
       <!-- Adresse -->
       <div class="drawer-section agent-address-section">
         <h4 class="drawer-section-title"><i class="material-icons">location_on</i> Adresse</h4>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Ville</label>
-            <app-territory-select
-              [options]="toTerritoryOptions(agentCities)"
-              [value]="newAgentData.address.city"
-              placeholder="-- Sélectionner --"
-              (valueChange)="newAgentData.address.city = $any($event); onAgentCityChange()"
-              />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Arrondissement</label>
-            <app-territory-select
-              [options]="toTerritoryOptions(agentArrondissements)"
-              [value]="newAgentData.address.arrondissement"
-              placeholder="-- Sélectionner --"
-              [disabled]="!agentArrondissements.length"
-              (valueChange)="newAgentData.address.arrondissement = $any($event); onAgentArrondissementChange()"
-              />
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Secteur</label>
-            <app-territory-select
-              [options]="toTerritoryOptions(agentSectors)"
-              [value]="newAgentData.address.sector"
-              placeholder="-- Sélectionner --"
-              [disabled]="!agentSectors.length"
-              (valueChange)="newAgentData.address.sector = $any($event); onAgentSectorChange()"
-              />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Quartier</label>
-            <app-territory-select
-              [options]="toTerritoryOptions(agentNeighborhoods)"
-              [value]="newAgentData.address.neighborhood"
-              placeholder="-- Sélectionner --"
-              [disabled]="!agentNeighborhoods.length"
-              (valueChange)="newAgentData.address.neighborhood = $any($event)"
-              />
-          </div>
-        </div>
-        <div class="form-row">
+        <!-- Découpage dynamique : seuls les niveaux existant sous la ville choisie s'affichent. -->
+        <app-territory-address
+          [value]="newAgentTerritoryInitial"
+          (valueChange)="onAgentTerritoryChange($event)"
+        />
+        <div class="form-row agent-address-street">
           <div class="form-group">
             <label class="form-label">Rue</label>
             <input class="form-input" type="text" [(ngModel)]="newAgentData.address.street"

@@ -1,4 +1,3 @@
-// Mise en page commune : ../styles/_access-mgmt.scss
-@use '../styles/access-mgmt' as am;
+@use '../../../../../../shared/styles/access-mgmt' as am;
 
 @include am.styles;

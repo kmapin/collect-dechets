@@ -1,8 +1,8 @@
-// Mise en page commune des écrans de gestion des droits d'Administration
-// (administration-permissions/ et roles-access/) : liste du personnel à gauche,
-// fiche de droits à droite, barre d'enregistrement collante en bas de la fiche.
+// Mise en page commune des écrans de gestion des droits (Administration et finance),
+// côté agence et côté super admin : liste du personnel à gauche, fiche de droits à
+// droite, barre d'enregistrement collante en bas de la fiche.
 //
-// Usage : @use '../styles/access-mgmt' as am;  @include am.styles;
+// Usage : @use '<chemin>/shared/styles/access-mgmt' as am;  @include am.styles;
 
 $blue: #2563eb;
 $blue-soft: #eff6ff;
@@ -358,6 +358,21 @@ $shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
     &.op-manager { background: #ede9fe; color: #6d28d9; }
     &.op-collector { background: #cffafe; color: #0e7490; }
     &.op-super_admin { background: #fee2e2; color: #b91c1c; }
+  }
+
+  // Agence de rattachement (écrans plateforme du super admin).
+  .agence-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    max-width: 100%;
+    color: $muted;
+    font-size: 0.75rem;
+    font-weight: 500;
+
+    .material-icons { font-size: 14px; flex-shrink: 0; }
+    span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
 
   .chip {

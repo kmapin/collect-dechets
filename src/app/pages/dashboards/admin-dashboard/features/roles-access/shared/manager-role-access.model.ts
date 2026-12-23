@@ -29,3 +29,21 @@ export interface ManagerRoleAccess {
   financePermissions: FinancePermission[];
   administrationPermissions: AdministrationPermission[];
 }
+
+/** Agences représentées dans la liste, triées par nom (filtre « Agence »). */
+export function agencesDesManagers(liste: ManagerRoleAccess[]): { id: string; nom: string }[] {
+  const parId = new Map<string, string>();
+  liste.forEach((u) => { if (u.agencyId && !parId.has(u.agencyId)) parId.set(u.agencyId, u.agenceNom); });
+  return [...parId].map(([id, nom]) => ({ id, nom })).sort((a, b) => a.nom.localeCompare(b.nom));
+}
+
+const sansAccents = (texte: string) => texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+/** Recherche (nom ou agence, sans tenir compte des accents) et filtre par agence. */
+export function filtrerManagers(liste: ManagerRoleAccess[], recherche: string, agencyId: string): ManagerRoleAccess[] {
+  const terme = sansAccents(recherche.trim());
+  return liste.filter((u) =>
+    (!agencyId || u.agencyId === agencyId) &&
+    (!terme || sansAccents(u.identifiants).includes(terme) || sansAccents(u.agenceNom).includes(terme)),
+  );
+}

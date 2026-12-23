@@ -1,169 +1,152 @@
 <section class="fin-dashboard" aria-label="Indicateurs financiers">
-  <div class="fin-dashboard__header">
-    <h2>Indicateurs</h2>
-    <app-period-selector [mode]="mode()" (modeChange)="onModeChange($event)" />
+  <header class="fin-page-head">
+    <div class="fin-page-head__title">
+      <span class="fin-page-head__icon"><i class="material-icons" aria-hidden="true">insights</i></span>
+      <div>
+        <h2>Statistiques financières</h2>
+        <p>Solde, encaissements et recouvrement de l'agence, avec leur évolution mois par mois.</p>
+      </div>
+    </div>
+    <div class="fin-page-head__actions">
+      <app-period-selector [mode]="mode()" (modeChange)="onModeChange($event)" />
+    </div>
+  </header>
+
+  <!-- Filtres des indicateurs -->
+  <div class="fin-card fin-dashboard__filters-card">
+    <div class="fin-toolbar fin-dashboard__filters">
+      <span class="fin-dashboard__filters-label"><i class="material-icons" aria-hidden="true">tune</i>Affiner</span>
+      <label class="fin-field">
+        <i class="material-icons" aria-hidden="true">place</i>
+        <input
+          type="text"
+          placeholder="Zone ou quartier"
+          aria-label="Filtrer par zone ou quartier"
+          [ngModel]="filtreZone()"
+          (ngModelChange)="filtreZone.set($event)"
+          (change)="onFiltresChange()"
+        />
+      </label>
+      <label class="fin-field">
+        <i class="material-icons" aria-hidden="true">sell</i>
+        <select aria-label="Filtrer par type de tarif" [ngModel]="filtrePlanType()" (ngModelChange)="filtrePlanType.set($event); onFiltresChange()">
+          <option value="">Tous les tarifs</option>
+          <option value="standard">Standard</option>
+          <option value="premium">Premium</option>
+          <option value="enterprise">Enterprise</option>
+        </select>
+      </label>
+      <div class="fin-field fin-dashboard__client-filter" [class.has-value]="filtreClientSelectionne()">
+        <i class="material-icons" aria-hidden="true">person</i>
+        <input
+          type="text"
+          placeholder="Client"
+          aria-label="Filtrer par client"
+          [ngModel]="filtreClientRecherche()"
+          (ngModelChange)="filtreClientRecherche.set($event)"
+          (input)="rechercherClients()"
+          (focus)="rechercherClients()"
+        />
+        @if (filtreClientSelectionne()) {
+          <button type="button" class="fin-dashboard__client-clear" (click)="selectionnerClient(null)" title="Retirer le filtre client" aria-label="Retirer le filtre client">
+            <i class="material-icons" aria-hidden="true">close</i>
+          </button>
+        }
+        @if (clientDropdownOuvert() && clientsSuggeres().length) {
+          <ul class="fin-dashboard__client-dropdown" role="listbox">
+            @for (c of clientsSuggeres(); track c.idClient) {
+              <li role="option" [attr.aria-selected]="false" (click)="selectionnerClient(c)">
+                <strong>{{ c.prenom }} {{ c.nom }}</strong>
+                @if (c.quartier) { <small>{{ c.quartier }}</small> }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+      <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
+    </div>
   </div>
 
-  <div class="fin-dashboard__filters">
-    <input
-      type="text"
-      placeholder="Filtrer par zone/quartier..."
-      [ngModel]="filtreZone()"
-      (ngModelChange)="filtreZone.set($event)"
-      (change)="onFiltresChange()"
-      />
-    <select [ngModel]="filtrePlanType()" (ngModelChange)="filtrePlanType.set($event); onFiltresChange()">
-      <option value="">Tous les types de tarif</option>
-      <option value="standard">Standard</option>
-      <option value="premium">Premium</option>
-      <option value="enterprise">Enterprise</option>
-    </select>
-    <div class="fin-dashboard__client-filter">
-      <input
-        type="text"
-        placeholder="Filtrer par client..."
-        [ngModel]="filtreClientRecherche()"
-        (ngModelChange)="filtreClientRecherche.set($event)"
-        (input)="rechercherClients()"
-        (focus)="rechercherClients()"
-        />
-      <button
-        type="button"
-        *ngIf="filtreClientSelectionne()"
-        class="fin-dashboard__client-clear"
-        (click)="selectionnerClient(null)"
-        title="Retirer le filtre client"
-        >×</button>
-      <ul class="fin-dashboard__client-dropdown" *ngIf="clientDropdownOuvert() && clientsSuggeres().length">
-        <li *ngFor="let c of clientsSuggeres()" (click)="selectionnerClient(c)">
-          {{ c.prenom }} {{ c.nom }} <span *ngIf="c.quartier">— {{ c.quartier }}</span>
-        </li>
-      </ul>
+  @if (erreurKpi(); as message) {
+    <app-error-state [message]="message" (retry)="reessayerKpi()" />
+  } @else {
+    <div class="fin-dashboard__kpis" [attr.aria-busy]="chargementKpi()">
+      @if (kpi(); as k) {
+        <app-kpi-card label="Solde disponible" icon="account_balance_wallet" tone="neutre" [value]="formatMontant(k.soldeDisponible)" sousTexte="Paiements moins retraits" />
+        <app-kpi-card label="Total collecté" icon="payments" tone="positif" [value]="formatMontant(k.totalCollecte)" [sousTexte]="'Sur ' + formatMontant(k.montantFacture) + ' facturé'" />
+        <app-kpi-card label="Revenus nets" icon="trending_up" tone="positif" [value]="formatMontant(k.revenusNets)" />
+        <app-kpi-card label="En attente" icon="schedule" tone="attention" [value]="formatMontant(k.enAttente)" sousTexte="Dû par les clients en retard" />
+        <div class="fin-dashboard__recovery">
+          <div class="fin-dashboard__recovery-head">
+            <span>Taux de recouvrement</span>
+            <strong [class.is-good]="k.tauxRecouvrement >= 80" [class.is-bad]="k.tauxRecouvrement < 50">{{ k.tauxRecouvrement }}%</strong>
+          </div>
+          <div class="fin-dashboard__recovery-bar" role="progressbar" [attr.aria-valuenow]="k.tauxRecouvrement" aria-valuemin="0" aria-valuemax="100" aria-label="Taux de recouvrement">
+            <span [style.width.%]="k.tauxRecouvrement > 100 ? 100 : k.tauxRecouvrement" [class.is-good]="k.tauxRecouvrement >= 80" [class.is-bad]="k.tauxRecouvrement < 50"></span>
+          </div>
+          <small>{{ formatMontant(k.totalCollecte) }} collecté sur {{ formatMontant(k.montantFacture) }} facturé</small>
+        </div>
+      } @else {
+        @for (i of [0, 1, 2, 3]; track i) {
+          <app-kpi-card [loading]="true" />
+        }
+      }
     </div>
 
-    <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
-  </div>
+    @if (!chargementKpi() && estVide()) {
+      <app-empty-state icon="account_balance_wallet" message="Aucune activité financière enregistrée pour cette période." />
+    }
+  }
 
-  <app-error-state *ngIf="erreurKpi() as message" [message]="message" (retry)="reessayerKpi()" />
-
-  <ng-container *ngIf="!erreurKpi()">
-    <div class="stats-grid" [attr.aria-busy]="chargementKpi()">
-      <ng-container *ngIf="kpi() as k; else squelette">
-        <app-kpi-card
-          label="Solde disponible"
-          icon="account_balance_wallet"
-          tone="neutre"
-          [value]="formatMontant(k.soldeDisponible)"
-          sousTexte="Paiements moins retraits"
-        />
-        <app-kpi-card
-          label="Total collecté"
-          icon="payments"
-          tone="positif"
-          [value]="formatMontant(k.totalCollecte)"
-        />
-        <app-kpi-card
-          label="Revenus nets"
-          icon="trending_up"
-          tone="positif"
-          [value]="formatMontant(k.revenusNets)"
-        />
-        <app-kpi-card
-          label="En attente"
-          icon="schedule"
-          tone="attention"
-          [value]="formatMontant(k.enAttente)"
-          sousTexte="Dû par les clients en retard"
-        />
-        <app-kpi-card
-          label="Taux de recouvrement"
-          icon="pie_chart"
-          tone="neutre"
-          [value]="k.tauxRecouvrement + '%'"
-          [sousTexte]="formatMontant(k.totalCollecte) + ' collecté / ' + formatMontant(k.montantFacture) + ' facturé'"
-        />
-      </ng-container>
-      <ng-template #squelette>
-        <app-kpi-card *ngFor="let i of [0, 1, 2, 3]" [loading]="true" />
-      </ng-template>
+  <!-- Évolution -->
+  <section class="fin-card" aria-labelledby="fin-evolution-title">
+    <div class="fin-card__head fin-dashboard__stats-header">
+      <div class="fin-card__title">
+        <i class="material-icons" aria-hidden="true">show_chart</i>
+        <div>
+          <h3 id="fin-evolution-title">Évolution</h3>
+          <p>{{ labelPeriodeGraphiques() }}</p>
+        </div>
+      </div>
+      <div class="fin-dashboard__stats-tools">
+        <div class="fin-dashboard__fenetre-group" role="group" aria-label="Fenêtre d'affichage">
+          @for (n of optionsFenetre; track n) {
+            <button type="button" class="fin-dashboard__fenetre-btn" [class.fin-dashboard__fenetre-btn--active]="periodeMode() === 'fenetre' && nombreMoisGraphiques() === n" (click)="setFenetre(n)">
+              {{ n }} mois
+            </button>
+          }
+        </div>
+        <div class="fin-dashboard__periode-perso" [class.is-active]="periodeMode() === 'personnalisee'">
+          <input type="month" class="fin-dashboard__periode-input" [ngModel]="customDebutMois()" (ngModelChange)="customDebutMois.set($event)" aria-label="Mois de début" />
+          <i class="material-icons fin-dashboard__periode-sep" aria-hidden="true">arrow_forward</i>
+          <input type="month" class="fin-dashboard__periode-input" [ngModel]="customFinMois()" (ngModelChange)="customFinMois.set($event)" aria-label="Mois de fin" />
+          <button type="button" class="fin-btn fin-dashboard__periode-apply" (click)="appliquerPeriodePersonnalisee()">Appliquer</button>
+          @if (periodeMode() === "personnalisee" || customDebutMois() || customFinMois()) {
+            <button type="button" class="fin-dashboard__periode-reset" (click)="reinitialiserPeriodePersonnalisee()" title="Réinitialiser la période personnalisée" aria-label="Réinitialiser la période personnalisée">
+              <i class="material-icons" aria-hidden="true">refresh</i>
+            </button>
+          }
+        </div>
+        <button type="button" class="fin-btn" (click)="exporterCsv()">
+          <i class="material-icons" aria-hidden="true">download</i>
+          Exporter (CSV)
+        </button>
+      </div>
     </div>
+    @if (erreurPeriodePersonnalisee(); as message) {
+      <p class="fin-dashboard__periode-error" role="alert"><i class="material-icons" aria-hidden="true">error_outline</i>{{ message }}</p>
+    }
 
-    <app-empty-state
-      *ngIf="!chargementKpi() && estVide()"
-      icon="account_balance_wallet"
-      message="Aucune activité financière enregistrée pour cette période."
-    />
-  </ng-container>
-
-  <div class="fin-dashboard__stats-header">
-    <h2>Statistiques ({{ labelPeriodeGraphiques() }})</h2>
-    <div class="fin-dashboard__fenetre-group">
-      <button
-        *ngFor="let n of optionsFenetre"
-        type="button"
-        class="fin-dashboard__fenetre-btn"
-        [class.fin-dashboard__fenetre-btn--active]="periodeMode() === 'fenetre' && nombreMoisGraphiques() === n"
-        (click)="setFenetre(n)"
-      >
-        {{ n }} mois
-      </button>
+    <div class="fin-card__body">
+      @if (erreurGraphiques(); as message) {
+        <app-error-state [message]="message" (retry)="reessayerGraphiques()" />
+      } @else {
+        <div class="fin-dashboard__charts">
+          <app-finance-chart class="fin-dashboard__chart--wide" titre="Total collecté par mois" [config]="configCollecte()" [tableRows]="lignesCollecte()" [loading]="chargementGraphiques()" />
+          <app-finance-chart titre="Factures payées / impayées" [config]="configPayeesImpayees()" [tableRows]="lignesPayeesImpayees()" [loading]="chargementGraphiques()" />
+          <app-finance-chart titre="Répartition par mode de paiement" [config]="configRepartition()" [tableRows]="lignesRepartition()" [loading]="chargementGraphiques()" />
+        </div>
+      }
     </div>
-    <div class="fin-dashboard__periode-perso">
-      <input
-        type="month"
-        class="fin-dashboard__periode-input"
-        [ngModel]="customDebutMois()"
-        (ngModelChange)="customDebutMois.set($event)"
-        aria-label="Mois de début"
-      />
-      <span class="fin-dashboard__periode-sep">→</span>
-      <input
-        type="month"
-        class="fin-dashboard__periode-input"
-        [ngModel]="customFinMois()"
-        (ngModelChange)="customFinMois.set($event)"
-        aria-label="Mois de fin"
-      />
-      <button type="button" class="fin-dashboard__periode-apply" (click)="appliquerPeriodePersonnalisee()">
-        Appliquer
-      </button>
-      <button
-        type="button"
-        class="fin-dashboard__periode-reset"
-        *ngIf="periodeMode() === 'personnalisee' || customDebutMois() || customFinMois()"
-        (click)="reinitialiserPeriodePersonnalisee()"
-        title="Réinitialiser la période personnalisée"
-      >
-        <i class="material-icons" aria-hidden="true">refresh</i>
-      </button>
-    </div>
-    <button type="button" class="fin-dashboard__export-btn" (click)="exporterCsv()">
-      <i class="material-icons" aria-hidden="true">download</i>
-      Exporter (CSV)
-    </button>
-  </div>
-  <p class="fin-dashboard__periode-error" *ngIf="erreurPeriodePersonnalisee() as message">{{ message }}</p>
-
-  <app-error-state *ngIf="erreurGraphiques() as message" [message]="message" (retry)="reessayerGraphiques()" />
-
-  <div class="fin-dashboard__charts" *ngIf="!erreurGraphiques()">
-    <app-finance-chart
-      titre="Total collecté par mois"
-      [config]="configCollecte()"
-      [tableRows]="lignesCollecte()"
-      [loading]="chargementGraphiques()"
-    />
-    <app-finance-chart
-      titre="Factures payées / impayées"
-      [config]="configPayeesImpayees()"
-      [tableRows]="lignesPayeesImpayees()"
-      [loading]="chargementGraphiques()"
-    />
-    <app-finance-chart
-      titre="Répartition par mode de paiement"
-      [config]="configRepartition()"
-      [tableRows]="lignesRepartition()"
-      [loading]="chargementGraphiques()"
-    />
-  </div>
+  </section>
 </section>

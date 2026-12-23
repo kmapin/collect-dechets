@@ -6,6 +6,7 @@ import { NotificationService } from '../../../../../../services/notification.ser
 import { ManagerRoleAccessListService } from '../shared/manager-role-access-list.service';
 import { ManagerRoleAccess } from '../shared/manager-role-access.model';
 import { Role } from '../../../../financial-dashboard/models';
+import { ConfirmDialogService } from '../../../../../../services/confirm-dialog.service';
 
 describe('AdminFinanceAccess (onglet Droits financiers — managers, toutes agences)', () => {
   let listeServiceSpy: jasmine.SpyObj<ManagerRoleAccessListService>;
@@ -90,6 +91,40 @@ describe('AdminFinanceAccess (onglet Droits financiers — managers, toutes agen
     const composant = construire();
     expect(composant.estImplicite('roles.view' as any)).toBe(true);
     expect(composant.estCoche('roles.view' as any)).toBe(true);
+  });
+
+  it('filtre par agence et recherche sans tenir compte des accents', () => {
+    const composant = construire();
+    expect(composant.agences().map((a) => a.id)).toEqual(['agence-A', 'agence-B']);
+    composant.filtreAgence.set('agence-B');
+    expect(composant.utilisateursFiltres().map((u) => u.idUtilisateur)).toEqual(['m2']);
+    composant.filtreAgence.set('');
+    composant.recherche.set('traore');
+    expect(composant.utilisateursFiltres().map((u) => u.idUtilisateur)).toEqual(['m1']);
+  });
+
+  it('demanderChangementRole ne change rien si la confirmation est refusée', async () => {
+    const composant = construire();
+    spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.resolveTo(false);
+    await composant.demanderChangementRole(composant.utilisateurSelectionne()!, null);
+    expect(agencyServiceSpy.setEmployeeFinancialRole$).not.toHaveBeenCalled();
+  });
+
+  it('demanderBasculeDroitsFinance demande confirmation avant de couper l\'accès', async () => {
+    const composant = construire();
+    agencyServiceSpy.toggleEmployeeDroitsFinance$.and.returnValue(of({ droitsFinance: false } as any));
+    const confirm = spyOn(TestBed.inject(ConfirmDialogService), 'confirm').and.resolveTo(true);
+    await composant.demanderBasculeDroitsFinance(composant.utilisateurSelectionne()!);
+    expect(confirm).toHaveBeenCalled();
+    expect(agencyServiceSpy.toggleEmployeeDroitsFinance$).toHaveBeenCalledWith('m1', 'agence-A');
+  });
+
+  it('un clic sur un autre manager est bloqué tant que des modifications ne sont pas enregistrées', () => {
+    const composant = construire();
+    composant.basculerPermission('payments.view' as any);
+    composant.selectionner(managers[1]);
+    expect(composant.utilisateurSelectionne()?.idUtilisateur).toBe('m1');
+    expect(composant.selectionBloquee()).toBe(true);
   });
 
   it('aucune section Administration dans ce composant (pas de peutModifierAdministration, pas de administrationPermissions exposé en modification)', () => {

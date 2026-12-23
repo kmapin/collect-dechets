@@ -131,17 +131,54 @@ describe('notification-route.util', () => {
       expect(nav.extras?.queryParams).toEqual({ source: 'notification' });
     });
 
-    it("type sans onglet connu (Communication) pour un manager -> repli dashboard sans tab", () => {
+    it('Communication pour un manager -> boîte de réception (texte complet, pas d\'écran dédié)', () => {
       const notif = { type: 'Communication' as const, target: null };
       const nav = resolveNotificationNavigation(notif, '/dashboard/agency', 'manager');
-      expect(nav.commands).toEqual(['/dashboard/agency']);
-      expect(nav.extras?.queryParams).toEqual({ source: 'notification' });
+      expect(nav.commands).toEqual(['/notifications']);
     });
 
     it('super_admin corrigé vers /dashboard/admin (plus le bug /dashboard/super_admin)', () => {
-      const notif = { type: 'Communication' as const, target: null };
+      const notif = { type: 'Sauvegarde' as const, target: null };
       const nav = resolveNotificationNavigation(notif, '/dashboard/admin', 'super_admin');
       expect(nav.commands).toEqual(['/dashboard/admin']);
+    });
+
+    it('lien fourni par le serveur -> suivi tel quel, paramètres compris', () => {
+      const notif = { type: 'Communication' as const, target: null, link: '/dashboard/admin/contact-messages?message=abc' };
+      const nav = resolveNotificationNavigation(notif, '/dashboard/admin', 'super_admin');
+      expect(nav.commands).toEqual(['/dashboard/admin/contact-messages']);
+      expect(nav.extras?.queryParams).toEqual({ message: 'abc' });
+    });
+
+    it('lien externe -> ignoré, repli sur la règle du type', () => {
+      for (const link of ['https://exemple.com', '//exemple.com', 'javascript:alert(1)']) {
+        const nav = resolveNotificationNavigation({ type: 'Zone' as const, target: null, link }, '/dashboard/agency', 'manager');
+        expect(nav.commands).toEqual(['/dashboard/agency']);
+        expect(nav.extras?.queryParams).toEqual({ tab: 'zones', source: 'notification' });
+      }
+    });
+
+    it('super_admin + Communication sans lien (message de contact ancien) -> messages de contact', () => {
+      const nav = resolveNotificationNavigation({ type: 'Communication' as const, target: null }, '/dashboard/admin', 'super_admin');
+      expect(nav.commands).toEqual(['/dashboard/admin/contact-messages']);
+    });
+
+    it('super_admin + Signalement -> onglet Incidents du dashboard admin', () => {
+      const nav = resolveNotificationNavigation({ type: 'Signalement' as const, target: null }, '/dashboard/admin', 'super_admin');
+      expect(nav.commands).toEqual(['/dashboard/admin']);
+      expect(nav.extras?.queryParams).toEqual({ tab: 'incidents', source: 'notification' });
+    });
+
+    it('manager + Equipe / DroitsAdministration / DroitsFinance -> pages dédiées', () => {
+      const vers = (type: any) => resolveNotificationNavigation({ type, target: null }, '/dashboard/agency', 'manager').commands;
+      expect(vers('Equipe')).toEqual(['/teams']);
+      expect(vers('DroitsAdministration')).toEqual(['/dashboard/agency/administration']);
+      expect(vers('DroitsFinance')).toEqual(['/dashboard/financial']);
+    });
+
+    it('client + Redevance -> /contrat (règlement des redevances)', () => {
+      const nav = resolveNotificationNavigation({ type: 'Redevance' as const, target: { kind: 'redevance' as const, id: 'r1' } }, '/dashboard/client', 'client');
+      expect(nav.commands).toEqual(['/contrat']);
     });
 
     it('rôle/dashboardRoute absent -> repli racine, jamais un segment undefined', () => {

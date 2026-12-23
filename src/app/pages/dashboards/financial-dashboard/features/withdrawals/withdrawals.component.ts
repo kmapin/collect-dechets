@@ -17,9 +17,10 @@ import { MonthFilterComponent } from '../../shared/filters/month-filter/month-fi
 import { ResetFiltersButtonComponent } from '../../shared/filters/reset-filters-button/reset-filters-button.component';
 import { ErrorStateComponent } from '../../shared/states/error-state/error-state.component';
 import { CreateWithdrawalDialogComponent } from './create-withdrawal-dialog/create-withdrawal-dialog.component';
+import { FinPaginationComponent } from '../../shared/pagination/fin-pagination.component';
 import { hasNonDefaultFilters, loadFilters, saveFilters } from '../../../../../shared/filter-persistence.util';
 
-const TAILLE_PAGE = 10;
+const TAILLES_PAGE = [10, 20, 50, 100];
 
 const FILTERS_KEY = 'financialDashboard.withdrawals';
 interface WithdrawalsFilters {
@@ -76,6 +77,7 @@ function badgeStatut(statut?: string): DataTableBadge | null {
     MatButtonModule,
     MatIconModule,
     CreateWithdrawalDialogComponent,
+    FinPaginationComponent,
   ],
   templateUrl: './withdrawals.component.html',
   styleUrl: './withdrawals.component.scss',
@@ -98,6 +100,11 @@ export class WithdrawalsComponent implements OnInit, OnDestroy {
     hasNonDefaultFilters({ recherche: this.recherche(), periode: this.periode() }, FILTERS_DEFAULTS),
   );
   readonly page = signal(1);
+  readonly taillesPage = TAILLES_PAGE;
+  readonly taillePage = signal(TAILLES_PAGE[0]);
+  /** Solde disponible de l'agence ; null s'il n'est pas consultable (droit absent, erreur). */
+  readonly solde = signal<number | null>(null);
+  readonly formatMontant = formatMontantXof;
   readonly items = signal<Retrait[]>([]);
   readonly total = signal(0);
   readonly chargement = signal(true);
@@ -106,12 +113,12 @@ export class WithdrawalsComponent implements OnInit, OnDestroy {
 
   // Frais plateforme 
   readonly colonnes: DataTableColumn<Retrait>[] = [
-    { key: 'montant', label: 'Montant demandé', sortable: true, format: r => formatMontantXof(r.montant) },
-    { key: 'feeAmount', label: 'Frais', format: r => (r.feeAmount !== undefined ? formatMontantXof(r.feeAmount) : '—') },
-    { key: 'netAmountReceived', label: 'Net reçu', format: r => (r.netAmountReceived !== undefined ? formatMontantXof(r.netAmountReceived) : '—') },
     { key: 'dateRetrait', label: 'Date', sortable: true, format: r => formatFrDate(r.dateRetrait) },
     { key: 'motif', label: 'Motif', format: r => r.motif ?? '—' },
     { key: 'initiateurNom', label: 'Initié par', format: r => r.initiateurNom ?? '—' },
+    { key: 'montant', label: 'Montant demandé', align: 'right', sortable: true, format: r => formatMontantXof(r.montant) },
+    { key: 'feeAmount', label: 'Frais', align: 'right', format: r => (r.feeAmount !== undefined ? formatMontantXof(r.feeAmount) : '—') },
+    { key: 'netAmountReceived', label: 'Net reçu', align: 'right', format: r => (r.netAmountReceived !== undefined ? formatMontantXof(r.netAmountReceived) : '—') },
     {
       key: 'statut',
       label: 'Statut',
@@ -125,11 +132,22 @@ export class WithdrawalsComponent implements OnInit, OnDestroy {
   ];
 
   get totalPages(): number {
-    return Math.max(1, Math.ceil(this.total() / TAILLE_PAGE));
+    return Math.max(1, Math.ceil(this.total() / this.taillePage()));
   }
 
   constructor() {
     this.charger();
+    this.chargerSolde();
+  }
+
+  /** Même droit que l'indicateur du tableau de bord (GET /finance/dashboard/kpi). */
+  private chargerSolde(): void {
+    const user = this.session.getCurrentUser();
+    if (!aLaPermission(user, 'dashboard.view', 'agent_payments.view')) return;
+    this.financeData.getDashboardKpi().subscribe({
+      next: (kpi) => this.solde.set(kpi.soldeDisponible),
+      error: () => this.solde.set(null),
+    });
   }
 
   ngOnInit(): void {
@@ -167,6 +185,12 @@ export class WithdrawalsComponent implements OnInit, OnDestroy {
     this.charger();
   }
 
+  changerTaillePage(taille: number): void {
+    this.taillePage.set(taille);
+    this.page.set(1);
+    this.charger();
+  }
+
   reessayer(): void {
     this.charger();
   }
@@ -188,6 +212,7 @@ export class WithdrawalsComponent implements OnInit, OnDestroy {
     this.snackBar.open('Retrait enregistré avec succès.', 'Fermer', { duration: 5000 });
     this.page.set(1);
     this.charger();
+    this.chargerSolde();
   }
 
   private charger(): void {
@@ -198,7 +223,7 @@ export class WithdrawalsComponent implements OnInit, OnDestroy {
     this.financeData
       .getRetraits({
         page: this.page(),
-        pageSize: TAILLE_PAGE,
+        pageSize: this.taillePage(),
         filter: this.recherche() ? { search: this.recherche() } : undefined,
         periode: this.periode() ?? undefined,
       })

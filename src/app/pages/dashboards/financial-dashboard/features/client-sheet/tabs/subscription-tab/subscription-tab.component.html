@@ -1,59 +1,83 @@
-<div class="subscription-tab">
-  <app-error-state *ngIf="erreur() as message" [message]="message" (retry)="reessayer()" />
+<div class="fin-card fin-card--flush subscription-tab">
+  <div class="fin-card__head">
+    <div class="fin-card__title">
+      <i class="material-icons" aria-hidden="true">description</i>
+      <div>
+        <h3>Abonnements (contrats)</h3>
+        @if (!chargement() && !erreur()) {
+          <p>{{ contrats().length }} contrat{{ contrats().length > 1 ? "s" : "" }}</p>
+        }
+      </div>
+    </div>
+  </div>
 
-  <ng-container *ngIf="!erreur()">
-    <section class="subscription-tab__section">
-      <h3>Abonnements(Contrats)</h3>
-      <table class="subscription-tab__table">
-        <thead>
-          <tr>
-            <th scope="col">Agence</th>
-            <th scope="col">Lieu</th>
-            <th scope="col">Fréquence</th>
-            <th scope="col">Prix / période</th>
-            <th scope="col">Début</th>
-            <th scope="col">Fin</th>
-            <th scope="col">Statut</th>
-            <th scope="col">Document</th>
-          </tr>
-        </thead>
-        <tbody>
-          <ng-container *ngIf="!chargement(); else squeletteContrats">
-            <tr *ngFor="let c of contrats()">
-              <td data-label="Agence">{{ agenceNom(c) }}</td>
+  @if (erreur(); as message) {
+    <div class="fin-card__body">
+      <app-error-state [message]="message" (retry)="reessayer()" />
+    </div>
+  } @else {
+    <table class="subscription-tab__table">
+      <thead>
+        <tr>
+          <th scope="col">Agence</th>
+          <th scope="col">Lieu</th>
+          <th scope="col">Fréquence</th>
+          <th scope="col">Période</th>
+          <th scope="col">Statut</th>
+          <th scope="col" class="num">Prix / période</th>
+          <th scope="col" class="num">Document</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (!chargement()) {
+          @for (c of contrats(); track c._id) {
+            <tr>
+              <td data-label="Agence"><strong class="subscription-tab__strong">{{ agenceNom(c) }}</strong></td>
               <td data-label="Lieu">{{ lieuLabel(c) }}</td>
-              <td data-label="Fréquence">{{ c.frequenceCollecte | titlecase }}</td>
-              <td data-label="Prix / période">{{ formatMontant(c.prixParPeriode) }}</td>
-              <td data-label="Début">{{ formatDate(c.startDate) }}</td>
-              <td data-label="Fin">{{ c.endDate ? formatDate(c.endDate) : 'Indéterminée' }}</td>
+              <td data-label="Fréquence"><span class="fin-pill fin-pill--info">{{ c.frequenceCollecte | titlecase }}</span></td>
+              <td data-label="Période">
+                <span class="subscription-tab__period">{{ formatDate(c.startDate) }} → {{ c.endDate ? formatDate(c.endDate) : "durée indéterminée" }}</span>
+              </td>
               <td data-label="Statut">
                 <app-status-badge [label]="badgeContrat(c.status).label" [icon]="badgeContrat(c.status).icon" [variant]="badgeContrat(c.status).variant" />
               </td>
-              <td data-label="Document">
-                <button *ngIf="c.documentPublicId" type="button" class="subscription-tab__link-btn" (click)="voirDocument(c)">Voir le PDF</button>
-                <button
-                  *ngIf="!c.documentPublicId && peutGerer()"
-                  type="button"
-                  class="subscription-tab__link-btn"
-                  [disabled]="contratMutationEnCours() === c._id"
-                  (click)="onGenererDocument(c)"
-                >
-                  {{ contratMutationEnCours() === c._id ? 'Génération…' : 'Générer' }}
-                </button>
-                <span *ngIf="!c.documentPublicId && !peutGerer()">—</span>
+              <td data-label="Prix / période" class="num"><strong>{{ formatMontant(c.prixParPeriode) }}</strong></td>
+              <td data-label="Document" class="num">
+                @if (c.documentPublicId) {
+                  <button type="button" class="fin-btn subscription-tab__doc-btn" (click)="voirDocument(c)">
+                    <i class="material-icons" aria-hidden="true">picture_as_pdf</i>Voir
+                  </button>
+                } @else if (peutGerer()) {
+                  <button type="button" class="fin-btn subscription-tab__doc-btn" [disabled]="contratMutationEnCours() === c._id" (click)="onGenererDocument(c)">
+                    <i class="material-icons" [class.spin]="contratMutationEnCours() === c._id" aria-hidden="true">{{ contratMutationEnCours() === c._id ? "autorenew" : "note_add" }}</i>
+                    {{ contratMutationEnCours() === c._id ? "Génération…" : "Générer" }}
+                  </button>
+                } @else {
+                  <span class="fin-muted">—</span>
+                }
               </td>
             </tr>
-            <tr *ngIf="!contrats().length">
-              <td colspan="8" class="subscription-tab__empty">Aucun contrat pour ce client.</td>
+          } @empty {
+            <tr>
+              <td colspan="7" class="subscription-tab__empty-cell">
+                <div class="fin-hint">
+                  <i class="material-icons" aria-hidden="true">description</i>
+                  <h3>Aucun contrat</h3>
+                  <p>Ce client n'a encore aucun contrat d'abonnement.</p>
+                </div>
+              </td>
             </tr>
-          </ng-container>
-          <ng-template #squeletteContrats>
-            <tr *ngFor="let i of [0, 1]" aria-hidden="true">
-              <td *ngFor="let c of [0, 1, 2, 3, 4, 5, 6, 7]"><span class="subscription-tab__skeleton-cell"></span></td>
+          }
+        } @else {
+          @for (i of [0, 1]; track i) {
+            <tr aria-hidden="true">
+              @for (k of [0, 1, 2, 3, 4, 5, 6]; track k) {
+                <td><span class="subscription-tab__skeleton-cell"></span></td>
+              }
             </tr>
-          </ng-template>
-        </tbody>
-      </table>
-    </section>
-  </ng-container>
+          }
+        }
+      </tbody>
+    </table>
+  }
 </div>

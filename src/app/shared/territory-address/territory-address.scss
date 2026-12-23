@@ -1,0 +1,41 @@
+:host {
+  display: block;
+}
+
+.ta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+
+  @media (max-width: 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ta-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ta-label {
+  font-weight: 500;
+  color: var(--text-primary, #1e293b);
+}
+
+.ta-req {
+  margin-left: 2px;
+  color: #dc2626;
+}
+
+.ta-hint,
+.ta-error {
+  margin: 10px 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.ta-error {
+  color: #dc2626;
+}

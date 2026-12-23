@@ -1,4 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { FinPaginationComponent } from '../../shared/pagination/fin-pagination.component';
+import { couleurAvatar, initiales } from '../../utils/avatar.util';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -27,7 +29,7 @@ const TAILLES_PAGE_DISPONIBLES = [5, 10, 20, 50, 100];
 @Component({
   selector: 'app-client-list',
   standalone: true,
-  imports: [CommonModule, StatusBadgeComponent, SearchFilterComponent, ResetFiltersButtonComponent, ErrorStateComponent],
+  imports: [CommonModule, StatusBadgeComponent, SearchFilterComponent, ResetFiltersButtonComponent, ErrorStateComponent, FinPaginationComponent],
   templateUrl: './client-list.component.html',
   styleUrl: './client-list.component.scss',
 })
@@ -125,6 +127,9 @@ export class ClientListComponent {
     this.page.set(1);
     this.charger();
   }
+
+  readonly initiales = initiales;
+  readonly couleurAvatar = couleurAvatar;
 
   ouvrirFiche(idClient: string): void {
     this.router.navigate(['/dashboard/financial/clients', idClient]);

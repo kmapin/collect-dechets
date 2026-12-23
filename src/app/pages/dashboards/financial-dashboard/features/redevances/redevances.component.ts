@@ -16,9 +16,9 @@ import { aLaPermission } from '../../models';
 import { SESSION_SERVICE } from '../../data-access/tokens/session.token';
 import { NotificationService } from '../../../../../services/notification.service';
 import { ConfirmDialogService } from '../../../../../services/confirm-dialog.service';
-import { LoadingSpinnerComponent } from '../../../../../components/loading-spinner/loading-spinner.component';
 import { StatusBadgeComponent } from '../../shared/status-badge/status-badge.component';
-import { badgeRedevance } from '../../shared/status-badge/status-badge.util';
+import { badgeContrat, badgeRedevance } from '../../shared/status-badge/status-badge.util';
+import { couleurAvatar, initiales } from '../../utils/avatar.util';
 
 type FiltreStatutRedevance = 'Tous' | 'en_attente' | 'retard' | 'paye' | 'annule' | 'echec';
 
@@ -43,7 +43,7 @@ type CiblePaiementManuel =
 @Component({
   selector: 'app-redevances',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, LoadingSpinnerComponent, StatusBadgeComponent, ScrollLockDirective, DraggableDirective],
+  imports: [CommonModule, FormsModule, RouterModule, StatusBadgeComponent, ScrollLockDirective, DraggableDirective],
   templateUrl: './redevances.component.html',
   styleUrl: './redevances.component.scss',
 })
@@ -59,6 +59,16 @@ export class RedevancesComponent {
   readonly peutPayerManuel = computed(() => aLaPermission(this.currentUser(), 'contracts.pay_manual'));
 
   readonly badgeRedevance = badgeRedevance;
+  readonly badgeContrat = badgeContrat;
+  readonly initiales = initiales;
+  readonly couleurAvatar = couleurAvatar;
+
+  readonly ongletsStatut: { valeur: FiltreStatutRedevance; label: string }[] = [
+    { valeur: 'Tous', label: 'Toutes' },
+    { valeur: 'en_attente', label: 'En attente' },
+    { valeur: 'retard', label: 'En retard' },
+    { valeur: 'paye', label: 'Payées' },
+  ];
   readonly formatDate = formatFrDate;
 
   readonly contratId = toSignal(
@@ -106,6 +116,17 @@ export class RedevancesComponent {
     const liste = this.redevances();
     return filtre === 'Tous' ? liste : liste.filter(r => r.status === filtre);
   });
+
+  /** Nombre de redevances par statut, pour les compteurs des onglets. */
+  private readonly comptes = computed(() => {
+    const comptes = new Map<FiltreStatutRedevance, number>();
+    for (const r of this.redevances()) comptes.set(r.status as FiltreStatutRedevance, (comptes.get(r.status as FiltreStatutRedevance) ?? 0) + 1);
+    return comptes;
+  });
+
+  compteStatut(statut: FiltreStatutRedevance): number {
+    return statut === 'Tous' ? this.redevances().length : this.comptes().get(statut) ?? 0;
+  }
 
   readonly resume = computed(() => {
     const liste = this.redevances();

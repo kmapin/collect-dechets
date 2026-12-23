@@ -1,7 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
-import { Client, LigneReleve, Periode } from '../../models';
+import { Client, FactureStatut, LigneReleve, Periode } from '../../models';
+import { initiales } from '../../utils/avatar.util';
 import { CLIENT_DATA_SERVICE } from '../../data-access/tokens/client-data.token';
 import { FACTURE_DATA_SERVICE } from '../../data-access/tokens/facture-data.token';
 import { EXPORT_SERVICE } from '../../data-access/tokens/export.token';
@@ -62,6 +63,11 @@ export class StatementComponent {
   readonly badgeStatut = badgeFacture;
 
   readonly totalMontant = computed(() => this.lignes().reduce((somme, ligne) => somme + ligne.montant, 0));
+  readonly nbPayees = computed(() => this.lignes().filter((l) => l.statut === FactureStatut.PAYEE).length);
+  readonly totalPaye = computed(() => this.lignes().filter((l) => l.statut === FactureStatut.PAYEE).reduce((s, l) => s + l.montant, 0));
+  readonly resteAPayer = computed(() => this.totalMontant() - this.totalPaye());
+
+  readonly initiales = initiales;
 
   constructor() {
     const idClientParam = this.route.snapshot.queryParamMap.get('idClient');

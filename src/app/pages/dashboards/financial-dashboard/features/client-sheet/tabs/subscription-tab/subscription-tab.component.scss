@@ -1,62 +1,49 @@
 @use '../../../../styles/responsive' as resp;
+@use '../../../../styles/fin-ui' as ui;
+
+@include ui.base;
 
 .subscription-tab {
-  &__section {
-    margin-bottom: 1.5rem;
+  &__strong { color: #0f172a; font-weight: 600; }
 
-    &:last-child {
-      margin-bottom: 0;
-    }
+  &__period { white-space: nowrap; font-size: 0.82rem; }
 
-    h3 {
-      margin: 0 0 0.75rem;
-      font-size: 0.95rem;
-      color: #1e293b;
-    }
-  }
+  &__doc-btn { padding: 0.4rem 0.75rem; font-size: 0.8rem; }
 
   &__table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.88rem;
+    font-size: 0.86rem;
     background: #fff;
-    border: 1px solid #e2e8f0;
-    border-radius: 12px;
-    overflow: hidden;
 
     th {
       text-align: left;
       padding: 0.7rem 1rem;
-      font-weight: 600;
-      color: #475569;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #64748b;
       background: #f8fafc;
       border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
     }
 
     td {
-      padding: 0.65rem 1rem;
+      padding: 0.75rem 1rem;
       border-bottom: 1px solid #f1f5f9;
-      color: #1e293b;
+      color: #334155;
+      vertical-align: middle;
     }
+
+    tbody tr:hover td { background: #f8fafc; }
+    tbody tr:last-child td { border-bottom: none; }
+    .num { text-align: right; white-space: nowrap; }
 
     @include resp.table-to-cards;
   }
 
-  &__link-btn {
-    border: none;
-    background: none;
-    padding: 0;
-    font: inherit;
-    color: #2563eb;
-    text-decoration: underline;
-    cursor: pointer;
-  }
-
-  &__empty {
-    text-align: center;
-    padding: 1.5rem;
-    color: #94a3b8;
-  }
+  &__empty-cell { padding: 0 !important; }
 
   &__skeleton-cell {
     display: block;

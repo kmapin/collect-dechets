@@ -1,75 +1,141 @@
 <section class="fin-statement" aria-label="Relevé de paiement">
-  <div class="fin-statement__toolbar no-print">
-    <div class="fin-statement__search">
-      <app-search-filter placeholder="Rechercher un client…" [value]="recherche()" (valueChange)="onRechercheChange($event)" (focused)="onRechercheFocus()" />
-      <ul class="fin-statement__suggestions" *ngIf="resultatsRecherche().length">
-        <li *ngFor="let client of resultatsRecherche()">
-          <button type="button" (click)="selectionnerClient(client)">
-            {{ client.nom }} {{ client.prenom }} <span *ngIf="client.quartier">— {{ client.quartier }}</span>
-          </button>
-        </li>
-      </ul>
+  <header class="fin-page-head no-print">
+    <div class="fin-page-head__title">
+      <span class="fin-page-head__icon fin-page-head__icon--violet"><i class="material-icons" aria-hidden="true">receipt_long</i></span>
+      <div>
+        <h2>Relevé de paiement</h2>
+        <p>Historique de facturation d'un client sur une période, téléchargeable en PDF.</p>
+      </div>
+    </div>
+    @if (lignes().length) {
+      <div class="fin-page-head__actions">
+        <button type="button" class="fin-btn fin-btn--primary" (click)="telechargerPdf()">
+          <i class="material-icons" aria-hidden="true">picture_as_pdf</i>
+          Télécharger en PDF
+        </button>
+      </div>
+    }
+  </header>
+
+  <div class="fin-card no-print">
+    <div class="fin-toolbar fin-statement__toolbar">
+      <div class="fin-statement__search">
+        <app-search-filter placeholder="Rechercher un client…" [value]="recherche()" (valueChange)="onRechercheChange($event)" (focused)="onRechercheFocus()" />
+        @if (resultatsRecherche().length) {
+          <ul class="fin-statement__suggestions" role="listbox" aria-label="Clients trouvés">
+            @for (client of resultatsRecherche(); track client.idClient) {
+              <li role="option" [attr.aria-selected]="false">
+                <button type="button" (click)="selectionnerClient(client)">
+                  <span class="fin-statement__sugg-avatar">{{ initiales(client.nom + " " + client.prenom) }}</span>
+                  <span>
+                    <strong>{{ client.nom }} {{ client.prenom }}</strong>
+                    @if (client.quartier) { <small>{{ client.quartier }}</small> }
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      @if (clientSelectionne()) {
+        <div class="fin-statement__plage">
+          <app-month-filter label="Depuis" [periode]="debut()" (periodeChange)="onDebutChange($event)" />
+          <app-month-filter label="Jusqu'à" [periode]="fin()" (periodeChange)="onFinChange($event)" />
+          <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
+        </div>
+      }
     </div>
 
-    <div class="fin-statement__plage" *ngIf="clientSelectionne()">
-      <app-month-filter label="Depuis" [periode]="debut()" (periodeChange)="onDebutChange($event)" />
-      <app-month-filter label="Jusqu'à" [periode]="fin()" (periodeChange)="onFinChange($event)" />
-      <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
+    @if (erreur(); as message) {
+      <div class="fin-card__body">
+        <app-error-state [message]="message" (retry)="reessayer()" />
+      </div>
+    } @else if (!clientSelectionne()) {
+      <div class="fin-hint">
+        <i class="material-icons" aria-hidden="true">person_search</i>
+        <h3>Choisissez un client</h3>
+        <p>Recherchez un client par son nom pour afficher son relevé, puis précisez la période si besoin.</p>
+      </div>
+    }
+  </div>
+
+  @if (clientSelectionne(); as c) {
+    <div class="fin-statement__print-area">
+      <header class="fin-statement__header">
+        <span class="fin-statement__avatar no-print">{{ initiales(c.nom + " " + c.prenom) }}</span>
+        <div>
+          <h2>Relevé de paiement</h2>
+          <p class="fin-statement__client">{{ c.nom }} {{ c.prenom }}@if (c.quartier) { — {{ c.quartier }}}</p>
+          <p class="fin-statement__periode"><i class="material-icons no-print" aria-hidden="true">date_range</i>{{ libellePeriode() }}</p>
+        </div>
+      </header>
+
+      @if (!chargement() && lignes().length) {
+        <div class="fin-statement__summary">
+          <div class="fin-statement__sum">
+            <span>Total facturé</span>
+            <strong>{{ formatMontant(totalMontant()) }}</strong>
+            <small>{{ lignes().length }} facture{{ lignes().length > 1 ? "s" : "" }}</small>
+          </div>
+          <div class="fin-statement__sum fin-statement__sum--success">
+            <span>Payé</span>
+            <strong>{{ formatMontant(totalPaye()) }}</strong>
+            <small>{{ nbPayees() }} payée{{ nbPayees() > 1 ? "s" : "" }}</small>
+          </div>
+          <div class="fin-statement__sum" [class.fin-statement__sum--danger]="resteAPayer() > 0">
+            <span>Reste à payer</span>
+            <strong>{{ formatMontant(resteAPayer()) }}</strong>
+            <small>{{ lignes().length - nbPayees() }} impayée{{ lignes().length - nbPayees() > 1 ? "s" : "" }}</small>
+          </div>
+        </div>
+      }
+
+      @if (rechercheEffectuee() && !chargement() && !erreur() && !lignes().length) {
+        <app-empty-state icon="receipt_long" message="Aucune facture pour ce client sur cette période." />
+      }
+
+      @if (!chargement() && lignes().length) {
+        <div class="fin-statement__table-wrap">
+          <table class="fin-statement__table">
+            <caption class="sr-only">Relevé de paiement de {{ c.nom }} {{ c.prenom }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Facturé le</th>
+                <th scope="col">Payé le</th>
+                <th scope="col">Statut</th>
+                <th scope="col" class="num">Montant</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (ligne of lignes(); track $index) {
+                <tr>
+                  <td data-label="Facturé le">{{ formatDate(ligne.factureLe) }}</td>
+                  <td data-label="Payé le">{{ ligne.payeLe ? formatDate(ligne.payeLe) : "—" }}</td>
+                  <td data-label="Statut">
+                    <app-status-badge [label]="badgeStatut(ligne.statut).label" [icon]="badgeStatut(ligne.statut).icon" [variant]="badgeStatut(ligne.statut).variant" />
+                  </td>
+                  <td data-label="Montant" class="num">{{ formatMontant(ligne.montant) }}</td>
+                </tr>
+              }
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colspan="3" data-label="Total">Total</td>
+                <td data-label="Montant total" class="num">{{ formatMontant(totalMontant()) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      }
+
+      @if (chargement()) {
+        <div class="fin-statement__skeleton" aria-hidden="true">
+          @for (i of [0, 1, 2, 3]; track i) {
+            <div></div>
+          }
+        </div>
+      }
     </div>
-
-    <button type="button" class="fin-statement__print-btn" (click)="telechargerPdf()" *ngIf="lignes().length">
-      <i class="material-icons" aria-hidden="true">picture_as_pdf</i>
-      Télécharger en PDF
-    </button>
-  </div>
-
-  <app-error-state class="no-print" *ngIf="erreur() as message" [message]="message" (retry)="reessayer()" />
-
-  <p class="fin-statement__hint no-print" *ngIf="!clientSelectionne() && !erreur()">
-    Recherchez un client ci-dessus pour générer son relevé.
-  </p>
-
-  <div class="fin-statement__print-area" *ngIf="clientSelectionne() as c">
-    <header class="fin-statement__header">
-      <h2>Relevé de paiement</h2>
-      <p class="fin-statement__client">{{ c.nom }} {{ c.prenom }}<span *ngIf="c.quartier"> — {{ c.quartier }}</span></p>
-      <p class="fin-statement__periode">{{ libellePeriode() }}</p>
-    </header>
-
-    <app-empty-state
-      *ngIf="rechercheEffectuee() && !chargement() && !erreur() && !lignes().length"
-      icon="receipt_long"
-      message="Aucun historique de facturation pour ce client."
-    />
-
-    <table class="fin-statement__table" *ngIf="!chargement() && lignes().length">
-      <caption class="sr-only">Relevé de paiement de {{ c.nom }} {{ c.prenom }}</caption>
-      <thead>
-        <tr>
-          <th scope="col">Facturé le</th>
-          <th scope="col">Payé le</th>
-          <th scope="col">Statut</th>
-          <th scope="col">Montant</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let ligne of lignes()">
-          <td data-label="Facturé le">{{ formatDate(ligne.factureLe) }}</td>
-          <td data-label="Payé le">{{ ligne.payeLe ? formatDate(ligne.payeLe) : '—' }}</td>
-          <td data-label="Statut">
-            <app-status-badge [label]="badgeStatut(ligne.statut).label" [icon]="badgeStatut(ligne.statut).icon" [variant]="badgeStatut(ligne.statut).variant" />
-          </td>
-          <td data-label="Montant">{{ formatMontant(ligne.montant) }}</td>
-        </tr>
-      </tbody>
-      <tfoot>
-        <tr>
-          <td colspan="3" data-label="Total">Total</td>
-          <td data-label="Montant total">{{ formatMontant(totalMontant()) }}</td>
-        </tr>
-      </tfoot>
-    </table>
-
-    <div class="fin-statement__skeleton" *ngIf="chargement()" aria-hidden="true"></div>
-  </div>
+  }
 </section>

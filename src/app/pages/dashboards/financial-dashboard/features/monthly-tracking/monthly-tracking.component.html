@@ -1,118 +1,116 @@
 <section class="fin-monthly" aria-label="Suivi mensuel des abonnés">
-  <div class="fin-monthly__header">
-    <h2>Suivi mensuel des abonnés</h2>
-    <app-month-selector [periode]="periode()" (periodeChange)="onPeriodeChange($event)" />
-  </div>
-
-  <div class="fin-monthly__toolbar">
-    <app-search-filter placeholder="Nom, prénom, téléphone…" [value]="recherche()" (valueChange)="onRechercheChange($event)" />
-
-    <label class="fin-monthly__toggle">
-      <input type="checkbox" [checked]="impayeesSeulement()" (change)="onToggleImpayeesSeulement()" />
-      Impayés uniquement
-    </label>
-
-    <span class="fin-monthly__summary" *ngIf="!chargement() && !erreur()">
-      {{ nombreImpayes() }} impayés / {{ nombreAbonnes() }} abonnés
-    </span>
-
-    <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
-
-    <button type="button" class="fin-monthly__export-btn" (click)="exporterCsv()" [disabled]="exportEnCours() || !total()">
-      <i class="material-icons" aria-hidden="true">download</i>
-      Exporter (CSV)
-    </button>
-  </div>
-
-  <app-error-state *ngIf="erreur() as message" [message]="message" (retry)="reessayer()" />
-
-  <div class="fin-monthly__table-wrap" *ngIf="!erreur()">
-    <table class="fin-monthly__table">
-      <thead>
-        <tr>
-          <th scope="col">Client</th>
-          <th scope="col">Quartier</th>
-          <th scope="col">Montant</th>
-          <th scope="col">Statut</th>
-          <th scope="col">Date de paiement</th>
-          <th scope="col" *ngIf="peutPayerManuel()">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <ng-container *ngIf="!chargement(); else squelette">
-          <tr *ngFor="let ligne of items()">
-            <td data-label="Client">{{ ligne.client.nom }} {{ ligne.client.prenom }}</td>
-            <td data-label="Quartier">{{ ligne.client.quartier ?? '—' }}</td>
-            <td data-label="Montant">{{ ligne.facture ? formatMontant(ligne.facture.montant) : '—' }}</td>
-            <td data-label="Statut">
-              <app-status-badge [label]="badgeSuivi(ligne.statut).label" [icon]="badgeSuivi(ligne.statut).icon"
-                [variant]="badgeSuivi(ligne.statut).variant" />
-            </td>
-            <td data-label="Date de paiement">{{ ligne.facture?.datePaiement ? (ligne.facture!.datePaiement | date:'dd/MM/yyyy HH:mm') : '—' }}</td>
-            <td data-label="Actions" *ngIf="peutPayerManuel()">
-              <button
-                *ngIf="ligne.statut === 'Impayée' && ligne.facture?.contratId"
-                type="button"
-                class="fin-monthly__action-btn"
-                (click)="allerVersPaiementManuel(ligne)"
-                title="Enregistrer un paiement manuel"
-              >
-                <i class="material-icons" aria-hidden="true">payments</i>
-                Paiement manuel
-              </button>
-            </td>
-          </tr>
-          <tr *ngIf="!items().length">
-            <td [attr.colspan]="peutPayerManuel() ? 6 : 5" class="fin-monthly__empty">Aucune facture générée pour cette période.</td>
-          </tr>
-        </ng-container>
-        <ng-template #squelette>
-          <tr *ngFor="let i of [0, 1, 2, 3, 4, 5]" aria-hidden="true">
-            <td *ngFor="let c of [0, 1, 2, 3, 4, 5]"><span class="fin-monthly__skeleton-cell"></span></td>
-          </tr>
-        </ng-template>
-      </tbody>
-    </table>
-
-    <!-- Pagination (même modèle que la liste Clients du dashboard financier) -->
-    <div class="fin-monthly__pagination" *ngIf="total() > 0">
-      <div class="fin-monthly__pagination-left">
-        <span class="fin-monthly__pagination-details">
-          {{ (page() - 1) * itemsPerPage() + 1 }}–{{ finDePage }} sur <strong>{{ total() }}</strong> abonné(s)
-        </span>
-        <div class="fin-monthly__per-page">
-          <label>Afficher</label>
-          <select (change)="changerTaillePage(+$any($event.target).value)">
-            <option *ngFor="let taille of taillesPageDisponibles" [value]="taille" [selected]="taille === itemsPerPage()">{{ taille }}</option>
-          </select>
-          <span>par page</span>
-        </div>
+  <header class="fin-page-head">
+    <div class="fin-page-head__title">
+      <span class="fin-page-head__icon"><i class="material-icons" aria-hidden="true">event_available</i></span>
+      <div>
+        <h2>Suivi mensuel</h2>
+        <p>Qui a payé, qui n'a pas encore payé : la facture de chaque abonné pour le mois choisi.</p>
       </div>
-      <nav class="fin-pagination" *ngIf="totalPages > 1" aria-label="Pagination du suivi mensuel">
-        <button type="button" [disabled]="page() <= 1" (click)="changerPage(1)" title="Première page">
-          <i class="material-icons">first_page</i>
-        </button>
-        <button type="button" [disabled]="page() <= 1" (click)="changerPage(page() - 1)" title="Page précédente">
-          <i class="material-icons">chevron_left</i>
-        </button>
-        <span class="fin-pagination__numbers">
-          <button
-            type="button"
-            *ngFor="let p of getPageNumbers()"
-            class="fin-pagination__page-number"
-            [class.active]="p === page()"
-            (click)="changerPage(p)"
-          >
-            {{ p }}
-          </button>
-        </span>
-        <button type="button" [disabled]="page() >= totalPages" (click)="changerPage(page() + 1)" title="Page suivante">
-          <i class="material-icons">chevron_right</i>
-        </button>
-        <button type="button" [disabled]="page() >= totalPages" (click)="changerPage(totalPages)" title="Dernière page">
-          <i class="material-icons">last_page</i>
-        </button>
-      </nav>
     </div>
+    <div class="fin-page-head__actions">
+      <app-month-selector [periode]="periode()" (periodeChange)="onPeriodeChange($event)" />
+      <button type="button" class="fin-btn" (click)="exporterCsv()" [disabled]="exportEnCours() || !total()">
+        <i class="material-icons" aria-hidden="true" [class.spin]="exportEnCours()">{{ exportEnCours() ? "autorenew" : "download" }}</i>
+        Exporter (CSV)
+      </button>
+    </div>
+  </header>
+
+  <div class="fin-card fin-card--flush">
+    <div class="fin-toolbar">
+      <app-search-filter placeholder="Nom, prénom, téléphone…" [value]="recherche()" (valueChange)="onRechercheChange($event)" />
+      <button type="button" class="fin-monthly__chip" [class.is-on]="impayeesSeulement()" [attr.aria-pressed]="impayeesSeulement()" (click)="onToggleImpayeesSeulement()">
+        <i class="material-icons" aria-hidden="true">{{ impayeesSeulement() ? "check" : "filter_list" }}</i>
+        Impayés uniquement
+      </button>
+      <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
+      <span class="fin-toolbar__spacer"></span>
+      @if (!chargement() && !erreur() && nombreAbonnes()) {
+        <span class="fin-pill" [class.fin-pill--danger]="nombreImpayes() > 0" [class.fin-pill--success]="!nombreImpayes()" title="Calculé sur les lignes affichées">
+          {{ nombreImpayes() }} impayé{{ nombreImpayes() > 1 ? "s" : "" }} sur {{ nombreAbonnes() }} affiché{{ nombreAbonnes() > 1 ? "s" : "" }}
+        </span>
+      }
+    </div>
+
+    @if (erreur(); as message) {
+      <div class="fin-card__body">
+        <app-error-state [message]="message" (retry)="reessayer()" />
+      </div>
+    } @else {
+      <div class="fin-monthly__table-wrap">
+        <table class="fin-monthly__table">
+          <thead>
+            <tr>
+              <th scope="col">Abonné</th>
+              <th scope="col">Quartier</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Payé le</th>
+              <th scope="col" class="num">Montant</th>
+              @if (peutPayerManuel()) {
+                <th scope="col" class="num">Action</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @if (chargement()) {
+              @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+                <tr aria-hidden="true">
+                  @for (c of [0, 1, 2, 3, 4]; track c) {
+                    <td><span class="fin-monthly__skeleton-cell"></span></td>
+                  }
+                </tr>
+              }
+            } @else {
+              @for (ligne of items(); track $index) {
+                @let nom = ligne.client.nom + " " + ligne.client.prenom;
+                <tr [class.is-unpaid]="ligne.statut === 'Impayée'">
+                  <td data-label="Abonné">
+                    <div class="fin-monthly__who">
+                      <span class="fin-monthly__avatar" [style.background]="couleurAvatar(nom)">{{ initiales(nom) }}</span>
+                      <strong>{{ nom }}</strong>
+                    </div>
+                  </td>
+                  <td data-label="Quartier">{{ ligne.client.quartier ?? "—" }}</td>
+                  <td data-label="Statut">
+                    @let badge = badgeSuivi(ligne.statut);
+                    <app-status-badge [label]="badge.label" [icon]="badge.icon" [variant]="badge.variant" />
+                  </td>
+                  <td data-label="Payé le">{{ ligne.facture?.datePaiement ? (ligne.facture!.datePaiement | date: "dd/MM/yyyy à HH:mm") : "—" }}</td>
+                  <td data-label="Montant" class="num"><strong>{{ ligne.facture ? formatMontant(ligne.facture.montant) : "—" }}</strong></td>
+                  @if (peutPayerManuel()) {
+                    <td data-label="Action" class="num">
+                      @if (ligne.statut === "Impayée" && ligne.facture?.contratId) {
+                        <button type="button" class="fin-btn fin-monthly__pay" (click)="allerVersPaiementManuel(ligne)" title="Enregistrer un paiement manuel">
+                          <i class="material-icons" aria-hidden="true">payments</i>
+                          Encaisser
+                        </button>
+                      }
+                    </td>
+                  }
+                </tr>
+              } @empty {
+                <tr>
+                  <td [attr.colspan]="peutPayerManuel() ? 6 : 5" class="fin-monthly__empty">
+                    <i class="material-icons" aria-hidden="true">{{ impayeesSeulement() ? "task_alt" : "event_busy" }}</i>
+                    <span>{{ impayeesSeulement() ? "Aucun impayé pour ce mois." : "Aucune facture générée pour ce mois." }}</span>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <app-fin-pagination
+        [page]="page()"
+        [total]="total()"
+        [pageSize]="itemsPerPage()"
+        [pageSizes]="taillesPageDisponibles"
+        singulier="abonné"
+        pluriel="abonnés"
+        (pageChange)="changerPage($event)"
+        (pageSizeChange)="changerTaillePage($event)"
+      />
+    }
   </div>
 </section>

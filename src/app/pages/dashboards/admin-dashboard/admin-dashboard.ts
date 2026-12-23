@@ -6,6 +6,7 @@ import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { SearchSelectComponent, SearchSelectOption } from "../../../shared/search-select/search-select";
+import { TerritoryAddressComponent, TerritoryAddressValue } from "../../../shared/territory-address/territory-address";
 import { AuthService } from "../../../services/auth.service";
 import { AgencyService } from "../../../services/agency.service";
 import { CollectionService } from "../../../services/collection.service";
@@ -19,7 +20,18 @@ import { MatCardModule } from "@angular/material/card";
 import { ClientService } from "../../../services/client.service";
 import { SharedService } from "../../../services/shared-service";
 import { LoadingSpinnerComponent } from "../../../components/loading-spinner/loading-spinner.component";
-import { forkJoin, map, of, timeout, catchError, switchMap, Subscription } from "rxjs";
+import { forkJoin, map, of, timeout, catchError, switchMap, Subscription, Observable } from "rxjs";
+
+/** Niveau territorial d'une zone d'intervention (models/agency.js::zoneDetails). */
+type MapZoneLevel = 'city' | 'arrondissement' | 'sector' | 'neighborhood';
+/** Zone d'intervention normalisée pour la carte de couverture. */
+interface MapZone {
+  key: string;
+  name: string;
+  level: MapZoneLevel;
+  territoryId?: string;
+  city?: string;
+}
 import { FilterParams } from "../../../models/filterParams.model";
 import { DrawerModule } from "primeng/drawer";
 import { Signalement } from "../../shared_pages/signalement/signalement";
@@ -226,6 +238,7 @@ interface User {
     TerritorySelectComponent,
     ScrollLockDirective,
     SearchSelectComponent,
+    TerritoryAddressComponent,
   ],
   providers: [ExportClientService],
   templateUrl: "./admin-dashboard.html",
@@ -252,10 +265,13 @@ export class AdminDashboard implements OnInit, OnDestroy {
   private agencyMapClientCounts: Record<string, number> = {};
   selectedAgency: any = null;
   selectedAgencyIndex: number | null = null;
-  private agencyZoneLayers    = new Map<number, L.Circle[]>();
+  /** Zones (tous niveaux) de l'agence sélectionnée, calculées une fois à la sélection. */
+  selectedAgencyZones: MapZone[] = [];
+  // Cercles (unités territoriales) et polygones (zones dessinées) de chaque agence.
+  private agencyZoneLayers    = new Map<number, L.Path[]>();
   private agencyPinLayers     = new Map<number, L.Marker>();
   private agencyDotLayers     = new Map<number, L.CircleMarker>();
-  private agencyZoneCircleMap = new Map<number, Map<string, L.Circle>>();
+  private agencyZoneCircleMap = new Map<number, Map<string, L.Path>>();
   private agencyZoneDetails   = new Map<number, any[]>();
   selectedAgencyStats: any = null;
   isLoadingAgencyDetail    = false;
@@ -728,10 +744,10 @@ export class AdminDashboard implements OnInit, OnDestroy {
     acceptTerms: true,
     address: { city: '', arrondissement: '', sector: '', neighborhood: '', street: '', doorNumber: '' },
   };
-  agentCities:          any[] = [];
-  agentArrondissements: any[] = [];
-  agentSectors:         any[] = [];
-  agentNeighborhoods:   any[] = [];
+  /** Adresse territoriale de l'agent (libellés + ids), saisie via app-territory-address. */
+  newAgentTerritory: TerritoryAddressValue = {};
+  /** Valeur de départ passée au composant — remise à zéro seulement à l'ouverture du formulaire. */
+  newAgentTerritoryInitial: TerritoryAddressValue = {};
   resolutionComment = '';
   resolveDialogVisible = false;
   resolveDialogIncidentId = '';
@@ -765,7 +781,9 @@ export class AdminDashboard implements OnInit, OnDestroy {
     let isInitialQuery = true;
     this.queryParamsSubscription = this.route.queryParamMap.subscribe((params) => {
       const tab = params.get("tab");
-      if (tab === "withdrawals" || tab === "agencies") {
+      // N'importe quel onglet existant peut être ouvert par lien (?tab=), notamment
+      // depuis une notification (voir notification-route.util.ts::ADMIN_TAB_BY_TYPE).
+      if (tab && tab !== this.activeTab && this.tabs.some((t) => t.id === tab)) {
         if (tab === "withdrawals") {
           this.showAdminStatistics();
         }
@@ -1368,7 +1386,8 @@ export class AdminDashboard implements OnInit, OnDestroy {
           clients: agency?.clients?.length || 0,
           collectors: agency?.employees?.length || 0,
           gestionnaires: 0,
-          zones: agency?.zoneActivite?.length || 0,
+          // Tous niveaux territoriaux + zones dessinées (zoneActivite ne liste que les quartiers).
+          zones: this.agencyZoneCount(agency),
           userId: agency?.userId,
           collectionsToday: 0,
           completionRate: 0,
@@ -1621,21 +1640,139 @@ export class AdminDashboard implements OnInit, OnDestroy {
   // chargées une fois — priorité sur OUAGA_COORDS (mock codé en dur, gardé en repli pour
   // les quartiers pas encore géolocalisés en base, voir scripts/addCoordinates.js).
   private quartierCoordsByName: Record<string, [number, number]> = {};
+  /** Coordonnées par id d'unité (ville, arrondissement, secteur, quartier) quand elles sont saisies. */
+  private territoryCoordById: Record<string, [number, number]> = {};
+  /** Quartiers géolocalisés rattachés à chaque unité parente (repli : centre de ses quartiers). */
+  private quartierCoordsByParent: Record<string, [number, number][]> = {};
 
   private loadQuartierCoords(): void {
-    this.territoryService.getAllNeighborhoods().subscribe({
-      next: (quartiers) => {
-        quartiers.forEach((q: any) => {
-          if (q?.name && typeof q.latitude === 'number' && typeof q.longitude === 'number') {
-            this.quartierCoordsByName[q.name] = [q.latitude, q.longitude];
-          }
-        });
-        // Les pins/zones ont pu être dessinés avant la fin de cet appel (indépendant de
-        // loadAgenciesForMap) — redessine avec les vraies coordonnées une fois reçues.
-        if (this.map) this.initTerritorialMap();
-      },
-      error: () => {},
+    const coordOf = (u: any): [number, number] | null =>
+      typeof u?.latitude === 'number' && typeof u?.longitude === 'number' ? [u.latitude, u.longitude] : null;
+    const idOf = (v: any): string => (v && typeof v === 'object' ? v.id ?? v._id : v) ?? '';
+    const safe = <T>(o: Observable<T[]>) => o.pipe(catchError(() => of([] as T[])));
+
+    forkJoin({
+      quartiers: safe(this.territoryService.getAllNeighborhoods()),
+      secteurs: safe(this.territoryService.getAllSectors()),
+      arrondissements: safe(this.territoryService.getAllArrondissements()),
+      villes: safe(this.territoryService.getAllCities()),
+    }).subscribe(({ quartiers, secteurs, arrondissements, villes }) => {
+      [...secteurs, ...arrondissements, ...villes].forEach((u: any) => {
+        const c = coordOf(u);
+        if (c && u?.id) this.territoryCoordById[String(u.id)] = c;
+      });
+      quartiers.forEach((q: any) => {
+        const c = coordOf(q);
+        if (!c) return;
+        if (q?.name) this.quartierCoordsByName[q.name] = c;
+        if (q?.id) this.territoryCoordById[String(q.id)] = c;
+        // Rattache le quartier à chacun de ses parents connus.
+        for (const parent of [q.sectorId ?? q.sector, q.arrondissementId, q.cityId]) {
+          const pid = String(idOf(parent) || '');
+          if (pid) (this.quartierCoordsByParent[pid] ??= []).push(c);
+        }
+      });
+      // Les pins/zones ont pu être dessinés avant la fin de ces appels (indépendants de
+      // loadAgenciesForMap) — redessine avec les vraies coordonnées une fois reçues.
+      if (this.map) this.initTerritorialMap();
     });
+  }
+
+  // ── Zones d'intervention (tous niveaux territoriaux) ──────
+
+  private static readonly ZONE_LEVEL_LABELS: Record<MapZoneLevel, string> = {
+    city: 'Ville', arrondissement: 'Arrondissement', sector: 'Secteur', neighborhood: 'Quartier',
+  };
+  /** Rayon approximatif du cercle selon l'étendue de l'unité. */
+  private static readonly ZONE_LEVEL_RADIUS: Record<MapZoneLevel, number> = {
+    neighborhood: 450, sector: 900, arrondissement: 2000, city: 5000,
+  };
+
+  /**
+   * Zones d'intervention d'une agence, même fusion que le backend
+   * (services/agency.js::_mergeZoneDetails) : `zoneDetails` (ville, arrondissement, secteur
+   * ou quartier) + anciens noms de quartiers de `zoneActivite` sans détail associé.
+   * `zoneActivite` seul ne contient QUE les quartiers : une agence couvrant un secteur ou
+   * une ville y apparaissait avec 0 zone.
+   */
+  mapZonesOf(agency: any): MapZone[] {
+    const details: any[] = Array.isArray(agency?.zoneDetails) ? agency.zoneDetails : [];
+    const zones: MapZone[] = details.map((z) => {
+      const level = (z.territoryLevel || 'neighborhood') as MapZoneLevel;
+      const name = z.territoryName || z.neighborhood || z.sector || z.arrondissement || z.city || '—';
+      const territoryId = z.territoryId ? String(z.territoryId) : undefined;
+      return { key: `${level}:${territoryId ?? name}`, name, level, territoryId, city: z.city };
+    });
+    const detailedNames = new Set(zones.filter((z) => z.level === 'neighborhood').map((z) => z.name));
+    const legacy: string[] = Array.isArray(agency?.zoneActivite) ? agency.zoneActivite : [];
+    legacy
+      .filter((n) => n && typeof n === 'string' && !detailedNames.has(n))
+      .forEach((name) => zones.push({ key: `neighborhood:${name}`, name, level: 'neighborhood' }));
+    return zones;
+  }
+
+  /** Zones territoriales + zones dessinées sur la carte. */
+  agencyZoneCount(agency: any): number {
+    return this.mapZonesOf(agency).length + (Array.isArray(agency?.drawnZones) ? agency.drawnZones.length : 0);
+  }
+
+  zoneLevelLabel(level: MapZoneLevel): string {
+    return AdminDashboard.ZONE_LEVEL_LABELS[level] ?? '';
+  }
+
+  /** « Wemtenga » pour un quartier ; « Ville · Bobo-Dioulasso », « Secteur 4 »… sinon. */
+  zoneDisplayName(z: MapZone): string {
+    if (z.level === 'neighborhood') return z.name;
+    const label = this.zoneLevelLabel(z.level);
+    return z.name.toLowerCase().startsWith(label.toLowerCase()) ? z.name : `${label} · ${z.name}`;
+  }
+
+  /** Répartition lisible pour la liste : « 1 ville, 2 secteurs, 1 zone dessinée ». */
+  agencyZoneSummary(agency: any): string {
+    const counts: Record<MapZoneLevel, number> = { city: 0, arrondissement: 0, sector: 0, neighborhood: 0 };
+    this.mapZonesOf(agency).forEach((z) => counts[z.level]++);
+    const plural = (n: number, s: string, p: string) => `${n} ${n > 1 ? p : s}`;
+    const parts = [
+      counts.city && plural(counts.city, 'ville', 'villes'),
+      counts.arrondissement && plural(counts.arrondissement, 'arrondissement', 'arrondissements'),
+      counts.sector && plural(counts.sector, 'secteur', 'secteurs'),
+      counts.neighborhood && plural(counts.neighborhood, 'quartier', 'quartiers'),
+      agency?.drawnZones?.length && plural(agency.drawnZones.length, 'zone dessinée', 'zones dessinées'),
+    ].filter(Boolean);
+    return parts.length ? parts.join(', ') : 'Aucune zone';
+  }
+
+  /** Position réelle de l'unité ; à défaut, centre de ses quartiers géolocalisés. */
+  private mapZoneCoord(z: MapZone): [number, number] | undefined {
+    if (z.territoryId && this.territoryCoordById[z.territoryId]) return this.territoryCoordById[z.territoryId];
+    if (z.level === 'neighborhood') return this._zoneCoord(z.name);
+    const children = z.territoryId ? this.quartierCoordsByParent[z.territoryId] : undefined;
+    if (children?.length) {
+      return [
+        children.reduce((s, c) => s + c[0], 0) / children.length,
+        children.reduce((s, c) => s + c[1], 0) / children.length,
+      ];
+    }
+    return undefined;
+  }
+
+  /** Polygones dessinés (GeoJSON [lng, lat]) convertis en [lat, lng] pour Leaflet. */
+  private drawnZoneLatLngs(dz: any): [number, number][] {
+    const ring: number[][] = dz?.polygon?.coordinates?.[0] ?? [];
+    return ring.filter((p) => p?.length >= 2).map((p) => [p[1], p[0]] as [number, number]);
+  }
+
+  /** Centre de toutes les zones placées d'une agence (unités + zones dessinées). */
+  private agencyZonesCentroid(agency: any, index: number): [number, number] {
+    const pts: [number, number][] = this.mapZonesOf(agency)
+      .map((z) => this.mapZoneCoord(z))
+      .filter(Boolean) as [number, number][];
+    (agency?.drawnZones ?? []).forEach((dz: any) => {
+      const ll = this.drawnZoneLatLngs(dz);
+      if (ll.length) pts.push([ll.reduce((s, c) => s + c[0], 0) / ll.length, ll.reduce((s, c) => s + c[1], 0) / ll.length]);
+    });
+    if (!pts.length) return this.fallbackCoord('', index);
+    return [pts.reduce((s, c) => s + c[0], 0) / pts.length, pts.reduce((s, c) => s + c[1], 0) / pts.length];
   }
 
   /** Vraie géolocalisation du quartier si connue, sinon repli sur le mock OUAGA_COORDS. */
@@ -1726,58 +1863,66 @@ export class AdminDashboard implements OnInit, OnDestroy {
 
     this.agenciesGeoData.forEach((agency: any, index: number) => {
       const color    = this.AGENCY_PALETTE[index % this.AGENCY_PALETTE.length];
-      const zones: string[] = agency?.zoneActivite ?? [];
+      const zones: MapZone[] = this.mapZonesOf(agency);
+      const drawnZones: any[] = Array.isArray(agency?.drawnZones) ? agency.drawnZones : [];
+      const zoneTotal = zones.length + drawnZones.length;
       const name: string    = agency?.name ?? `Agence ${index + 1}`;
-      const hood: string    = agency?.address?.neighborhood ?? zones[0] ?? '';
+      const hood: string    = agency?.address?.neighborhood
+        ?? zones.find((z) => z.level === 'neighborhood')?.name ?? '';
       const initials: string = name.split(' ')
         .filter((w: string) => w.length > 2)
         .map((w: string) => w[0]).join('').slice(0, 2).toUpperCase()
         || name.slice(0, 2).toUpperCase();
 
-      const circles: L.Circle[] = [];
-      const zoneCircleMap = new Map<string, L.Circle>();
+      const circles: L.Path[] = [];
+      const zoneCircleMap = new Map<string, L.Path>();
+      const zoneStyle = { color, fillColor: color, fillOpacity: 0.15, weight: 1.5, opacity: 0.55 };
 
-      // ── Zone circles (stocker par index) ──
-      zones.forEach((zone: string) => {
-        const coords = this._zoneCoord(zone) ?? this.fallbackCoord(zone, index);
-        if (!coords) return;
-
-        const circle = L.circle(coords, {
-          radius: 450,
-          color,
-          fillColor: color,
-          fillOpacity: 0.15,
-          weight: 1.5,
-          opacity: 0.55,
-        });
-
-        circle.bindTooltip(this.buildBasicZoneTooltip(zone, name, color), {
-          sticky: true, direction: 'top', className: 'map-tt',
-        });
-
-        circle.on('mouseover', () => {
+      const wireZoneLayer = (layer: L.Path, tooltipHtml: string, key: string) => {
+        layer.bindTooltip(tooltipHtml, { sticky: true, direction: 'top', className: 'map-tt' });
+        layer.on('mouseover', () => {
           if (this.selectedAgencyIndex !== null && this.selectedAgencyIndex !== index) return;
-          circle.setStyle({ fillOpacity: 0.6, weight: 3 });
+          layer.setStyle({ fillOpacity: 0.6, weight: 3 });
         });
-        circle.on('mouseout', () => {
+        layer.on('mouseout', () => {
           const isSelected = this.selectedAgencyIndex === index;
-          circle.setStyle({
+          layer.setStyle({
             fillOpacity: isSelected ? 0.42 : 0.15,
             weight:      isSelected ? 2.5  : 1.5,
             opacity:     isSelected ? 0.88 : 0.55,
           });
         });
-        circle.on('click', () => this.selectAgencyOnMap(agency, index));
-        circle.addTo(this.map!);
-        circles.push(circle);
-        zoneCircleMap.set(zone, circle);
+        layer.on('click', () => this.selectAgencyOnMap(agency, index));
+        layer.addTo(this.map!);
+        circles.push(layer);
+        zoneCircleMap.set(key, layer);
+      };
+
+      // ── Unités territoriales (ville, arrondissement, secteur, quartier) ──
+      // Cercle proportionné au niveau. Un ancien quartier non géolocalisé garde le repli
+      // approximatif d'avant ; une unité plus large sans coordonnées n'est pas placée
+      // (mieux que de la dessiner au mauvais endroit) mais reste comptée et listée.
+      zones.forEach((zone) => {
+        const coords = this.mapZoneCoord(zone)
+          ?? (zone.level === 'neighborhood' && !zone.territoryId ? this.fallbackCoord(zone.name, index) : undefined);
+        if (!coords) return;
+        const circle = L.circle(coords, { radius: AdminDashboard.ZONE_LEVEL_RADIUS[zone.level], ...zoneStyle });
+        wireZoneLayer(circle, this.buildBasicZoneTooltip(this.zoneDisplayName(zone), name, color), zone.name);
+      });
+
+      // ── Zones dessinées librement sur la carte (T12) ──
+      drawnZones.forEach((dz: any) => {
+        const latlngs = this.drawnZoneLatLngs(dz);
+        if (latlngs.length < 3) return;
+        const polygon = L.polygon(latlngs, zoneStyle);
+        wireZoneLayer(polygon, this.buildBasicZoneTooltip(`${dz.name} (zone dessinée)`, name, color), `drawn:${dz.name}`);
       });
 
       this.agencyZoneLayers.set(index, circles);
       this.agencyZoneCircleMap.set(index, zoneCircleMap);
 
       // ── Dot centre de zone ──
-      const centroid = this.getZoneCentroid(zones, index);
+      const centroid = this.agencyZonesCentroid(agency, index);
       const dot = L.circleMarker(centroid, {
         radius: 5,
         fillColor: '#fff',
@@ -1830,9 +1975,10 @@ export class AdminDashboard implements OnInit, OnDestroy {
             <div class="popup-row"><i class="material-icons">location_on</i>&nbsp;${hood || agency?.address?.city || '—'}</div>
             ${agency?.slogan ? `<div class="popup-slogan">"${agency.slogan}"</div>` : ''}
             <div class="popup-zones">
-              <div class="popup-zones-label">Zones d'intervention (${zones.length})</div>
+              <div class="popup-zones-label">Zones d'intervention (${zoneTotal})</div>
               <div class="popup-zones-list">
-                ${zones.map((z: string) => `<span class="zone-chip" style="border-color:${color};color:${color}">${z}</span>`).join('')}
+                ${zones.map((z) => `<span class="zone-chip" style="border-color:${color};color:${color}">${this.zoneDisplayName(z)}</span>`).join('')}
+                ${drawnZones.map((dz: any) => `<span class="zone-chip" style="border-color:${color};color:${color}">✎ ${dz.name}</span>`).join('')}
               </div>
             </div>
           </div>
@@ -1889,6 +2035,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
 
     this.selectedAgencyIndex     = index;
     this.selectedAgency          = agency;
+    this.selectedAgencyZones     = this.mapZonesOf(agency);
     this.selectedAgencyStats     = null;
     this.isLoadingAgencyDetail   = true;
     if (agency?._id) {
@@ -1896,9 +2043,11 @@ export class AdminDashboard implements OnInit, OnDestroy {
       this.loadSelectedAgencyZones(agency._id, index, color);
     }
 
-    // FlyTo centroïde des zones
-    const centroid = this.getZoneCentroid(agency?.zoneActivite ?? [], index);
-    this.map?.flyTo(centroid, 14, { duration: 1.1 });
+    // FlyTo centroïde des zones — moins zoomé si l'agence couvre des unités larges.
+    const centroid = this.agencyZonesCentroid(agency, index);
+    const levels = new Set(this.mapZonesOf(agency).map((z) => z.level));
+    const zoom = levels.has('city') ? 11 : levels.has('arrondissement') ? 12 : levels.has('sector') ? 13 : 14;
+    this.map?.flyTo(centroid, zoom, { duration: 1.1 });
   }
 
   deselectAgency(): void {
@@ -2030,16 +2179,6 @@ export class AdminDashboard implements OnInit, OnDestroy {
   }
 
   // ── Helpers carte ────────────────────────────────────────
-
-  getZoneCentroid(zones: string[], fallbackIndex: number): [number, number] {
-    const coords = (zones ?? [])
-      .map((z: string) => this._zoneCoord(z))
-      .filter(Boolean) as [number, number][];
-    if (!coords.length) return this.fallbackCoord('', fallbackIndex);
-    const lat = coords.reduce((s, c) => s + c[0], 0) / coords.length;
-    const lng = coords.reduce((s, c) => s + c[1], 0) / coords.length;
-    return [lat, lng];
-  }
 
   getAgencyAudit(name: string) {
     return this.agencyAudits.find(a => a.name === name) ?? null;
@@ -2619,8 +2758,45 @@ export class AdminDashboard implements OnInit, OnDestroy {
   getRecentIncidents(): Incident[] {
     if (!this.incidents?.length) return [];
     return [...this.incidents]
-      .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+      .sort((a, b) => this.incidentTime(b) - this.incidentTime(a))
       .slice(0, 5);
+  }
+
+  /** Date d'un signalement : l'API renvoie les documents bruts (createdAt), `date`
+   * n'existe que sur l'ancien format. */
+  incidentDate(incident: any): string | Date | null {
+    return incident?.createdAt ?? incident?.date ?? incident?.reportedAt ?? null;
+  }
+
+  private incidentTime(incident: any): number {
+    const t = new Date(this.incidentDate(incident) ?? 0).getTime();
+    return Number.isNaN(t) ? 0 : t;
+  }
+
+  /** « il y a 5 min », « il y a 3 h », « hier », sinon date courte. */
+  timeAgo(value: string | Date | null): string {
+    if (!value) return '';
+    const date = new Date(value);
+    const diff = Date.now() - date.getTime();
+    if (Number.isNaN(diff)) return '';
+    const min = Math.floor(diff / 60000);
+    if (min < 1) return "à l'instant";
+    if (min < 60) return `il y a ${min} min`;
+    const h = Math.floor(min / 60);
+    if (h < 24) return `il y a ${h} h`;
+    const d = Math.floor(h / 24);
+    if (d === 1) return 'hier';
+    if (d < 7) return `il y a ${d} j`;
+    return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+  }
+
+  /** Total collecté (t) de la répartition des déchets. */
+  get wasteTotal(): number {
+    return (this.wasteStatistics ?? []).reduce((s, w) => s + (Number(w.quantity) || 0), 0);
+  }
+
+  getTrendLabel(trend: string): string {
+    return ({ up: 'En hausse', down: 'En baisse', stable: 'Stable' } as Record<string, string>)[trend] ?? 'Stable';
   }
 
   getSeverityIcon(severity: string): string {
@@ -3151,23 +3327,55 @@ export class AdminDashboard implements OnInit, OnDestroy {
    * ce qui marquerait à tort le formulaire comme modifié. */
   private originalEditUserSnapshot: string | null = null;
 
-  private snapshotEditableUserFields(u: any): string {
+  /** Adresse territoriale du drawer d'édition : valeur initiale (injectée une seule fois
+   * à l'ouverture) et choix courant (null tant que rien n'a été modifié). */
+  editUserTerritoryInitial: TerritoryAddressValue = {};
+  editUserTerritory: TerritoryAddressValue | null = null;
+
+  private territoryOfUser(u: any): TerritoryAddressValue {
+    const a = u?.address ?? {};
+    const id = (v: any) => (v ? String(v?._id ?? v?.id ?? v) : undefined);
+    return {
+      countryId: id(a.countryId),
+      city: a.city || "",
+      cityId: id(a.cityId),
+      arrondissement: a.arrondissement || "",
+      arrondissementId: id(a.arrondissementId),
+      sector: a.sector || "",
+      sectorId: id(a.sectorId),
+      neighborhood: a.neighborhood || "",
+      neighborhoodId: id(a.neighborhoodId),
+    };
+  }
+
+  private prepareEditUserTerritory(): void {
+    this.editUserTerritoryInitial = this.territoryOfUser(this.selectedUser);
+    this.editUserTerritory = null;
+  }
+
+  onEditUserTerritoryChange(t: TerritoryAddressValue): void {
+    this.editUserTerritory = t;
+  }
+
+  private snapshotEditableUserFields(u: any, territory?: TerritoryAddressValue | null): string {
+    const t = territory ?? this.territoryOfUser(u);
     return JSON.stringify({
       firstName: u?.firstName,
       lastName: u?.lastName,
       phone: u?.phone,
       address: {
         street: u?.address?.street,
-        city: u?.address?.city,
-        neighborhood: u?.address?.neighborhood,
-        sector: u?.address?.sector,
+        city: t.city || "",
+        arrondissement: t.arrondissement || "",
+        sector: t.sector || "",
+        neighborhood: t.neighborhood || "",
       },
     });
   }
 
   hasUserEditChanges(): boolean {
     if (!this.originalEditUserSnapshot) return true;
-    return this.snapshotEditableUserFields(this.selectedUser) !== this.originalEditUserSnapshot;
+    return this.snapshotEditableUserFields(this.selectedUser, this.editUserTerritory) !== this.originalEditUserSnapshot;
   }
 
   openEditUserDrawer(): void {
@@ -3176,6 +3384,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
     this.isEditingUser = true;
     this.visible1 = false;
     this.visibleEditUserDrawer = true;
+    this.prepareEditUserTerritory();
     this.originalEditUserSnapshot = this.snapshotEditableUserFields(this.selectedUser);
   }
 
@@ -3196,10 +3405,23 @@ export class AdminDashboard implements OnInit, OnDestroy {
       address: {
         ...(this.selectedUser.address ?? {}),
         street: this.selectedUser.address?.street?.trim() || "",
-        city: this.selectedUser.address?.city?.trim() || "",
-        neighborhood: this.selectedUser.address?.neighborhood?.trim() || "",
+        // Découpage dynamique : un niveau absent sous la ville choisie est vidé
+        // (libellé ET référence), jamais conservé de l'ancienne adresse.
+        ...(this.editUserTerritory
+          ? {
+              countryId: this.editUserTerritory.countryId || null,
+              city: this.editUserTerritory.city || "",
+              cityId: this.editUserTerritory.cityId || null,
+              arrondissement: this.editUserTerritory.arrondissement || "",
+              arrondissementId: this.editUserTerritory.arrondissementId || null,
+              sector: this.editUserTerritory.sector || "",
+              sectorId: this.editUserTerritory.sectorId || null,
+              neighborhood: this.editUserTerritory.neighborhood || "",
+              neighborhoodId: this.editUserTerritory.neighborhoodId || null,
+            }
+          : {}),
       },
-    };
+    } as any;
 
     this.adminService.updateUserProfile(this.selectedUser._id, updates).subscribe({
       next: (response: any) => {
@@ -3239,6 +3461,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
     this.isEditingUser = true;
     this.visible1 = false;
     this.visibleEditUserDrawer = true;
+    this.prepareEditUserTerritory();
     this.originalEditUserSnapshot = this.snapshotEditableUserFields(this.selectedUser);
   }
 
@@ -3957,54 +4180,21 @@ export class AdminDashboard implements OnInit, OnDestroy {
       acceptTerms: true,
       address: { city: '', arrondissement: '', sector: '', neighborhood: '', street: '', doorNumber: '' },
     };
-    this.agentArrondissements = [];
-    this.agentSectors         = [];
-    this.agentNeighborhoods   = [];
+    this.newAgentTerritory = {};
+    this.newAgentTerritoryInitial = {};
     this.showAgentPassword        = false;
     this.showAgentConfirmPassword = false;
     this.visibleAddAgentDrawer = true;
-    this.territoryService.getAllCities().subscribe({
-      next: (cities) => { this.agentCities = cities; },
-      error: () => { this.agentCities = []; },
-    });
   }
 
-  onAgentCityChange(): void {
-    this.agentArrondissements = [];
-    this.agentSectors         = [];
-    this.agentNeighborhoods   = [];
-    this.newAgentData.address.arrondissement = '';
-    this.newAgentData.address.sector         = '';
-    this.newAgentData.address.neighborhood   = '';
-    const city = this.agentCities.find(c => c.name === this.newAgentData.address.city);
-    if (!city) return;
-    this.territoryService.getArrondissementsByCity(city.id).subscribe({
-      next: (arr) => { this.agentArrondissements = arr; },
-      error: () => { this.agentArrondissements = []; },
-    });
-  }
-
-  onAgentArrondissementChange(): void {
-    this.agentSectors       = [];
-    this.agentNeighborhoods = [];
-    this.newAgentData.address.sector       = '';
-    this.newAgentData.address.neighborhood = '';
-    const arr = this.agentArrondissements.find(a => a.name === this.newAgentData.address.arrondissement);
-    if (!arr) return;
-    this.territoryService.getSectorsByArrondissement(arr.id).subscribe({
-      next: (sectors) => { this.agentSectors = sectors; },
-      error: () => { this.agentSectors = []; },
-    });
-  }
-
-  onAgentSectorChange(): void {
-    this.agentNeighborhoods = [];
-    this.newAgentData.address.neighborhood = '';
-    const sec = this.agentSectors.find(s => s.name === this.newAgentData.address.sector);
-    if (!sec) return;
-    this.territoryService.getNeighborhoodsBySector(sec.id).subscribe({
-      next: (quartiers) => { this.agentNeighborhoods = quartiers; },
-      error: () => { this.agentNeighborhoods = []; },
+  /** Découpage dynamique : reçoit l'adresse complète (libellés + ids) à chaque choix. */
+  onAgentTerritoryChange(t: TerritoryAddressValue): void {
+    this.newAgentTerritory = t;
+    Object.assign(this.newAgentData.address, {
+      city: t.city ?? '',
+      arrondissement: t.arrondissement ?? '',
+      sector: t.sector ?? '',
+      neighborhood: t.neighborhood ?? '',
     });
   }
 
@@ -4037,6 +4227,12 @@ export class AdminDashboard implements OnInit, OnDestroy {
         arrondissement: d.address.arrondissement,
         sector:         d.address.sector,
         neighborhood:   d.address.neighborhood,
+        // Références territoriales (models/user.js::address.*Id), comme la fiche employé.
+        ...(this.newAgentTerritory.countryId ? { countryId: this.newAgentTerritory.countryId } : {}),
+        ...(this.newAgentTerritory.cityId ? { cityId: this.newAgentTerritory.cityId } : {}),
+        ...(this.newAgentTerritory.arrondissementId ? { arrondissementId: this.newAgentTerritory.arrondissementId } : {}),
+        ...(this.newAgentTerritory.sectorId ? { sectorId: this.newAgentTerritory.sectorId } : {}),
+        ...(this.newAgentTerritory.neighborhoodId ? { neighborhoodId: this.newAgentTerritory.neighborhoodId } : {}),
         street:         d.address.street,
         doorNumber:     d.address.doorNumber || 'N/A',
         longitude:      -1.5339,

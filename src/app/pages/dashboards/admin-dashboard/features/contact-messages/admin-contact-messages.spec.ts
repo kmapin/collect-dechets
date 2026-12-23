@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AdminContactMessages } from './admin-contact-messages';
 import { ContactMessage, ContactMessageService } from '../../../../../services/contact-message.service';
@@ -47,5 +47,16 @@ describe('AdminContactMessages (T80)', () => {
     expect(service.setStatus).toHaveBeenCalledWith('m1', 'traite');
     expect(service.list).toHaveBeenCalledTimes(2);
     expect(c.replyLink(c.items()[0])).toContain('mailto:awa@example.com');
+  });
+
+  it('ouvre et met en évidence le message ciblé par une notification (?message=)', () => {
+    TestBed.overrideProvider(ActivatedRoute, { useValue: { queryParamMap: of(convertToParamMap({ message: 'm1' })) } });
+    const fixture = TestBed.createComponent(AdminContactMessages);
+    fixture.detectChanges();
+    expect(service.list).toHaveBeenCalledWith({ status: '', page: 1, limit: 20 });
+    expect(fixture.componentInstance.expandedId()).toBe('m1');
+    const li: HTMLElement = fixture.nativeElement.querySelector('#contact-msg-m1');
+    expect(li.classList).toContain('highlight');
+    expect(li.textContent).toContain('Bug');
   });
 });

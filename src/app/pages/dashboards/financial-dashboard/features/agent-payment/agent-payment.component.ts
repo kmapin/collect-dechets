@@ -11,6 +11,7 @@ import { SESSION_SERVICE } from '../../data-access/tokens/session.token';
 import { EXPORT_SERVICE } from '../../data-access/tokens/export.token';
 import { ExportColumn } from '../../data-access/contracts/export.service';
 import { formatMontantXof } from '../../utils/money.util';
+import { couleurAvatar, initiales } from '../../utils/avatar.util';
 import { formatFrDateTime } from '../../../../../shared/format.util';
 import { ScrollLockDirective } from '../../../../../shared/scroll-lock.directive';
 import { SearchFilterComponent } from '../../shared/filters/search-filter/search-filter.component';
@@ -104,6 +105,8 @@ export class AgentPaymentComponent implements OnInit, OnDestroy {
   readonly erreurEnregistrement = signal<string | null>(null);
 
   readonly formatMontant = formatMontantXof;
+  readonly initiales = initiales;
+  readonly couleurAvatar = couleurAvatar;
   readonly formatDate = formatFrDateTime;
   readonly badgeStatut = badgePaiementAgent;
 

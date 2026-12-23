@@ -1,38 +1,55 @@
-<div class="info-tab" *ngIf="!loading && client as c; else squelette">
-  <dl class="info-tab__grid">
-    <div class="info-tab__field">
-      <dt>Nom</dt>
-      <dd>{{ c.nom }}</dd>
-    </div>
-    <div class="info-tab__field">
-      <dt>Prénom</dt>
-      <dd>{{ c.prenom }}</dd>
-    </div>
-    <div class="info-tab__field">
-      <dt>Quartier</dt>
-      <dd>{{ c.quartier ?? '—' }}</dd>
-    </div>
-    <div class="info-tab__field">
-      <dt>Téléphone</dt>
-      <dd>{{ c.telephone ?? '—' }}</dd>
-    </div>
-    <div class="info-tab__field">
-      <dt>Statut</dt>
-      <dd>
-        <app-status-badge [label]="badgeStatut(c.statut).label" [icon]="badgeStatut(c.statut).icon" [variant]="badgeStatut(c.statut).variant" />
-      </dd>
-    </div>
-    <div class="info-tab__field" *ngIf="c.dateCreation">
-      <dt>Client depuis</dt>
-      <dd>{{ c.dateCreation | date:'dd/MM/yyyy HH:mm' }}</dd>
-    </div>
-  </dl>
-</div>
-
-<ng-template #squelette>
-  <div class="info-tab__grid" aria-hidden="true">
-    <div class="info-tab__field" *ngFor="let i of [0, 1, 2, 3, 4, 5]">
-      <span class="info-tab__skeleton-line"></span>
+<div class="fin-card info-tab">
+  <div class="fin-card__head">
+    <div class="fin-card__title">
+      <i class="material-icons" aria-hidden="true">badge</i>
+      <div>
+        <h3>Informations générales</h3>
+        <p>Coordonnées et statut de l'abonné, en lecture seule.</p>
+      </div>
     </div>
   </div>
-</ng-template>
+  <div class="fin-card__body">
+    @if (!loading && client; as c) {
+      <dl class="info-tab__grid">
+        <div class="info-tab__field">
+          <span class="info-tab__icon"><i class="material-icons" aria-hidden="true">person</i></span>
+          <div><dt>Nom</dt><dd>{{ c.nom }}</dd></div>
+        </div>
+        <div class="info-tab__field">
+          <span class="info-tab__icon"><i class="material-icons" aria-hidden="true">person_outline</i></span>
+          <div><dt>Prénom</dt><dd>{{ c.prenom }}</dd></div>
+        </div>
+        <div class="info-tab__field">
+          <span class="info-tab__icon"><i class="material-icons" aria-hidden="true">call</i></span>
+          <div><dt>Téléphone</dt><dd>{{ c.telephone ?? "—" }}</dd></div>
+        </div>
+        <div class="info-tab__field">
+          <span class="info-tab__icon"><i class="material-icons" aria-hidden="true">place</i></span>
+          <div><dt>Quartier</dt><dd>{{ c.quartier ?? "—" }}</dd></div>
+        </div>
+        <div class="info-tab__field">
+          <span class="info-tab__icon"><i class="material-icons" aria-hidden="true">verified_user</i></span>
+          <div>
+            <dt>Statut</dt>
+            <dd><app-status-badge [label]="badgeStatut(c.statut).label" [icon]="badgeStatut(c.statut).icon" [variant]="badgeStatut(c.statut).variant" /></dd>
+          </div>
+        </div>
+        @if (c.dateCreation) {
+          <div class="info-tab__field">
+            <span class="info-tab__icon"><i class="material-icons" aria-hidden="true">event</i></span>
+            <div><dt>Client depuis</dt><dd>{{ c.dateCreation | date: "dd/MM/yyyy HH:mm" }}</dd></div>
+          </div>
+        }
+      </dl>
+    } @else {
+      <div class="info-tab__grid" aria-hidden="true">
+        @for (i of [0, 1, 2, 3, 4, 5]; track i) {
+          <div class="info-tab__field">
+            <span class="info-tab__icon"></span>
+            <span class="info-tab__skeleton-line"></span>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

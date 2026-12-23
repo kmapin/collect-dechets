@@ -1,0 +1,39 @@
+@if (total > 0) {
+  <div class="fin-pager">
+    <div class="fin-pager__info">
+      <span>{{ debut }}–{{ fin }} sur <strong>{{ total }}</strong> {{ total > 1 ? pluriel : singulier }}</span>
+      @if (pageSizes.length) {
+        <label class="fin-pager__size">
+          Afficher
+          <select [value]="pageSize" (change)="changerTaille($any($event.target).value)">
+            @for (t of pageSizes; track t) {
+              <option [value]="t" [selected]="t === pageSize">{{ t }}</option>
+            }
+          </select>
+          par page
+        </label>
+      }
+    </div>
+    @if (totalPages > 1) {
+      <nav class="fin-pager__nav" aria-label="Pagination">
+        <button type="button" [disabled]="page <= 1" (click)="aller(page - 1)" aria-label="Page précédente">
+          <i class="material-icons" aria-hidden="true">chevron_left</i>
+        </button>
+        @if (numeros[0] > 1) {
+          <button type="button" (click)="aller(1)">1</button>
+          @if (numeros[0] > 2) { <span class="fin-pager__gap">…</span> }
+        }
+        @for (p of numeros; track p) {
+          <button type="button" [class.active]="p === page" [attr.aria-current]="p === page ? 'page' : null" (click)="aller(p)">{{ p }}</button>
+        }
+        @if (numeros[numeros.length - 1] < totalPages) {
+          @if (numeros[numeros.length - 1] < totalPages - 1) { <span class="fin-pager__gap">…</span> }
+          <button type="button" (click)="aller(totalPages)">{{ totalPages }}</button>
+        }
+        <button type="button" [disabled]="page >= totalPages" (click)="aller(page + 1)" aria-label="Page suivante">
+          <i class="material-icons" aria-hidden="true">chevron_right</i>
+        </button>
+      </nav>
+    }
+  </div>
+}

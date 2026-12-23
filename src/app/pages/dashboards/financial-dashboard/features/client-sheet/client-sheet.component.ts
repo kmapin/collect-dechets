@@ -10,6 +10,9 @@ import { InfoTabComponent } from './tabs/info-tab/info-tab.component';
 import { BillingTabComponent } from './tabs/billing-tab/billing-tab.component';
 import { SubscriptionTabComponent } from './tabs/subscription-tab/subscription-tab.component';
 import { ErrorStateComponent } from '../../shared/states/error-state/error-state.component';
+import { StatusBadgeComponent } from '../../shared/status-badge/status-badge.component';
+import { badgeStatutClient } from '../../shared/status-badge/status-badge.util';
+import { couleurAvatar, initiales } from '../../utils/avatar.util';
 
 type OngletClientSheet = 'info' | 'facturation' | 'abonnements';
 
@@ -17,7 +20,7 @@ type OngletClientSheet = 'info' | 'facturation' | 'abonnements';
 @Component({
   selector: 'app-client-sheet',
   standalone: true,
-  imports: [CommonModule, RouterModule, InfoTabComponent, BillingTabComponent, SubscriptionTabComponent, ErrorStateComponent],
+  imports: [CommonModule, RouterModule, InfoTabComponent, BillingTabComponent, SubscriptionTabComponent, ErrorStateComponent, StatusBadgeComponent],
   templateUrl: './client-sheet.component.html',
   styleUrl: './client-sheet.component.scss',
 })
@@ -33,6 +36,10 @@ export class ClientSheetComponent {
     this.route.paramMap.pipe(map(params => params.get('idClient') ?? '')),
     { initialValue: this.route.snapshot.paramMap.get('idClient') ?? '' },
   );
+
+  readonly badgeStatut = badgeStatutClient;
+  readonly initiales = initiales;
+  readonly couleurAvatar = couleurAvatar;
 
   readonly client = signal<Client | null>(null);
   readonly chargement = signal(true);

@@ -1,55 +1,74 @@
 <section class="fin-client-sheet" aria-label="Fiche client">
-  <app-error-state *ngIf="erreur() as message" [message]="message" (retry)="reessayer()" />
+  <a routerLink="/dashboard/financial/clients" class="fin-client-sheet__back">
+    <i class="material-icons" aria-hidden="true">arrow_back</i>
+    Abonnés
+  </a>
 
-  <ng-container *ngIf="!erreur()">
-    <div class="fin-client-sheet__breadcrumb">
-      <a routerLink="/dashboard/financial/clients" class="fin-client-sheet__back">
-        <i class="material-icons" aria-hidden="true">arrow_back</i>
-        Abonnés
-      </a>
-    </div>
-
-    <header class="fin-client-sheet__header">
-      <h2 *ngIf="client() as c">{{ c.nom }} {{ c.prenom }}</h2>
-      <div class="fin-client-sheet__skeleton-title" *ngIf="chargement()" aria-hidden="true"></div>
+  @if (erreur(); as message) {
+    <app-error-state [message]="message" (retry)="reessayer()" />
+  } @else {
+    <header class="fin-card fin-client-sheet__hero">
+      @if (client(); as c) {
+        @let nom = c.nom + ' ' + c.prenom;
+        <span class="fin-client-sheet__avatar" [style.background]="couleurAvatar(nom)">{{ initiales(nom) }}</span>
+        <div class="fin-client-sheet__hero-main">
+          <span class="fin-client-sheet__eyebrow">Fiche abonné</span>
+          <h2>{{ nom }}</h2>
+          <div class="fin-client-sheet__meta">
+            @if (c.telephone) {
+              <span><i class="material-icons" aria-hidden="true">call</i>{{ c.telephone }}</span>
+            }
+            @if (c.quartier) {
+              <span><i class="material-icons" aria-hidden="true">place</i>{{ c.quartier }}</span>
+            }
+            @if (c.dateCreation) {
+              <span><i class="material-icons" aria-hidden="true">event</i>Client depuis le {{ c.dateCreation | date: "dd/MM/yyyy" }}</span>
+            }
+          </div>
+        </div>
+        <app-status-badge [label]="badgeStatut(c.statut).label" [icon]="badgeStatut(c.statut).icon" [variant]="badgeStatut(c.statut).variant" />
+      } @else if (chargement()) {
+        <span class="fin-client-sheet__avatar fin-client-sheet__sk" aria-hidden="true"></span>
+        <div class="fin-client-sheet__hero-main" aria-hidden="true">
+          <div class="fin-client-sheet__sk fin-client-sheet__sk--line"></div>
+          <div class="fin-client-sheet__sk fin-client-sheet__sk--title"></div>
+        </div>
+      }
     </header>
 
     <nav class="fin-client-sheet__tabs" role="tablist" aria-label="Sections de la fiche client">
-      <button
-        type="button"
-        role="tab"
-        [class.active]="ongletActif() === 'info'"
-        [attr.aria-selected]="ongletActif() === 'info'"
-        (click)="changerOnglet('info')"
-      >
+      <button type="button" role="tab" [class.active]="ongletActif() === 'info'" [attr.aria-selected]="ongletActif() === 'info'" (click)="changerOnglet('info')">
+        <i class="material-icons" aria-hidden="true">person</i>
         Informations
       </button>
-      <button
-        type="button"
-        role="tab"
-        *ngIf="afficherFacturation()"
-        [class.active]="ongletActif() === 'facturation'"
-        [attr.aria-selected]="ongletActif() === 'facturation'"
-        (click)="changerOnglet('facturation')"
-      >
-        Facturation(Contrats)
-      </button>
-      <button
-        type="button"
-        role="tab"
-        *ngIf="afficherFacturation()"
-        [class.active]="ongletActif() === 'abonnements'"
-        [attr.aria-selected]="ongletActif() === 'abonnements'"
-        (click)="changerOnglet('abonnements')"
-      >
-        Abonnements(Contrats)
-      </button>
+      @if (afficherFacturation()) {
+        <button type="button" role="tab" [class.active]="ongletActif() === 'facturation'" [attr.aria-selected]="ongletActif() === 'facturation'" (click)="changerOnglet('facturation')">
+          <i class="material-icons" aria-hidden="true">receipt_long</i>
+          Facturation
+        </button>
+        <button type="button" role="tab" [class.active]="ongletActif() === 'abonnements'" [attr.aria-selected]="ongletActif() === 'abonnements'" (click)="changerOnglet('abonnements')">
+          <i class="material-icons" aria-hidden="true">description</i>
+          Abonnements
+        </button>
+      }
     </nav>
 
     <div class="fin-client-sheet__content">
-      <app-client-info-tab *ngIf="ongletActif() === 'info'" [client]="client()" [loading]="chargement()" />
-      <app-client-billing-tab *ngIf="ongletActif() === 'facturation' && afficherFacturation()" [idClient]="idClient()" />
-      <app-client-subscription-tab *ngIf="ongletActif() === 'abonnements' && afficherFacturation()" [idClient]="idClient()" />
+      @switch (ongletActif()) {
+        @case ("info") {
+          <app-client-info-tab [client]="client()" [loading]="chargement()" />
+        }
+        @case ("facturation") {
+          @if (afficherFacturation()) {
+            <app-client-billing-tab [idClient]="idClient()" />
+          }
+        }
+        @case ("abonnements") {
+          @if (afficherFacturation()) {
+            <app-client-subscription-tab [idClient]="idClient()" />
+          }
+        }
+      }
     </div>
-  </ng-container>
+  }
 </section>

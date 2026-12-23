@@ -1020,51 +1020,14 @@
               </div>
             </div>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label required">
-                <i class="material-icons">location_on</i>
-                Ville *
-              </label>
-              <app-territory-select
-                [options]="toTerritoryOptions(guestCities)"
-                [value]="guestAddress.city"
-                [placeholder]="isLoadingGuestCities ? 'Chargement...' : 'Choisir une ville'"
-                (valueChange)="onGuestCityChange($any($event))"
-                />
-            </div>
-            <div class="form-group">
-              <label class="form-label required">Arrondissement *</label>
-              <app-territory-select
-                [options]="toTerritoryOptions(guestArrondissements)"
-                [value]="guestAddress.arrondissement"
-                placeholder="Choisir un arrondissement"
-                [disabled]="!guestAddress.city"
-                (valueChange)="onGuestArrondissementChange($any($event))"
-                />
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label required">Secteur *</label>
-              <app-territory-select
-                [options]="toTerritoryOptions(guestSectors)"
-                [value]="guestAddress.sector"
-                placeholder="Choisir un secteur"
-                [disabled]="!guestAddress.arrondissement"
-                (valueChange)="onGuestSectorChange($any($event))"
-                />
-            </div>
-            <div class="form-group">
-              <label class="form-label required">Quartier *</label>
-              <app-territory-select
-                [options]="toTerritoryOptions(guestNeighborhoods)"
-                [value]="guestAddress.neighborhood"
-                placeholder="Choisir un quartier"
-                [disabled]="!guestAddress.sector"
-                (valueChange)="setGuestNeighborhood($any($event))"
-                />
-            </div>
+          <div class="guest-territory">
+            <app-territory-address
+              #guestTerritory
+              appearance="form"
+              [required]="true"
+              [value]="guestAddressInitial"
+              (valueChange)="onGuestAddressChange($event)"
+              />
           </div>
           @if (guestCheckoutExistingAccount) {
             <p class="guest-existing-account-hint">

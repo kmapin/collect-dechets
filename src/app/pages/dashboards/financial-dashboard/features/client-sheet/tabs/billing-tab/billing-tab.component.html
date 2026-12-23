@@ -1,55 +1,79 @@
-<div class="billing-tab">
-  <div class="billing-tab__header">
-    <h3>Factures mensuelles</h3>
-    <button type="button" class="billing-tab__statement-btn" (click)="editerReleve()">
+<div class="fin-card fin-card--flush billing-tab">
+  <div class="fin-card__head">
+    <div class="fin-card__title">
       <i class="material-icons" aria-hidden="true">receipt_long</i>
+      <div>
+        <h3>Factures mensuelles</h3>
+        @if (!chargement() && !erreur()) {
+          <p>{{ factures().length }} facture{{ factures().length > 1 ? "s" : "" }}</p>
+        }
+      </div>
+    </div>
+    <button type="button" class="fin-btn billing-tab__statement-btn" (click)="editerReleve()">
+      <i class="material-icons" aria-hidden="true">print</i>
       Éditer le relevé
     </button>
   </div>
 
-  <app-error-state *ngIf="erreur() as message" [message]="message" (retry)="reessayer()" />
-
-  <table class="billing-tab__table" *ngIf="!erreur()">
-    <thead>
-      <tr>
-        <th scope="col">Période</th>
-        <th scope="col">Montant</th>
-        <th scope="col">Statut</th>
-        <th scope="col">Date de paiement</th>
-        <th scope="col" *ngIf="peutPayerManuel()">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      <ng-container *ngIf="!chargement(); else squelette">
-        <tr *ngFor="let f of factures()">
-          <td data-label="Période">{{ f.periode.mois }}/{{ f.periode.annee }}</td>
-          <td data-label="Montant">{{ formatMontant(f.montant) }}</td>
-          <td data-label="Statut">
-            <app-status-badge [label]="badgeFacture(f.statut).label" [icon]="badgeFacture(f.statut).icon" [variant]="badgeFacture(f.statut).variant" />
-          </td>
-          <td data-label="Date de paiement">{{ f.datePaiement ? formatDate(f.datePaiement) : '—' }}</td>
-          <td data-label="Actions" *ngIf="peutPayerManuel()">
-            <button
-              *ngIf="f.statut === 'Impayée' && f.contratId"
-              type="button"
-              class="billing-tab__action-btn"
-              (click)="allerVersPaiementManuel(f)"
-              title="Enregistrer un paiement manuel"
-            >
-              <i class="material-icons" aria-hidden="true">payments</i>
-              Paiement manuel
-            </button>
-          </td>
+  @if (erreur(); as message) {
+    <div class="fin-card__body">
+      <app-error-state [message]="message" (retry)="reessayer()" />
+    </div>
+  } @else {
+    <table class="billing-tab__table">
+      <thead>
+        <tr>
+          <th scope="col">Période</th>
+          <th scope="col">Statut</th>
+          <th scope="col">Payée le</th>
+          <th scope="col" class="num">Montant</th>
+          @if (peutPayerManuel()) {
+            <th scope="col" class="num">Action</th>
+          }
         </tr>
-        <tr *ngIf="!factures().length">
-          <td [attr.colspan]="peutPayerManuel() ? 5 : 4" class="billing-tab__empty">Aucune facture générée pour ce client.</td>
-        </tr>
-      </ng-container>
-      <ng-template #squelette>
-        <tr *ngFor="let i of [0, 1, 2]" aria-hidden="true">
-          <td *ngFor="let c of [0, 1, 2, 3, 4]"><span class="billing-tab__skeleton-cell"></span></td>
-        </tr>
-      </ng-template>
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        @if (!chargement()) {
+          @for (f of factures(); track $index) {
+            <tr>
+              <td data-label="Période"><strong class="billing-tab__period">{{ f.periode.mois < 10 ? "0" : "" }}{{ f.periode.mois }}/{{ f.periode.annee }}</strong></td>
+              <td data-label="Statut">
+                <app-status-badge [label]="badgeFacture(f.statut).label" [icon]="badgeFacture(f.statut).icon" [variant]="badgeFacture(f.statut).variant" />
+              </td>
+              <td data-label="Payée le">{{ f.datePaiement ? formatDate(f.datePaiement) : "—" }}</td>
+              <td data-label="Montant" class="num"><strong>{{ formatMontant(f.montant) }}</strong></td>
+              @if (peutPayerManuel()) {
+                <td data-label="Action" class="num">
+                  @if (f.statut === "Impayée" && f.contratId) {
+                    <button type="button" class="fin-btn billing-tab__action-btn" (click)="allerVersPaiementManuel(f)" title="Enregistrer un paiement manuel">
+                      <i class="material-icons" aria-hidden="true">payments</i>
+                      Encaisser
+                    </button>
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="peutPayerManuel() ? 5 : 4" class="billing-tab__empty-cell">
+                <div class="fin-hint">
+                  <i class="material-icons" aria-hidden="true">receipt_long</i>
+                  <h3>Aucune facture</h3>
+                  <p>Aucune facture n'a encore été générée pour ce client.</p>
+                </div>
+              </td>
+            </tr>
+          }
+        } @else {
+          @for (i of [0, 1, 2]; track i) {
+            <tr aria-hidden="true">
+              @for (c of [0, 1, 2, 3, 4]; track c) {
+                <td><span class="billing-tab__skeleton-cell"></span></td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  }
 </div>

@@ -1,4 +1,4 @@
-<div class="data-table-wrap">
+<div class="data-table-wrap" [class.data-table-wrap--flush]="flush">
   <table class="data-table" role="table">
     <thead>
       <tr>
@@ -34,7 +34,10 @@
           </td>
         </tr>
         <tr *ngIf="!rowsTriees.length">
-          <td [attr.colspan]="columns.length" class="data-table__empty">{{ emptyMessage }}</td>
+          <td [attr.colspan]="columns.length" class="data-table__empty">
+            <i class="material-icons" aria-hidden="true">{{ emptyIcon }}</i>
+            <span>{{ emptyMessage }}</span>
+          </td>
         </tr>
       </ng-container>
       <ng-template #squelette>

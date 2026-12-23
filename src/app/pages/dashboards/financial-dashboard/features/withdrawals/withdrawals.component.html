@@ -1,33 +1,66 @@
 <section class="fin-withdrawals" aria-label="Historique des retraits">
-  <div class="fin-withdrawals__header">
-    <h2>Retraits</h2>
-    <div class="fin-withdrawals__filters">
-      <app-month-filter label="Filtrer par mois" [periode]="periode()" (periodeChange)="onPeriodeChange($event)" />
+  <header class="fin-page-head">
+    <div class="fin-page-head__title">
+      <span class="fin-page-head__icon fin-page-head__icon--amber"><i class="material-icons" aria-hidden="true">account_balance_wallet</i></span>
+      <div>
+        <h2>Retraits</h2>
+        <p>Retraits du solde de l'agence vers le mobile money, avec leurs frais et leur statut.</p>
+      </div>
+    </div>
+    <div class="fin-page-head__actions">
+      @if (solde() !== null) {
+        <div class="fin-balance" title="Paiements reçus moins retraits">
+          <span>Solde disponible</span>
+          <strong>{{ formatMontant(solde()!) }}</strong>
+        </div>
+      }
+      @if (peutCreer()) {
+        <button type="button" class="fin-btn fin-btn--primary" (click)="ouvrirNouveauRetrait()">
+          <i class="material-icons" aria-hidden="true">add</i>
+          Nouveau retrait
+        </button>
+      }
+    </div>
+  </header>
+
+  <div class="fin-card fin-card--flush">
+    <div class="fin-toolbar">
+      <app-month-filter label="Mois" [periode]="periode()" (periodeChange)="onPeriodeChange($event)" />
       <app-search-filter placeholder="Rechercher un motif…" [value]="recherche()" (valueChange)="onRechercheChange($event)" />
       <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
-      <button *ngIf="peutCreer()" mat-flat-button color="primary" type="button" (click)="ouvrirNouveauRetrait()">
-        <mat-icon aria-hidden="true">add</mat-icon>
-        Nouveau retrait
-      </button>
+      <span class="fin-toolbar__spacer"></span>
+      @if (!chargement() && !erreur()) {
+        <span class="fin-toolbar__count"><strong>{{ total() }}</strong> retrait{{ total() > 1 ? "s" : "" }}</span>
+      }
     </div>
+
+    @if (erreur(); as message) {
+      <div class="fin-card__body">
+        <app-error-state [message]="message" (retry)="reessayer()" />
+      </div>
+    } @else {
+      <app-data-table
+        [columns]="colonnes"
+        [rows]="items()"
+        [loading]="chargement()"
+        [flush]="true"
+        emptyIcon="account_balance_wallet"
+        [emptyMessage]="filtresNonDefaut() ? 'Aucun retrait ne correspond à ces filtres.' : 'Aucun retrait enregistré pour le moment.'"
+      />
+      <app-fin-pagination
+        [page]="page()"
+        [total]="total()"
+        [pageSize]="taillePage()"
+        [pageSizes]="taillesPage"
+        singulier="retrait"
+        pluriel="retraits"
+        (pageChange)="changerPage($event)"
+        (pageSizeChange)="changerTaillePage($event)"
+      />
+    }
   </div>
 
-  <app-error-state *ngIf="erreur() as message" [message]="message" (retry)="reessayer()" />
-
-  <ng-container *ngIf="!erreur()">
-    <app-data-table
-      [columns]="colonnes"
-      [rows]="items()"
-      [loading]="chargement()"
-      emptyMessage="Aucun retrait enregistré pour cette période."
-    />
-
-    <nav class="fin-pagination" *ngIf="totalPages > 1" aria-label="Pagination des retraits">
-      <button type="button" [disabled]="page() <= 1" (click)="changerPage(page() - 1)">Précédent</button>
-      <span>Page {{ page() }} / {{ totalPages }}</span>
-      <button type="button" [disabled]="page() >= totalPages" (click)="changerPage(page() + 1)">Suivant</button>
-    </nav>
-  </ng-container>
-
-  <app-create-withdrawal-dialog *ngIf="afficherFormulaireCreation()" (ferme)="onFormulaireCreationFerme($event)" />
+  @if (afficherFormulaireCreation()) {
+    <app-create-withdrawal-dialog (ferme)="onFormulaireCreationFerme($event)" />
+  }
 </section>

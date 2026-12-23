@@ -1,169 +1,198 @@
 <section class="fin-redevances" aria-label="Redevances du contrat">
-  <div class="fin-redevances__breadcrumb">
-    <a [routerLink]="retour().lien" [queryParams]="retour().queryParams" class="fin-redevances__back">
-      <i class="material-icons" aria-hidden="true">arrow_back</i>
-      {{ retour().label }}
-    </a>
-  </div>
+  <a [routerLink]="retour().lien" [queryParams]="retour().queryParams" class="fin-redevances__back">
+    <i class="material-icons" aria-hidden="true">arrow_back</i>
+    {{ retour().label }}
+  </a>
 
-  <app-loading-spinner *ngIf="chargementContrat()" message="Chargement du contrat..." size="medium" />
-
-  <div class="fin-redevances__error" role="alert" *ngIf="erreur() as message">
-    <i class="material-icons" aria-hidden="true">error_outline</i>
-    {{ message }}
-    <button type="button" class="btn btn-secondary" (click)="reessayer()">Réessayer</button>
-  </div>
-
-  <ng-container *ngIf="!chargementContrat() && !erreur() && contrat() as c">
-    <div class="fin-redevances__header">
-      <div>
-        <h2>Redevances — {{ contratClientName(c) }}</h2>
-        <p class="fin-redevances__hint">
-          Lieu : {{ contratServiceLocationLabel(c) }} · Fréquence : {{ contratFrequenceLabel(c.frequenceCollecte) }} · Prix / période : {{ c.prixParPeriode }} FCFA
-        </p>
+  @if (chargementContrat()) {
+    <div class="fin-redevances__loading" aria-busy="true">
+      <div class="fin-redevances__sk fin-redevances__sk--head"></div>
+      <div class="fin-redevances__sk-row">
+        @for (i of [0, 1, 2, 3]; track i) { <div class="fin-redevances__sk"></div> }
       </div>
+      <div class="fin-redevances__sk fin-redevances__sk--table"></div>
     </div>
+  }
+
+  @if (erreur(); as message) {
+    <div class="fin-redevances__error" role="alert">
+      <i class="material-icons" aria-hidden="true">error_outline</i>
+      {{ message }}
+      <button type="button" class="fin-btn" (click)="reessayer()">Réessayer</button>
+    </div>
+  }
+
+  @if (!chargementContrat() && !erreur() && contrat(); as c) {
+    @let nom = contratClientName(c);
+    <!-- En-tête du contrat -->
+    <header class="fin-card fin-redevances__hero">
+      <span class="fin-redevances__avatar" [style.background]="couleurAvatar(nom)">{{ initiales(nom) }}</span>
+      <div class="fin-redevances__hero-main">
+        <span class="fin-redevances__eyebrow">Redevances du contrat</span>
+        <h2>{{ nom }}</h2>
+        <div class="fin-redevances__meta">
+          <span><i class="material-icons" aria-hidden="true">place</i>{{ contratServiceLocationLabel(c) }}</span>
+          <span><i class="material-icons" aria-hidden="true">event_repeat</i>{{ contratFrequenceLabel(c.frequenceCollecte) }}</span>
+          <span><i class="material-icons" aria-hidden="true">sell</i>{{ c.prixParPeriode | number: "1.0-0" : "fr-FR" }} FCFA par période</span>
+        </div>
+      </div>
+      <app-status-badge [label]="badgeContrat(c.status).label" [icon]="badgeContrat(c.status).icon" [variant]="badgeContrat(c.status).variant" />
+    </header>
 
     <!-- Résumé -->
-    <div class="fin-redevances__summary">
-      <div class="fin-redevances__summary-item">
-        <span class="fin-redevances__summary-value">{{ resume().total }}</span>
-        <span class="fin-redevances__summary-label">Redevance(s)</span>
+    <div class="fin-kpis">
+      <div class="fin-kpi">
+        <span class="fin-kpi__icon"><i class="material-icons" aria-hidden="true">receipt_long</i></span>
+        <span class="fin-kpi__body"><strong>{{ resume().total }}</strong><span>Redevance{{ resume().total > 1 ? "s" : "" }} générée{{ resume().total > 1 ? "s" : "" }}</span></span>
       </div>
-      <div class="fin-redevances__summary-item fin-redevances__summary-ok">
-        <span class="fin-redevances__summary-value">{{ resume().payees }}</span>
-        <span class="fin-redevances__summary-label">Payées</span>
+      <div class="fin-kpi fin-kpi--success">
+        <span class="fin-kpi__icon"><i class="material-icons" aria-hidden="true">check_circle</i></span>
+        <span class="fin-kpi__body"><strong>{{ resume().payees }}</strong><span>Payée{{ resume().payees > 1 ? "s" : "" }}</span></span>
       </div>
-      <div class="fin-redevances__summary-item fin-redevances__summary-danger">
-        <span class="fin-redevances__summary-value">{{ resume().enRetard }}</span>
-        <span class="fin-redevances__summary-label">En retard</span>
+      <div class="fin-kpi fin-kpi--danger">
+        <span class="fin-kpi__icon"><i class="material-icons" aria-hidden="true">warning_amber</i></span>
+        <span class="fin-kpi__body"><strong>{{ resume().enRetard }}</strong><span>En retard</span></span>
       </div>
-      <div class="fin-redevances__summary-item fin-redevances__summary-warn">
-        <span class="fin-redevances__summary-value">{{ resume().montantDu }} FCFA</span>
-        <span class="fin-redevances__summary-label">Montant dû</span>
+      <div class="fin-kpi fin-kpi--warning">
+        <span class="fin-kpi__icon"><i class="material-icons" aria-hidden="true">account_balance_wallet</i></span>
+        <span class="fin-kpi__body"><strong>{{ resume().montantDu | number: "1.0-0" : "fr-FR" }} FCFA</strong><span>Montant restant dû</span></span>
       </div>
     </div>
 
     <!-- Proposition groupée active (créée lors d'une session précédente) -->
-    <div class="fin-redevances__paiement-groupe" *ngIf="peutPayerManuel() && paiementGroupeActif() as proposition">
-      <div class="fin-redevances__pg-card">
-        <div class="fin-redevances__pg-header">
-          <i class="material-icons" aria-hidden="true">local_offer</i>
+    @if (peutPayerManuel() && paiementGroupeActif(); as proposition) {
+      <div class="fin-redevances__pg-card" role="status">
+        <span class="fin-redevances__pg-icon"><i class="material-icons" aria-hidden="true">local_offer</i></span>
+        <div class="fin-redevances__pg-text">
           <strong>Proposition de paiement groupé en attente</strong>
+          <p>
+            {{ proposition.redevanceIds.length }} redevance{{ proposition.redevanceIds.length > 1 ? "s" : "" }} —
+            {{ proposition.montantTotalAvantReduction | number: "1.0-0" : "fr-FR" }} FCFA
+            @if (proposition.montantReduction > 0) { − {{ proposition.montantReduction | number: "1.0-0" : "fr-FR" }} FCFA de réduction }
+            = <strong>{{ proposition.montantAPayer | number: "1.0-0" : "fr-FR" }} FCFA</strong> à payer
+          </p>
         </div>
-        <p>{{ proposition.redevanceIds.length }} redevance(s) — {{ proposition.montantTotalAvantReduction }} FCFA
-          <ng-container *ngIf="proposition.montantReduction > 0"> − {{ proposition.montantReduction }} FCFA de réduction</ng-container>
-          = <strong>{{ proposition.montantAPayer }} FCFA</strong> à payer
-        </p>
         <div class="fin-redevances__pg-actions">
-          <button type="button" class="btn btn-primary" [disabled]="paiementGroupeEnCours()" (click)="ouvrirPaiementManuelGroupe(proposition)">Paiement manuel</button>
-          <button type="button" class="btn btn-outline" [disabled]="paiementGroupeEnCours()" (click)="onAnnulerPaiementGroupe()">Annuler la proposition</button>
+          <button type="button" class="fin-btn" [disabled]="paiementGroupeEnCours()" (click)="onAnnulerPaiementGroupe()">Annuler la proposition</button>
+          <button type="button" class="fin-btn fin-btn--primary" [disabled]="paiementGroupeEnCours()" (click)="ouvrirPaiementManuelGroupe(proposition)">
+            <i class="material-icons" aria-hidden="true">payments</i>Encaisser
+          </button>
         </div>
       </div>
-    </div>
+    }
 
-    <!-- Filtres par statut -->
-    <div class="fin-redevances__tabs" role="tablist" aria-label="Filtrer par statut">
-      <button type="button" role="tab" [class.active]="filtreStatut() === 'Tous'" (click)="changerFiltreStatut('Tous')">Toutes</button>
-      <button type="button" role="tab" [class.active]="filtreStatut() === 'en_attente'" (click)="changerFiltreStatut('en_attente')">En attente</button>
-      <button type="button" role="tab" [class.active]="filtreStatut() === 'retard'" (click)="changerFiltreStatut('retard')">En retard</button>
-      <button type="button" role="tab" [class.active]="filtreStatut() === 'paye'" (click)="changerFiltreStatut('paye')">Payées</button>
-    </div>
+    <div class="fin-card fin-card--flush">
+      <div class="fin-toolbar">
+        <div class="fin-redevances__tabs" role="tablist" aria-label="Filtrer par statut">
+          @for (o of ongletsStatut; track o.valeur) {
+            <button type="button" role="tab" [class.active]="filtreStatut() === o.valeur" [attr.aria-selected]="filtreStatut() === o.valeur" (click)="changerFiltreStatut(o.valeur)">
+              {{ o.label }}
+              <span class="fin-redevances__tab-count">{{ compteStatut(o.valeur) }}</span>
+            </button>
+          }
+        </div>
+        <span class="fin-toolbar__spacer"></span>
+        @if (peutPayerManuel() && !paiementGroupeActif() && resume().total > resume().payees) {
+          <span class="fin-muted">Cochez des redevances impayées pour les encaisser ensemble.</span>
+        }
+      </div>
 
-    <app-loading-spinner *ngIf="chargementRedevances()" message="Chargement des redevances..." size="medium" />
-
-    <div class="fin-redevances__table-wrap" *ngIf="!chargementRedevances() && redevancesFiltrees().length">
-      <table class="fin-redevances__table">
-        <thead>
-          <tr>
-            <!-- Colonne checkbox "tout sélectionner" (impayées uniquement) -->
-            <th *ngIf="peutPayerManuel() && !paiementGroupeActif()" scope="col" class="fin-redevances__checkbox-col">
-              <input
-                type="checkbox"
-                [checked]="toutesImpayeesSelectionnees()"
-                (change)="toggleToutImpayees()"
-                title="Sélectionner toutes les redevances impayées"
-                aria-label="Sélectionner toutes les redevances impayées"
-              />
-            </th>
-            <th scope="col">Période</th>
-            <th scope="col">Échéance</th>
-            <th scope="col">Montant</th>
-            <th scope="col">Statut</th>
-            <th scope="col">Payé le</th>
-            <th scope="col">Montant reçu</th>
-            <th scope="col">Commentaire</th>
-            <th scope="col" *ngIf="peutPayerManuel()">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            *ngFor="let redevance of redevancesFiltrees()"
-            [class.fin-redevances__row--selected]="selectedIds().has(redevance._id)"
-          >
-            <!-- Checkbox par ligne -->
-            <td *ngIf="peutPayerManuel() && !paiementGroupeActif()" class="fin-redevances__checkbox-col">
-              <input
-                *ngIf="redevance.status === 'en_attente' || redevance.status === 'retard'"
-                type="checkbox"
-                [checked]="selectedIds().has(redevance._id)"
-                (change)="toggleSelection(redevance._id)"
-                [attr.aria-label]="'Sélectionner ' + redevance.periodLabel"
-              />
-            </td>
-            <td data-label="Période">{{ redevance.periodLabel }}</td>
-            <td data-label="Échéance">{{ formatDate(redevance.dateEcheance) }}</td>
-            <td data-label="Montant">{{ redevance.montant }} FCFA</td>
-            <td data-label="Statut">
-              <app-status-badge [label]="badgeRedevance(redevance.status).label" [icon]="badgeRedevance(redevance.status).icon" [variant]="badgeRedevance(redevance.status).variant" />
-            </td>
-            <td data-label="Payé le">{{ redevance.datePaiement ? formatDate(redevance.datePaiement) : '—' }}</td>
-            <td data-label="Montant reçu">{{ redevance.montantRecu != null ? redevance.montantRecu + ' FCFA' : '—' }}</td>
-            <td data-label="Commentaire" class="fin-redevances__comment-cell">{{ redevance.commentairePaiement || '—' }}</td>
-            <td data-label="Actions" *ngIf="peutPayerManuel()">
-              <button
-                *ngIf="redevance.status === 'en_attente' || redevance.status === 'retard'"
-                type="button"
-                class="fin-redevances__action-btn"
-                [disabled]="!!paiementGroupeActif()"
-                (click)="ouvrirPaiementManuel(redevance)"
-                title="Enregistrer un paiement manuel"
-              >
-                <i class="material-icons" aria-hidden="true">payments</i>
-              </button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      @if (chargementRedevances()) {
+        <div class="fin-redevances__sk-list" aria-busy="true">
+          @for (i of [0, 1, 2, 3]; track i) { <div class="fin-redevances__sk"></div> }
+        </div>
+      } @else if (redevancesFiltrees().length) {
+        <div class="fin-redevances__table-wrap">
+          <table class="fin-redevances__table">
+            <thead>
+              <tr>
+                @if (peutPayerManuel() && !paiementGroupeActif()) {
+                  <th scope="col" class="fin-redevances__checkbox-col">
+                    <input type="checkbox" [checked]="toutesImpayeesSelectionnees()" (change)="toggleToutImpayees()" title="Sélectionner toutes les redevances impayées" aria-label="Sélectionner toutes les redevances impayées" />
+                  </th>
+                }
+                <th scope="col">Période</th>
+                <th scope="col">Échéance</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Paiement</th>
+                <th scope="col" class="num">Montant</th>
+                @if (peutPayerManuel()) {
+                  <th scope="col" class="num">Action</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (redevance of redevancesFiltrees(); track redevance._id) {
+                @let impayee = redevance.status === "en_attente" || redevance.status === "retard";
+                <tr [class.fin-redevances__row--selected]="selectedIds().has(redevance._id)" [class.is-late]="redevance.status === 'retard'">
+                  @if (peutPayerManuel() && !paiementGroupeActif()) {
+                    <td class="fin-redevances__checkbox-col">
+                      @if (impayee) {
+                        <input type="checkbox" [checked]="selectedIds().has(redevance._id)" (change)="toggleSelection(redevance._id)" [attr.aria-label]="'Sélectionner ' + redevance.periodLabel" />
+                      }
+                    </td>
+                  }
+                  <td data-label="Période"><strong class="fin-redevances__period">{{ redevance.periodLabel }}</strong></td>
+                  <td data-label="Échéance">{{ formatDate(redevance.dateEcheance) }}</td>
+                  <td data-label="Statut">
+                    @let badge = badgeRedevance(redevance.status);
+                    <app-status-badge [label]="badge.label" [icon]="badge.icon" [variant]="badge.variant" />
+                  </td>
+                  <td data-label="Paiement">
+                    @if (redevance.datePaiement) {
+                      <span class="fin-redevances__paid">
+                        Le {{ formatDate(redevance.datePaiement) }}
+                        @if (redevance.montantRecu != null) {
+                          · {{ redevance.montantRecu | number: "1.0-0" : "fr-FR" }} FCFA reçus
+                        }
+                      </span>
+                      @if (redevance.commentairePaiement) {
+                        <span class="fin-redevances__comment" [title]="redevance.commentairePaiement">« {{ redevance.commentairePaiement }} »</span>
+                      }
+                    } @else {
+                      <span class="fin-muted">—</span>
+                    }
+                  </td>
+                  <td data-label="Montant" class="num"><strong>{{ redevance.montant | number: "1.0-0" : "fr-FR" }} FCFA</strong></td>
+                  @if (peutPayerManuel()) {
+                    <td data-label="Action" class="num">
+                      @if (impayee) {
+                        <button type="button" class="fin-btn fin-redevances__pay" [disabled]="!!paiementGroupeActif()" (click)="ouvrirPaiementManuel(redevance)" title="Enregistrer un paiement manuel">
+                          <i class="material-icons" aria-hidden="true">payments</i>Encaisser
+                        </button>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="fin-hint">
+          <i class="material-icons" aria-hidden="true">{{ filtreStatut() === "Tous" ? "receipt_long" : "filter_alt_off" }}</i>
+          <h3>Aucune redevance</h3>
+          <p>{{ filtreStatut() === "Tous" ? "Aucune redevance n'a encore été générée pour ce contrat." : "Aucune redevance ne correspond à ce filtre." }}</p>
+        </div>
+      }
     </div>
-
-    <div class="fin-redevances__empty" *ngIf="!chargementRedevances() && !redevancesFiltrees().length">
-      <i class="material-icons" aria-hidden="true">receipt_long</i>
-      <h3>Aucune redevance</h3>
-      <p *ngIf="filtreStatut() === 'Tous'">Aucune redevance n'a encore été générée pour ce contrat.</p>
-      <p *ngIf="filtreStatut() !== 'Tous'">Aucune redevance ne correspond à ce filtre.</p>
-    </div>
-  </ng-container>
+  }
 
   <!-- Barre d'action flottante — apparaît dès qu'une redevance est cochée -->
-  <div
-    class="fin-redevances__selection-bar"
-    *ngIf="peutPayerManuel() && selectionCount() > 0 && !paiementGroupeActif()"
-    role="toolbar"
-    aria-label="Actions sur la sélection"
-    appDraggable
-  >
-    <span class="fin-redevances__selection-bar-info">
-      <strong>{{ selectionCount() }}</strong> sélectionnée(s) · <strong>{{ selectionMontant() }} FCFA</strong>
-    </span>
-    <button type="button" class="btn btn-primary" (click)="ouvrirPayerSelection()">
-      <i class="material-icons" aria-hidden="true">payments</i>
-      Payer
-    </button>
-    <button type="button" class="fin-redevances__selection-bar-clear" (click)="effacerSelection()" aria-label="Désélectionner tout">
-      <i class="material-icons" aria-hidden="true">close</i>
-    </button>
-  </div>
+  @if (peutPayerManuel() && selectionCount() > 0 && !paiementGroupeActif()) {
+    <div class="fin-redevances__selection-bar" role="toolbar" aria-label="Actions sur la sélection" appDraggable>
+      <span class="fin-redevances__selection-bar-info">
+        <strong>{{ selectionCount() }}</strong> sélectionnée{{ selectionCount() > 1 ? "s" : "" }} · <strong>{{ selectionMontant() | number: "1.0-0" : "fr-FR" }} FCFA</strong>
+      </span>
+      <button type="button" class="fin-btn fin-btn--primary" (click)="ouvrirPayerSelection()">
+        <i class="material-icons" aria-hidden="true">payments</i>
+        Encaisser
+      </button>
+      <button type="button" class="fin-redevances__selection-bar-clear" (click)="effacerSelection()" aria-label="Désélectionner tout">
+        <i class="material-icons" aria-hidden="true">close</i>
+      </button>
+    </div>
+  }
 
   <!-- Drawer "Paiement manuel" (unifié — redevance individuelle, groupe actif, ou sélection) -->
   <div class="fin-redevances__drawer-overlay" appScrollLock *ngIf="showPaiementManuelDrawer()">

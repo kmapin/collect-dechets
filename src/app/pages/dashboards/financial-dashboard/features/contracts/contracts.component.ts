@@ -6,14 +6,14 @@ import { finalize, Observable } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../../../../services/auth.service';
 import { AgencyService } from '../../../../../services/agency.service';
-import { ContratService } from '../../../../../services/contrat.service';
+import { ContratCompteurs, ContratService, PageContrats } from '../../../../../services/contrat.service';
 import { ServiceLocationService } from '../../../../../services/service-location.service';
 import { ServiceLocation } from '../../../../../models/service-location.model';
 import { ContractChangeRequest, ContractChangeRequestType, Contrat, FrequenceCollecte } from '../../../../../models/contrat.model';
 import { Tarif } from '../../../../../models/agency.model';
 import { formatFrDate } from '../../../../../shared/format.util';
 import { SearchSelectComponent, SearchSelectOption } from '../../../../../shared/search-select/search-select';
-import { Client, Page } from '../../models';
+import { Client } from '../../models';
 import { CLIENT_DATA_SERVICE } from '../../data-access/tokens/client-data.token';
 import { SESSION_SERVICE } from '../../data-access/tokens/session.token';
 import { aLaPermission } from '../../models';
@@ -26,6 +26,7 @@ import { SearchFilterComponent } from '../../shared/filters/search-filter/search
 import { ResetFiltersButtonComponent } from '../../shared/filters/reset-filters-button/reset-filters-button.component';
 import { hasNonDefaultFilters, loadFilters, saveFilters } from '../../../../../shared/filter-persistence.util';
 import { ScrollLockDirective } from '../../../../../shared/scroll-lock.directive';
+import { couleurAvatar, initiales } from '../../utils/avatar.util';
 
 const FILTERS_KEY = 'financialDashboard.contracts';
 interface ContractsFilters {
@@ -33,6 +34,16 @@ interface ContractsFilters {
   search: string;
 }
 const FILTERS_DEFAULTS: ContractsFilters = { statut: 'Tous', search: '' };
+
+type FiltreStatut = ContractsFilters['statut'];
+
+const ONGLETS_STATUT: { valeur: FiltreStatut; label: string; cle: keyof ContratCompteurs }[] = [
+  { valeur: 'Tous', label: 'Tous', cle: 'tous' },
+  { valeur: 'actif', label: 'Actifs', cle: 'actif' },
+  { valeur: 'suspendu', label: 'Suspendus', cle: 'suspendu' },
+  { valeur: 'resilie', label: 'Résiliés', cle: 'resilie' },
+  { valeur: 'expire', label: 'Expirés', cle: 'expire' },
+];
 
 @Component({
   selector: 'app-contracts',
@@ -66,12 +77,19 @@ export class ContractsComponent {
   readonly formatDate = formatFrDate;
 
   readonly contrats = signal<Contrat[]>([]);
+  readonly ongletsStatut = ONGLETS_STATUT;
+  /** Compteurs des onglets (null tant que le serveur ne les a pas fournis). */
+  readonly compteurs = signal<ContratCompteurs | null>(null);
+  /** Somme mensuelle des contrats actifs (recherche comprise). */
+  readonly revenuActif = signal(0);
   readonly demandesEnAttente = signal<ContractChangeRequest[]>([]);
   readonly demandesHistorique = signal<ContractChangeRequest[]>([]);
   readonly afficherHistoriqueDemandes = signal(false);
   readonly chargementDemandes = signal(false);
   readonly chargementHistoriqueDemandes = signal(false);
   readonly demandeMutationEnCours = signal<string | null>(null);
+  /** Contrats visés par une demande en attente : signalés dans le tableau. */
+  readonly contratsAvecDemande = computed(() => new Set(this.demandesEnAttente().map((d) => this.demandeContratReference(d))));
   private readonly historiqueDemandesCharge = signal(false);
   readonly chargement = signal(true);
   readonly erreur = signal<string | null>(null);
@@ -190,9 +208,11 @@ export class ContractsComponent {
         search: this.filtreSearch() || undefined,
       })
       .subscribe({
-        next: (resultat: Page<Contrat>) => {
+        next: (resultat: PageContrats) => {
           this.contrats.set(resultat.items);
           this.total.set(resultat.total);
+          this.compteurs.set(resultat.compteurs ?? null);
+          this.revenuActif.set(resultat.revenuActif ?? 0);
           this.chargement.set(false);
           this.chargerDemandesEnAttente();
         },
@@ -302,6 +322,23 @@ export class ContractsComponent {
     return typeof demande.contractId === 'string' ? demande.contractId : demande.contractId._id;
   }
 
+  /** Couleur de la puce de statut d'une demande traitée. */
+  demandeStatusTone(status: ContractChangeRequest['status']): 'success' | 'danger' | 'muted' | 'warning' {
+    if (status === 'APPROVED') return 'success';
+    if (status === 'REJECTED') return 'danger';
+    if (status === 'CANCELLED') return 'muted';
+    return 'warning';
+  }
+
+  demandeClientPhone(demande: ContractChangeRequest): string {
+    return typeof demande.clientId === 'object' ? demande.clientId.phone ?? '' : '';
+  }
+
+  demandeReviewerName(demande: ContractChangeRequest): string {
+    const r = demande.reviewedBy;
+    return r && typeof r === 'object' ? `${r.firstName} ${r.lastName}` : '';
+  }
+
   demandeStatusLabel(status: ContractChangeRequest['status']): string {
     const labels: Record<ContractChangeRequest['status'], string> = {
       PENDING: 'En attente',
@@ -312,7 +349,8 @@ export class ContractsComponent {
     return labels[status];
   }
 
-  changerFiltreStatut(statut: 'actif' | 'suspendu' | 'resilie' | 'expire' | 'Tous'): void {
+  changerFiltreStatut(statut: FiltreStatut): void {
+    if (statut === this.filtreStatut()) return;
     this.filtreStatut.set(statut);
     this.page.set(1);
     this.charger();
@@ -358,6 +396,38 @@ export class ContractsComponent {
   contratClientName(contrat: Contrat): string {
     const client = contrat.clientId;
     return typeof client === 'object' ? `${client.firstName} ${client.lastName}` : '';
+  }
+
+  contratClientPhone(contrat: Contrat): string {
+    const client = contrat.clientId;
+    return typeof client === 'object' ? client.phone ?? '' : '';
+  }
+
+  readonly initiales = initiales;
+  readonly couleurAvatar = couleurAvatar;
+
+  contratPlanLabel(contrat: Contrat): string {
+    const plan = contrat.pricingId;
+    return typeof plan === 'object' && plan ? plan.planType : '';
+  }
+
+  /** Suffixe de période affiché après le prix. */
+  contratPeriodeSuffixe(frequence: string): string {
+    const suffixes: Record<string, string> = { daily: '/ jour', weekly: '/ semaine', monthly: '/ mois' };
+    return suffixes[frequence] ?? '';
+  }
+
+  /** Référence courte lisible d'un contrat (6 derniers caractères). */
+  referenceCourte(id: string): string {
+    return id ? id.slice(-6).toUpperCase() : '';
+  }
+
+  /** Date clé selon le statut : résiliation, suspension ou fin prévue. */
+  contratDateCle(contrat: Contrat): { label: string; date: string } | null {
+    if (contrat.status === 'resilie' && contrat.dateResiliation) return { label: 'Résilié le', date: contrat.dateResiliation };
+    if (contrat.status === 'suspendu' && contrat.dateSuspension) return { label: 'Suspendu le', date: contrat.dateSuspension };
+    if (contrat.endDate) return { label: contrat.status === 'expire' ? 'Expiré le' : "Jusqu'au", date: contrat.endDate };
+    return null;
   }
 
   contratFrequenceLabel(frequence: string): string {

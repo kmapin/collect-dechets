@@ -5,6 +5,11 @@
   background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
+
+  &--flush {
+    border: none;
+    border-radius: 0;
+  }
 }
 
 .data-table {
@@ -21,24 +26,27 @@
   th {
     text-align: left;
     padding: 0.7rem 1rem;
-    font-weight: 600;
-    color: #475569;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #64748b;
     border-bottom: 1px solid #e2e8f0;
     white-space: nowrap;
   }
 
   td {
-    padding: 0.65rem 1rem;
+    padding: 0.75rem 1rem;
     border-bottom: 1px solid #f1f5f9;
-    color: #1e293b;
+    color: #334155;
   }
 
-  tbody tr:nth-child(even) {
-    background: #f8fafc;
+  tbody tr:last-child td {
+    border-bottom: none;
   }
 
   tbody tr:hover {
-    background: #eff6ff;
+    background: #f8fafc;
   }
 
   &__right {
@@ -53,8 +61,8 @@
     border: none;
     padding: 0;
     font: inherit;
-    font-weight: 600;
-    color: #475569;
+    font-weight: 700;
+    color: #64748b;
     cursor: pointer;
     text-align: inherit;
 
@@ -74,8 +82,17 @@
 
   &__empty {
     text-align: center;
-    padding: 1.5rem;
-    color: #94a3b8;
+    padding: 2.5rem 1rem !important;
+    color: #64748b;
+
+    i {
+      display: block;
+      margin: 0 auto 0.4rem;
+      font-size: 40px;
+      color: #cbd5e1;
+    }
+
+    &::before { display: none; }
   }
 
   &__skeleton-cell {

@@ -1,4 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { FinPaginationComponent } from '../../shared/pagination/fin-pagination.component';
+import { couleurAvatar, initiales } from '../../utils/avatar.util';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -31,7 +33,7 @@ const FILTERS_DEFAULTS: MonthlyTrackingFilters = { impayeesSeulement: false, rec
 @Component({
   selector: 'app-monthly-tracking',
   standalone: true,
-  imports: [CommonModule, MonthSelectorComponent, SearchFilterComponent, ResetFiltersButtonComponent, StatusBadgeComponent, ErrorStateComponent],
+  imports: [CommonModule, MonthSelectorComponent, SearchFilterComponent, ResetFiltersButtonComponent, StatusBadgeComponent, ErrorStateComponent, FinPaginationComponent],
   templateUrl: './monthly-tracking.component.html',
   styleUrl: './monthly-tracking.component.scss',
 })
@@ -69,6 +71,8 @@ export class MonthlyTrackingComponent {
 
   readonly badgeSuivi = badgeSuiviMensuel;
   readonly formatMontant = formatMontantXof;
+  readonly initiales = initiales;
+  readonly couleurAvatar = couleurAvatar;
 
   readonly nombreImpayes = computed(() => this.items().filter(i => i.statut === FactureStatut.IMPAYEE).length);
   readonly nombreAbonnes = computed(() => this.items().length);

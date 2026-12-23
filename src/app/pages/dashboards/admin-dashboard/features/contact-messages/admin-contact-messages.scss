@@ -83,6 +83,11 @@
 }
 
 .message.done { opacity: 0.75; }
+// Message ouvert depuis une notification.
+.message.highlight {
+  opacity: 1;
+  box-shadow: 0 0 0 2px #2563eb, 0 8px 24px rgba(37, 99, 235, 0.12);
+}
 
 .message-head {
   width: 100%;

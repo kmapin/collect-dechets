@@ -14,7 +14,8 @@ export type NotificationType =
   | 'Tarif'
   | 'Equipe'
   | 'DroitsFinance'
-  | 'DroitsAdministration';
+  | 'DroitsAdministration'
+  | 'Sauvegarde';
 
 // Fusion Subscription -> Contrat : 'subscription' retiré — une notification type:
 // 'Subscribed' (texte utilisateur inchangé) cible désormais un Contrat (kind: 'contrat'),
@@ -41,6 +42,10 @@ export interface NotificationItem {
   read: boolean;
   createdAt: string;
   updatedAt: string;
+  title?: string | null;
+  /** Destination du clic fixée par le serveur (chemin interne du front), quand la
+   * notification ne porte aucun objet related* (ex. message de contact). */
+  link?: string | null;
   /** Calculé côté serveur à partir du premier `related*` non-null — jamais persisté. */
   target: NotificationTarget | null;
   planningRef?: NotificationPlanningRef | null;
@@ -79,6 +84,7 @@ export const NOTIFICATION_TYPE_LABELS: Record<string, string> = {
   Equipe: 'Équipe',
   DroitsFinance: 'Droits financiers',
   DroitsAdministration: 'Droits d\'administration',
+  Sauvegarde: 'Sauvegarde',
 };
 
 export const NOTIFICATION_TYPE_ICONS: Record<string, string> = {
@@ -98,6 +104,7 @@ export const NOTIFICATION_TYPE_ICONS: Record<string, string> = {
   Equipe: 'groups',
   DroitsFinance: 'admin_panel_settings',
   DroitsAdministration: 'admin_panel_settings',
+  Sauvegarde: 'backup',
 };
 
 export function notificationTypeLabel(type: string): string {

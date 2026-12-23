@@ -9,19 +9,28 @@ import { DataTableColumn, DataTableComponent } from '../../shared/data-table/dat
 import { SearchFilterComponent } from '../../shared/filters/search-filter/search-filter.component';
 import { ResetFiltersButtonComponent } from '../../shared/filters/reset-filters-button/reset-filters-button.component';
 import { ErrorStateComponent } from '../../shared/states/error-state/error-state.component';
+import { FinPaginationComponent } from '../../shared/pagination/fin-pagination.component';
 import { hasNonDefaultFilters, loadFilters, saveFilters } from '../../../../../shared/filter-persistence.util';
 
-const TAILLE_PAGE = 10;
+const TAILLES_PAGE = [10, 20, 50, 100];
 const TAILLE_PAGE_EXPORT = 1000;
 
 const FILTERS_KEY = 'financialDashboard.payments';
 const FILTERS_DEFAULTS = { recherche: '' };
 
+/** « 01/11/2026 → 30/11/2026 », ou une seule borne, ou un tiret. */
+function periodeCouverte(p: PaiementListe): string {
+  if (p.dateDebut && p.dateFin) return `${formatFrDate(p.dateDebut)} → ${formatFrDate(p.dateFin)}`;
+  if (p.dateDebut) return `Depuis le ${formatFrDate(p.dateDebut)}`;
+  if (p.dateFin) return `Jusqu'au ${formatFrDate(p.dateFin)}`;
+  return '—';
+}
+
 // F3 — Historique des paiements de l'agence.
 @Component({
   selector: 'app-payments',
   standalone: true,
-  imports: [CommonModule, DataTableComponent, SearchFilterComponent, ResetFiltersButtonComponent, ErrorStateComponent],
+  imports: [CommonModule, DataTableComponent, SearchFilterComponent, ResetFiltersButtonComponent, ErrorStateComponent, FinPaginationComponent],
   templateUrl: './payments.component.html',
   styleUrl: './payments.component.scss',
 })
@@ -32,6 +41,8 @@ export class PaymentsComponent {
   readonly recherche = signal(loadFilters(FILTERS_KEY, FILTERS_DEFAULTS).recherche);
   readonly filtresNonDefaut = computed(() => hasNonDefaultFilters({ recherche: this.recherche() }, FILTERS_DEFAULTS));
   readonly page = signal(1);
+  readonly taillesPage = TAILLES_PAGE;
+  readonly taillePage = signal(TAILLES_PAGE[0]);
   readonly items = signal<PaiementListe[]>([]);
   readonly total = signal(0);
   readonly chargement = signal(true);
@@ -40,15 +51,14 @@ export class PaymentsComponent {
 
   readonly colonnes: DataTableColumn<PaiementListe>[] = [
     { key: 'clientNom', label: 'Client', sortable: true },
-    { key: 'montant', label: 'Montant', sortable: true, format: r => formatMontantXof(r.montant) },
-    { key: 'datePaiement', label: 'Date', sortable: true, format: r => formatFrDate(r.datePaiement) },
-    { key: 'modePaiement', label: 'Mode', format: r => r.modePaiement ?? '—' },
-    { key: 'dateDebut', label: 'Date début', format: r => (r.dateDebut ? formatFrDate(r.dateDebut) : '—') },
-    { key: 'dateFin', label: 'Date fin', format: r => (r.dateFin ? formatFrDate(r.dateFin) : '—') },
+    { key: 'datePaiement', label: 'Payé le', sortable: true, format: r => formatFrDate(r.datePaiement) },
+    { key: 'modePaiement', label: 'Mode', format: r => r.modePaiement ?? '—', badge: r => (r.modePaiement ? { text: r.modePaiement, variant: 'info' } : null) },
+    { key: 'dateDebut', label: 'Période couverte', format: r => periodeCouverte(r) },
+    { key: 'montant', label: 'Montant', align: 'right', sortable: true, format: r => formatMontantXof(r.montant) },
   ];
 
   get totalPages(): number {
-    return Math.max(1, Math.ceil(this.total() / TAILLE_PAGE));
+    return Math.max(1, Math.ceil(this.total() / this.taillePage()));
   }
 
   constructor() {
@@ -64,6 +74,12 @@ export class PaymentsComponent {
   changerPage(page: number): void {
     if (page < 1 || page > this.totalPages) return;
     this.page.set(page);
+    this.charger();
+  }
+
+  changerTaillePage(taille: number): void {
+    this.taillePage.set(taille);
+    this.page.set(1);
     this.charger();
   }
 
@@ -125,7 +141,7 @@ export class PaymentsComponent {
     this.financeData
       .getPaiements({
         page: this.page(),
-        pageSize: TAILLE_PAGE,
+        pageSize: this.taillePage(),
         filter: this.recherche() ? { search: this.recherche() } : undefined,
       })
       .subscribe({

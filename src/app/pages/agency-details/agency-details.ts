@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, signal } from "@angular/core";
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, signal } from "@angular/core";
 import { DatePipe, DecimalPipe } from "@angular/common";
 
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
@@ -30,6 +30,7 @@ import { Breadcrumb, BreadcrumbItem } from "../../shared/breadcrumb/breadcrumb";
 import { dashboardRouteForRole, dashboardLabelForRole } from "../../shared/notification-route.util";
 import { PhoneInputDirective } from "../../shared/phone-input.directive";
 import { TerritorySelectComponent, toTerritoryOptions } from "../../shared/territory-select/territory-select";
+import { TerritoryAddressComponent, TerritoryAddressValue } from "../../shared/territory-address/territory-address";
 
 /** Zone de couverture telle que renvoyée par GET /agencies/:id/zones (nouveau
  * modèle, services/agency.js::_mergeZoneDetails) : `city`/`arrondissement`/`sector`
@@ -55,6 +56,7 @@ export interface AgencyZone {
     Breadcrumb,
     PhoneInputDirective,
     TerritorySelectComponent,
+    TerritoryAddressComponent,
     ScrollLockDirective,
     DecimalPipe,
     DatePipe,
@@ -247,17 +249,11 @@ export class AgencyDetails implements OnInit, OnDestroy {
    * lieu principal du client au moment de la souscription, qui resterait "compte entier"
    * (interdit désormais, voir audit du client "Ko LI"). État indépendant de celui de
    * userData.address (formulaire d'inscription complet), pour ne jamais interférer avec lui. */
-  guestAddress: { city: string; arrondissement: string; sector: string; neighborhood: string } = {
-    city: "", arrondissement: "", sector: "", neighborhood: "",
-  };
-  guestCities: any[] = [];
-  guestArrondissements: any[] = [];
-  guestSectors: any[] = [];
-  guestNeighborhoods: any[] = [];
-  isLoadingGuestCities = false;
-  isLoadingGuestArrondissements = false;
-  isLoadingGuestSectors = false;
-  isLoadingGuestNeighborhoods = false;
+  guestAddress: TerritoryAddressValue = {};
+  /** Valeur initiale du composant d'adresse (séparée de guestAddress : la ré-injecter à
+   * chaque choix réinitialiserait la cascade). */
+  readonly guestAddressInitial: TerritoryAddressValue = {};
+  @ViewChild('guestTerritory') guestTerritory?: TerritoryAddressComponent;
   resumableTransaction: any = null;
   /** true si la session active provient d'un compte "coquille" créé pour cette
    * souscription — affiche le CTA "Accéder à mon espace" après paiement réussi. */
@@ -556,7 +552,6 @@ export class AgencyDetails implements OnInit, OnDestroy {
     // aucun ServiceLocation possible), comportement inchangé.
     if (this.isLogged()) {
       this.subscriptionStep = "phone";
-      if (!this.guestCities.length) this.loadGuestCities();
       return;
     }
 
@@ -638,74 +633,21 @@ export class AgencyDetails implements OnInit, OnDestroy {
     return String(phone).trim().replace(/\s+/g, '').replace(/^\+?(226|225)?/, '');
   }
 
-  // ── Adresse du guest checkout (cascade Ville → Arrondissement → Secteur → Quartier) ──
+  // ── Adresse du guest checkout (découpage dynamique, app-territory-address) ──
   // État indépendant de onCityChange/onArrondissementChange/onSecteurChange plus bas
   // (ceux-ci pilotent userData.address, le formulaire d'inscription complet — jamais
   // couplés entre eux pour éviter toute interférence).
 
-  loadGuestCities(): void {
-    this.isLoadingGuestCities = true;
-    this.territoryService.getAllCities().subscribe({
-      next: (cities) => { this.guestCities = cities; this.isLoadingGuestCities = false; },
-      error: () => { this.guestCities = []; this.isLoadingGuestCities = false; },
-    });
+  onGuestAddressChange(value: TerritoryAddressValue): void {
+    this.guestAddress = value;
   }
 
-  onGuestCityChange(city: string): void {
-    this.guestAddress = { city, arrondissement: "", sector: "", neighborhood: "" };
-    this.guestArrondissements = [];
-    this.guestSectors = [];
-    this.guestNeighborhoods = [];
-    if (!city) return;
-
-    const cityObj = this.guestCities.find((c: any) => c.name === city);
-    if (!cityObj?.id) return;
-
-    this.isLoadingGuestArrondissements = true;
-    this.territoryService.getArrondissementsByCity(cityObj.id).subscribe({
-      next: (arr) => { this.guestArrondissements = arr; this.isLoadingGuestArrondissements = false; },
-      error: () => { this.guestArrondissements = []; this.isLoadingGuestArrondissements = false; },
-    });
-  }
-
-  onGuestArrondissementChange(arrondissement: string): void {
-    this.guestAddress = { ...this.guestAddress, arrondissement, sector: "", neighborhood: "" };
-    this.guestSectors = [];
-    this.guestNeighborhoods = [];
-    if (!arrondissement) return;
-
-    const arrObj = this.guestArrondissements.find((a: any) => a.name === arrondissement);
-    if (!arrObj?.id) return;
-
-    this.isLoadingGuestSectors = true;
-    this.territoryService.getSectorsByArrondissement(arrObj.id).subscribe({
-      next: (sectors) => { this.guestSectors = sectors; this.isLoadingGuestSectors = false; },
-      error: () => { this.guestSectors = []; this.isLoadingGuestSectors = false; },
-    });
-  }
-
-  onGuestSectorChange(sector: string): void {
-    this.guestAddress = { ...this.guestAddress, sector, neighborhood: "" };
-    this.guestNeighborhoods = [];
-    if (!sector) return;
-
-    const sectorObj = this.guestSectors.find((s: any) => s.name === sector);
-    if (!sectorObj?.id) return;
-
-    this.isLoadingGuestNeighborhoods = true;
-    this.territoryService.getNeighborhoodsBySector(sectorObj.id).subscribe({
-      next: (n) => { this.guestNeighborhoods = n; this.isLoadingGuestNeighborhoods = false; },
-      error: () => { this.guestNeighborhoods = []; this.isLoadingGuestNeighborhoods = false; },
-    });
-  }
-
-  setGuestNeighborhood(neighborhood: string): void {
-    this.guestAddress = { ...this.guestAddress, neighborhood };
-  }
-
+  /** Ville et quartier obligatoires ; arrondissement/secteur seulement s'ils existent
+   * sous la ville choisie (même règle que le backend). */
   get isGuestAddressComplete(): boolean {
     const a = this.guestAddress;
-    return !!(a.city && a.arrondissement && a.sector && a.neighborhood);
+    const levelsMissing = this.guestTerritory ? this.guestTerritory.missingLevels.length > 0 : true;
+    return !!(a.city && a.neighborhood) && !levelsMissing;
   }
 
   toggleGuestPasswordVisibility(field: 'password' | 'confirm'): void {
@@ -734,7 +676,7 @@ export class AgencyDetails implements OnInit, OnDestroy {
       return;
     }
     if (!this.isGuestAddressComplete) {
-      this.notificationService.showError("Erreur", "L'adresse (ville, arrondissement, secteur, quartier) est obligatoire.");
+      this.notificationService.showError("Erreur", "L'adresse (ville jusqu'au quartier) est obligatoire.");
       return;
     }
 

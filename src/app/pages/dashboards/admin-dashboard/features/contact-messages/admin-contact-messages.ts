@@ -1,4 +1,6 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '../../../../../services/auth.service';
@@ -26,6 +28,8 @@ export class AdminContactMessages implements OnInit {
   private readonly service = inject(ContactMessageService);
   private readonly notifications = inject(NotificationService);
   private readonly authService = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly subjectLabels = CONTACT_SUBJECT_LABELS;
   readonly filters: { value: ContactStatus | ''; label: string }[] = [
@@ -43,6 +47,8 @@ export class AdminContactMessages implements OnInit {
   readonly loadError = signal<string | null>(null);
   readonly expandedId = signal<string | null>(null);
   readonly updatingId = signal<string | null>(null);
+  /** Message ouvert depuis une notification (?message=<id>) : déplié et mis en évidence. */
+  readonly highlightId = signal<string | null>(null);
 
   readonly breadcrumbItems: BreadcrumbItem[] = [
     { label: dashboardLabelForRole(this.authService.getCurrentUser()?.role), route: dashboardRouteForRole(this.authService.getCurrentUser()?.role), icon: 'home' },
@@ -50,7 +56,19 @@ export class AdminContactMessages implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.load();
+    // Relu à chaque changement : un clic sur une autre notification alors que la page
+    // est déjà ouverte doit aussi ouvrir le bon message.
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const id = params.get('message');
+      if (id) {
+        // « Tous » : le message peut déjà avoir été traité par un autre administrateur.
+        this.status.set('');
+        this.page.set(1);
+        this.expandedId.set(id);
+      }
+      this.highlightId.set(id);
+      this.load();
+    });
   }
 
   get pageCount(): number {
@@ -66,12 +84,19 @@ export class AdminContactMessages implements OnInit {
         this.total.set(data.total);
         this.nouveaux.set(data.nouveaux);
         this.loading.set(false);
+        this.scrollToHighlight();
       },
       error: (err: HttpErrorResponse) => {
         this.loadError.set(err?.error?.message || 'Impossible de charger les messages.');
         this.loading.set(false);
       },
     });
+  }
+
+  private scrollToHighlight(): void {
+    const id = this.highlightId();
+    if (!id || !this.items().some((m) => m._id === id)) return;
+    setTimeout(() => document.getElementById('contact-msg-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   }
 
   setFilter(status: ContactStatus | ''): void {

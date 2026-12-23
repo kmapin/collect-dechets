@@ -1,188 +1,337 @@
 <section class="fin-contracts" aria-label="Contrats">
-  <div class="fin-contracts__header">
-    <h2>Contrats</h2>
-    <app-search-filter placeholder="Nom, prénom, téléphone…" [value]="filtreSearch()" (valueChange)="onRechercheChange($event)" />
-    <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
-    <button *ngIf="peutCreer()" type="button" class="btn btn-primary" (click)="openCreateModal()">
-      <i class="material-icons" aria-hidden="true">add</i>
-      Nouveau contrat
-    </button>
-  </div>
+  <!-- En-tête -->
+  <header class="fin-contracts__header">
+    <div class="fin-contracts__title">
+      <span class="fin-contracts__title-icon"><i class="material-icons" aria-hidden="true">description</i></span>
+      <div>
+        <h2>Contrats</h2>
+        <p>Suivi des contrats de collecte de vos clients, de leurs documents et de leurs redevances.</p>
+      </div>
+    </div>
+    @if (peutCreer()) {
+      <button type="button" class="btn btn-primary fin-contracts__new" (click)="openCreateModal()">
+        <i class="material-icons" aria-hidden="true">add</i>
+        Nouveau contrat
+      </button>
+    }
+  </header>
 
-  <section *ngIf="peutGerer()" class="fin-contracts__requests" aria-labelledby="contract-requests-title">
-    <div class="fin-contracts__header">
-      <h3 id="contract-requests-title">Demandes de suspension et résiliation</h3>
-      <button type="button" class="btn btn-secondary" (click)="toggleHistoriqueDemandes()">
-        {{ afficherHistoriqueDemandes() ? 'Masquer l’historique' : 'Voir l’historique' }}
+  <!-- Indicateurs -->
+  @if (compteurs(); as c) {
+    <div class="fin-contracts__kpis">
+      <button type="button" class="fin-kpi fin-kpi--success" [class.is-active]="filtreStatut() === 'actif'" (click)="changerFiltreStatut('actif')">
+        <span class="fin-kpi__icon"><i class="material-icons" aria-hidden="true">verified</i></span>
+        <span class="fin-kpi__body">
+          <strong>{{ c.actif }}</strong>
+          <span>Contrat{{ c.actif > 1 ? "s" : "" }} actif{{ c.actif > 1 ? "s" : "" }}</span>
+        </span>
+      </button>
+      <div class="fin-kpi fin-kpi--primary">
+        <span class="fin-kpi__icon"><i class="material-icons" aria-hidden="true">payments</i></span>
+        <span class="fin-kpi__body">
+          <strong>{{ revenuActif() | number: "1.0-0" : "fr-FR" }} <small>FCFA</small></strong>
+          <span>Revenu mensuel des contrats actifs</span>
+        </span>
+      </div>
+      <button type="button" class="fin-kpi fin-kpi--warning" [class.is-active]="filtreStatut() === 'suspendu'" (click)="changerFiltreStatut('suspendu')">
+        <span class="fin-kpi__icon"><i class="material-icons" aria-hidden="true">pause_circle</i></span>
+        <span class="fin-kpi__body">
+          <strong>{{ c.suspendu }}</strong>
+          <span>Suspendu{{ c.suspendu > 1 ? "s" : "" }}</span>
+        </span>
+      </button>
+      <button type="button" class="fin-kpi fin-kpi--danger" [class.is-active]="filtreStatut() === 'resilie'" (click)="changerFiltreStatut('resilie')">
+        <span class="fin-kpi__icon"><i class="material-icons" aria-hidden="true">cancel</i></span>
+        <span class="fin-kpi__body">
+          <strong>{{ c.resilie + c.expire }}</strong>
+          <span>Résilié{{ c.resilie + c.expire > 1 ? "s" : "" }} ou expiré{{ c.resilie + c.expire > 1 ? "s" : "" }}</span>
+        </span>
       </button>
     </div>
+  }
 
-    <app-loading-spinner *ngIf="chargementDemandes()" message="Chargement des demandes..." size="small" />
-    <div *ngIf="!chargementDemandes() && !demandesEnAttente().length" class="info-item">
-      Aucune demande en attente.
-    </div>
-    <article *ngFor="let demande of demandesEnAttente()" class="fin-contracts__request">
-      <div>
-        <strong>{{ demandeTypeLabel(demande.type) }} — {{ demandeClientName(demande) }}</strong>
-        <p>Contrat …{{ demandeContratReference(demande) | slice:-6 }}</p>
-        <p>Soumise le {{ demande.requestedAt | date:'dd/MM/yyyy' }}</p>
-        <p>Motif : {{ demande.reason }}</p>
-      </div>
-      <div class="fin-contracts__row-actions">
-        <button type="button" class="btn btn-primary btn-small" [disabled]="!!demandeMutationEnCours()" (click)="approuverDemande(demande)">
-          Approuver
-        </button>
-        <button type="button" class="btn btn-danger btn-small" [disabled]="!!demandeMutationEnCours()" (click)="refuserDemande(demande)">
-          Refuser
-        </button>
-      </div>
-    </article>
-
-    <div *ngIf="afficherHistoriqueDemandes()">
-      <h4>Historique traité</h4>
-      <app-loading-spinner *ngIf="chargementHistoriqueDemandes()" message="Chargement de l’historique..." size="small" />
-      <div *ngIf="!chargementHistoriqueDemandes() && !demandesHistorique().length" class="info-item">Aucune demande traitée.</div>
-      <article *ngFor="let demande of demandesHistorique()" class="fin-contracts__request" [hidden]="chargementHistoriqueDemandes()">
-        <div>
-          <strong>{{ demandeTypeLabel(demande.type) }} — {{ demandeClientName(demande) }}</strong>
-          <span>{{ demandeStatusLabel(demande.status) }}</span>
-          <p>Soumise le {{ demande.requestedAt | date:'dd/MM/yyyy' }}</p>
-          <p>Motif : {{ demande.reason }}</p>
-          <p *ngIf="demande.rejectionReason">Motif du refus : {{ demande.rejectionReason }}</p>
+  <!-- Demandes de suspension et de résiliation -->
+  @if (peutGerer()) {
+    <section class="fin-card fin-requests" aria-labelledby="contract-requests-title">
+      <div class="fin-card__head">
+        <div class="fin-card__title">
+          <i class="material-icons" aria-hidden="true">inbox</i>
+          <h3 id="contract-requests-title">Demandes des clients</h3>
+          @if (demandesEnAttente().length) {
+            <span class="fin-pill fin-pill--warning">{{ demandesEnAttente().length }} en attente</span>
+          }
         </div>
-      </article>
-    </div>
-  </section>
+        <button type="button" class="btn-link" [attr.aria-expanded]="afficherHistoriqueDemandes()" (click)="toggleHistoriqueDemandes()">
+          <i class="material-icons" aria-hidden="true">{{ afficherHistoriqueDemandes() ? "expand_less" : "history" }}</i>
+          {{ afficherHistoriqueDemandes() ? "Masquer l'historique" : "Voir l'historique" }}
+        </button>
+      </div>
 
-  <div class="fin-contracts__tabs" role="tablist" aria-label="Filtrer par statut">
-    <button type="button" role="tab" [class.active]="filtreStatut() === 'actif'" (click)="changerFiltreStatut('actif')">Actifs</button>
-    <button type="button" role="tab" [class.active]="filtreStatut() === 'suspendu'" (click)="changerFiltreStatut('suspendu')">Suspendus</button>
-    <button type="button" role="tab" [class.active]="filtreStatut() === 'resilie'" (click)="changerFiltreStatut('resilie')">Résiliés</button>
-    <button type="button" role="tab" [class.active]="filtreStatut() === 'expire'" (click)="changerFiltreStatut('expire')">Expirés</button>
-    <button type="button" role="tab" [class.active]="filtreStatut() === 'Tous'" (click)="changerFiltreStatut('Tous')">Tous</button>
-  </div>
-
-  <app-loading-spinner *ngIf="chargement()" message="Chargement des contrats..." size="medium" />
-
-  <div class="fin-contracts__error" role="alert" *ngIf="erreur() as message">
-    <i class="material-icons" aria-hidden="true">error_outline</i>
-    {{ message }}
-    <button type="button" class="btn btn-secondary" (click)="reessayer()">Réessayer</button>
-  </div>
-
-  <ng-container *ngIf="!chargement() && !erreur()">
-    <div class="fin-contracts__table-wrap" *ngIf="contrats().length">
-      <table class="fin-contracts__table">
-        <thead>
-          <tr>
-            <th scope="col">Client</th>
-            <th scope="col">Lieu</th>
-            <th scope="col">Fréquence</th>
-            <th scope="col">Prix / période</th>
-            <th scope="col">Statut</th>
-            <th scope="col">Document</th>
-            <th scope="col" *ngIf="peutVoirColonneActions()">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let contrat of contrats()">
-            <td data-label="Client">{{ contratClientName(contrat) }}</td>
-            <td data-label="Lieu">{{ contratServiceLocationLabel(contrat) }}</td>
-            <td data-label="Fréquence">{{ contratFrequenceLabel(contrat.frequenceCollecte) }}</td>
-            <td data-label="Prix / période">{{ contrat.prixParPeriode }} FCFA</td>
-            <td data-label="Statut">
-              <app-status-badge [label]="badgeContrat(contrat.status).label" [icon]="badgeContrat(contrat.status).icon" [variant]="badgeContrat(contrat.status).variant" />
-            </td>
-            <td data-label="Document">
-              <button
-                *ngIf="contrat.documentPublicId"
-                type="button"
-                class="fin-contracts__action-btn"
-                (click)="onVoirDocument(contrat)"
-                title="Voir le document"
-              >
-                <i class="material-icons" aria-hidden="true">picture_as_pdf</i>
-              </button>
-              <button
-                *ngIf="!contrat.documentPublicId && peutGerer()"
-                type="button"
-                class="fin-contracts__action-btn"
-                [disabled]="!!contratMutationEnCours()"
-                (click)="onGenererDocument(contrat)"
-                title="Générer le document"
-              >
-                <i class="material-icons" aria-hidden="true">description</i>
-              </button>
-            </td>
-            <td data-label="Actions" *ngIf="peutVoirColonneActions()">
-              <div class="fin-contracts__row-actions">
-                <a [routerLink]="['/dashboard/financial/contracts', contrat._id, 'redevances']" class="fin-contracts__action-btn" title="Voir les redevances">
-                  <i class="material-icons" aria-hidden="true">receipt_long</i>
-                </a>
-                <button *ngIf="contrat.status === 'actif' && peutGerer()" type="button" class="fin-contracts__action-btn" [disabled]="!!contratMutationEnCours()" (click)="onSuspendreContrat(contrat)" title="Suspendre">
-                  <i class="material-icons" aria-hidden="true">pause_circle</i>
+      @if (chargementDemandes()) {
+        <app-loading-spinner message="Chargement des demandes..." size="small" />
+      } @else if (!demandesEnAttente().length) {
+        <p class="fin-requests__empty">
+          <i class="material-icons" aria-hidden="true">check_circle</i>
+          Aucune demande de suspension ou de résiliation en attente.
+        </p>
+      } @else {
+        <ul class="fin-requests__list">
+          @for (demande of demandesEnAttente(); track demande._id) {
+            <li class="fin-request" [class.fin-request--danger]="demande.type === 'TERMINATION'">
+              <span class="fin-request__icon">
+                <i class="material-icons" aria-hidden="true">{{ demande.type === "SUSPENSION" ? "pause" : "close" }}</i>
+              </span>
+              <div class="fin-request__body">
+                <div class="fin-request__line">
+                  <span class="fin-pill" [class.fin-pill--warning]="demande.type === 'SUSPENSION'" [class.fin-pill--danger]="demande.type !== 'SUSPENSION'">
+                    {{ demandeTypeLabel(demande.type) }}
+                  </span>
+                  <strong>{{ demandeClientName(demande) }}</strong>
+                  @if (demandeClientPhone(demande); as tel) {
+                    <span class="fin-muted">· {{ tel }}</span>
+                  }
+                </div>
+                <p class="fin-request__reason">« {{ demande.reason }} »</p>
+                <p class="fin-muted">
+                  Contrat n° {{ referenceCourte(demandeContratReference(demande)) }} · soumise le {{ demande.requestedAt | date: "dd/MM/yyyy à HH:mm" }}
+                </p>
+              </div>
+              <div class="fin-request__actions">
+                <button type="button" class="btn btn-outline btn-small" [disabled]="!!demandeMutationEnCours()" (click)="refuserDemande(demande)">
+                  Refuser
                 </button>
-                <button *ngIf="contrat.status === 'suspendu' && peutGerer()" type="button" class="fin-contracts__action-btn" [disabled]="!!contratMutationEnCours()" (click)="onReactiverContrat(contrat)" title="Réactiver">
-                  <i class="material-icons" aria-hidden="true">play_circle</i>
-                </button>
-                <button *ngIf="contrat.status !== 'resilie' && peutGerer()" type="button" class="fin-contracts__action-btn fin-contracts__action-btn--danger" [disabled]="!!contratMutationEnCours()" (click)="onResilierContrat(contrat)" title="Résilier">
-                  <i class="material-icons" aria-hidden="true">cancel</i>
+                <button type="button" class="btn btn-small" [class.btn-primary]="demande.type === 'SUSPENSION'" [class.btn-danger]="demande.type !== 'SUSPENSION'" [disabled]="!!demandeMutationEnCours()" (click)="approuverDemande(demande)">
+                  <i class="material-icons" aria-hidden="true">{{ demandeMutationEnCours() === demande._id ? "autorenew" : "check" }}</i>
+                  Approuver
                 </button>
               </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </li>
+          }
+        </ul>
+      }
 
-      <!-- Pagination (même modèle que la liste Clients) -->
-      <div class="fin-contracts__pagination" *ngIf="total() > 0">
+      @if (afficherHistoriqueDemandes()) {
+        <div class="fin-requests__history">
+          <h4>Historique des demandes traitées</h4>
+          @if (chargementHistoriqueDemandes()) {
+            <app-loading-spinner message="Chargement de l'historique..." size="small" />
+          } @else if (!demandesHistorique().length) {
+            <p class="fin-muted">Aucune demande traitée pour le moment.</p>
+          } @else {
+            <ul class="fin-history">
+              @for (demande of demandesHistorique(); track demande._id) {
+                <li class="fin-history__item">
+                  <div class="fin-history__main">
+                    <div class="fin-request__line">
+                      <strong>{{ demandeTypeLabel(demande.type) }}</strong>
+                      <span class="fin-muted">—</span>
+                      <span>{{ demandeClientName(demande) }}</span>
+                      <span class="fin-pill" [ngClass]="'fin-pill--' + demandeStatusTone(demande.status)">{{ demandeStatusLabel(demande.status) }}</span>
+                    </div>
+                    <p class="fin-muted">
+                      Soumise le {{ demande.requestedAt | date: "dd/MM/yyyy" }}
+                      @if (demande.reviewedAt) {
+                        · traitée le {{ demande.reviewedAt | date: "dd/MM/yyyy" }}
+                        @if (demandeReviewerName(demande); as qui) { par {{ qui }} }
+                      } @else if (demande.cancelledAt) {
+                        · annulée le {{ demande.cancelledAt | date: "dd/MM/yyyy" }}
+                      }
+                    </p>
+                    <p class="fin-history__detail"><span>Motif</span>{{ demande.reason }}</p>
+                    @if (demande.rejectionReason) {
+                      <p class="fin-history__detail fin-history__detail--danger"><span>Motif du refus</span>{{ demande.rejectionReason }}</p>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <!-- Liste des contrats -->
+  <section class="fin-card fin-list" aria-label="Liste des contrats">
+    <div class="fin-list__toolbar">
+      <div class="fin-contracts__tabs" role="tablist" aria-label="Filtrer par statut">
+        @for (o of ongletsStatut; track o.valeur) {
+          <button type="button" role="tab" [class.active]="filtreStatut() === o.valeur" [attr.aria-selected]="filtreStatut() === o.valeur" (click)="changerFiltreStatut(o.valeur)">
+            {{ o.label }}
+            @if (compteurs(); as c) {
+              <span class="fin-contracts__tab-count">{{ c[o.cle] }}</span>
+            }
+          </button>
+        }
+      </div>
+      <div class="fin-list__search">
+        <app-search-filter placeholder="Nom, prénom, téléphone…" [value]="filtreSearch()" (valueChange)="onRechercheChange($event)" />
+        <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
+      </div>
+    </div>
+
+    @if (erreur(); as message) {
+      <div class="fin-contracts__error" role="alert">
+        <i class="material-icons" aria-hidden="true">error_outline</i>
+        {{ message }}
+        <button type="button" class="btn btn-secondary" (click)="reessayer()">Réessayer</button>
+      </div>
+    } @else if (chargement()) {
+      <div class="fin-list__skeleton" aria-busy="true">
+        @for (i of [0, 1, 2, 3, 4]; track i) {
+          <div class="fin-list__skeleton-row"></div>
+        }
+      </div>
+    } @else if (!contrats().length) {
+      <div class="fin-list__empty">
+        <i class="material-icons" aria-hidden="true">{{ filtreStatut() === "Tous" && !filtreSearch() ? "note_add" : "search_off" }}</i>
+        @if (filtreStatut() === "Tous" && !filtreSearch()) {
+          <h3>Aucun contrat pour le moment</h3>
+          <p>Créez le premier contrat de l'agence pour commencer à facturer vos clients.</p>
+          @if (peutCreer()) {
+            <button type="button" class="btn btn-primary" (click)="openCreateModal()">
+              <i class="material-icons" aria-hidden="true">add</i>Nouveau contrat
+            </button>
+          }
+        } @else {
+          <h3>Aucun contrat trouvé</h3>
+          <p>Aucun contrat ne correspond à ces critères.</p>
+          <button type="button" class="btn btn-outline" (click)="resetFiltres()">Réinitialiser les filtres</button>
+        }
+      </div>
+    } @else {
+      <div class="fin-contracts__table-wrap">
+        <table class="fin-contracts__table">
+          <thead>
+            <tr>
+              <th scope="col">Client</th>
+              <th scope="col">Lieu</th>
+              <th scope="col">Formule</th>
+              <th scope="col" class="num">Montant</th>
+              <th scope="col">Période</th>
+              <th scope="col">Statut</th>
+              <th scope="col">Document</th>
+              @if (peutVoirColonneActions()) {
+                <th scope="col" class="actions">Actions</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (contrat of contrats(); track contrat._id) {
+              @let nom = contratClientName(contrat);
+              @let dateCle = contratDateCle(contrat);
+              <tr [class.is-busy]="contratMutationEnCours() === contrat._id">
+                <td data-label="Client">
+                  <div class="fin-client">
+                    <span class="fin-client__avatar" [style.background]="couleurAvatar(nom)">{{ initiales(nom) }}</span>
+                    <span class="fin-client__info">
+                      <strong>{{ nom || "Client inconnu" }}</strong>
+                      <span class="fin-muted">
+                        @if (contratClientPhone(contrat); as tel) { {{ tel }} · }n° {{ referenceCourte(contrat._id) }}
+                      </span>
+                    </span>
+                  </div>
+                </td>
+                <td data-label="Lieu">
+                  <span class="fin-location"><i class="material-icons" aria-hidden="true">place</i>{{ contratServiceLocationLabel(contrat) }}</span>
+                </td>
+                <td data-label="Formule">
+                  <span class="fin-plan">{{ contratPlanLabel(contrat) || "—" }}</span>
+                  <span class="fin-muted fin-block">{{ contratFrequenceLabel(contrat.frequenceCollecte) }}</span>
+                </td>
+                <td data-label="Montant" class="num">
+                  <strong>{{ contrat.prixParPeriode | number: "1.0-0" : "fr-FR" }} FCFA</strong>
+                  <span class="fin-muted fin-block">{{ contratPeriodeSuffixe(contrat.frequenceCollecte) }}</span>
+                </td>
+                <td data-label="Période">
+                  <span class="fin-block">Depuis le {{ contrat.startDate | date: "dd/MM/yyyy" }}</span>
+                  @if (dateCle) {
+                    <span class="fin-muted fin-block">{{ dateCle.label }} {{ dateCle.date | date: "dd/MM/yyyy" }}</span>
+                  }
+                </td>
+                <td data-label="Statut">
+                  <div class="fin-status">
+                    <app-status-badge [label]="badgeContrat(contrat.status).label" [icon]="badgeContrat(contrat.status).icon" [variant]="badgeContrat(contrat.status).variant" />
+                    @if (contratsAvecDemande().has(contrat._id)) {
+                      <span class="fin-pill fin-pill--warning" title="Le client a une demande en attente pour ce contrat">Demande en attente</span>
+                    }
+                  </div>
+                </td>
+                <td data-label="Document">
+                  @if (contrat.documentPublicId) {
+                    <button type="button" class="fin-doc fin-doc--ready" (click)="onVoirDocument(contrat)" title="Ouvrir le PDF du contrat">
+                      <i class="material-icons" aria-hidden="true">picture_as_pdf</i>Voir
+                    </button>
+                  } @else if (peutGerer()) {
+                    <button type="button" class="fin-doc" [disabled]="!!contratMutationEnCours()" (click)="onGenererDocument(contrat)" title="Générer le PDF du contrat">
+                      <i class="material-icons" aria-hidden="true">note_add</i>Générer
+                    </button>
+                  } @else {
+                    <span class="fin-muted">—</span>
+                  }
+                </td>
+                @if (peutVoirColonneActions()) {
+                  <td data-label="Actions" class="actions">
+                    <div class="fin-contracts__row-actions">
+                      <a [routerLink]="['/dashboard/financial/contracts', contrat._id, 'redevances']" class="fin-contracts__action-btn" title="Voir les redevances" aria-label="Voir les redevances">
+                        <i class="material-icons" aria-hidden="true">receipt_long</i>
+                      </a>
+                      @if (contrat.status === "actif" && peutGerer()) {
+                        <button type="button" class="fin-contracts__action-btn" [disabled]="!!contratMutationEnCours()" (click)="onSuspendreContrat(contrat)" title="Suspendre le contrat" aria-label="Suspendre le contrat">
+                          <i class="material-icons" aria-hidden="true">pause_circle</i>
+                        </button>
+                      }
+                      @if (contrat.status === "suspendu" && peutGerer()) {
+                        <button type="button" class="fin-contracts__action-btn fin-contracts__action-btn--success" [disabled]="!!contratMutationEnCours()" (click)="onReactiverContrat(contrat)" title="Réactiver le contrat" aria-label="Réactiver le contrat">
+                          <i class="material-icons" aria-hidden="true">play_circle</i>
+                        </button>
+                      }
+                      @if (contrat.status !== "resilie" && contrat.status !== "expire" && peutGerer()) {
+                        <button type="button" class="fin-contracts__action-btn fin-contracts__action-btn--danger" [disabled]="!!contratMutationEnCours()" (click)="onResilierContrat(contrat)" title="Résilier le contrat" aria-label="Résilier le contrat">
+                          <i class="material-icons" aria-hidden="true">cancel</i>
+                        </button>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="fin-contracts__pagination">
         <div class="fin-contracts__pagination-left">
           <span class="fin-contracts__pagination-details">
-            {{ (page() - 1) * itemsPerPage() + 1 }}–{{ finDePage }} sur <strong>{{ total() }}</strong> contrat(s)
+            {{ (page() - 1) * itemsPerPage() + 1 }}–{{ finDePage }} sur <strong>{{ total() }}</strong> contrat{{ total() > 1 ? "s" : "" }}
           </span>
           <div class="fin-contracts__per-page">
-            <label>Afficher</label>
-            <select (change)="changerTaillePage(+$any($event.target).value)">
-              <option *ngFor="let taille of taillesPageDisponibles" [value]="taille" [selected]="taille === itemsPerPage()">{{ taille }}</option>
+            <label for="contracts-per-page">Afficher</label>
+            <select id="contracts-per-page" (change)="changerTaillePage(+$any($event.target).value)">
+              @for (taille of taillesPageDisponibles; track taille) {
+                <option [value]="taille" [selected]="taille === itemsPerPage()">{{ taille }}</option>
+              }
             </select>
             <span>par page</span>
           </div>
         </div>
-        <nav class="fin-pagination" *ngIf="totalPages > 1" aria-label="Pagination des contrats">
-          <button type="button" [disabled]="page() <= 1" (click)="changerPage(1)" title="Première page">
-            <i class="material-icons">first_page</i>
-          </button>
-          <button type="button" [disabled]="page() <= 1" (click)="changerPage(page() - 1)" title="Page précédente">
-            <i class="material-icons">chevron_left</i>
-          </button>
-          <span class="fin-pagination__numbers">
-            <button
-              type="button"
-              *ngFor="let p of getPageNumbers()"
-              class="fin-pagination__page-number"
-              [class.active]="p === page()"
-              (click)="changerPage(p)"
-            >
-              {{ p }}
-            </button>
-          </span>
-          <button type="button" [disabled]="page() >= totalPages" (click)="changerPage(page() + 1)" title="Page suivante">
-            <i class="material-icons">chevron_right</i>
-          </button>
-          <button type="button" [disabled]="page() >= totalPages" (click)="changerPage(totalPages)" title="Dernière page">
-            <i class="material-icons">last_page</i>
-          </button>
-        </nav>
+        @if (totalPages > 1) {
+          <nav class="fin-pagination" aria-label="Pagination des contrats">
+            <button type="button" [disabled]="page() <= 1" (click)="changerPage(1)" title="Première page"><i class="material-icons">first_page</i></button>
+            <button type="button" [disabled]="page() <= 1" (click)="changerPage(page() - 1)" title="Page précédente"><i class="material-icons">chevron_left</i></button>
+            <span class="fin-pagination__numbers">
+              @for (p of getPageNumbers(); track p) {
+                <button type="button" class="fin-pagination__page-number" [class.active]="p === page()" [attr.aria-current]="p === page() ? 'page' : null" (click)="changerPage(p)">{{ p }}</button>
+              }
+            </span>
+            <button type="button" [disabled]="page() >= totalPages" (click)="changerPage(page() + 1)" title="Page suivante"><i class="material-icons">chevron_right</i></button>
+            <button type="button" [disabled]="page() >= totalPages" (click)="changerPage(totalPages)" title="Dernière page"><i class="material-icons">last_page</i></button>
+          </nav>
+        }
       </div>
-    </div>
-
-    <div class="fin-contracts__empty" *ngIf="!contrats().length">
-      <i class="material-icons" aria-hidden="true">description</i>
-      <h3>Aucun contrat</h3>
-      <p *ngIf="filtreStatut() === 'Tous' && !filtreSearch()">Aucun contrat n'a encore été créé pour cette agence.</p>
-      <p *ngIf="filtreStatut() !== 'Tous' || filtreSearch()">Aucun contrat ne correspond à vos critères de recherche.</p>
-    </div>
-  </ng-container>
+    }
+  </section>
 
   <!-- Drawer de création de contrat -->
   <div class="fin-contracts__drawer-overlay" appScrollLock *ngIf="showCreateModal()">

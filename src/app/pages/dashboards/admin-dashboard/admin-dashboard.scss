@@ -413,40 +413,161 @@
   color: var(--warning-color);
 }
 
+/* ── En-têtes de cartes de la vue d'ensemble ── */
+.ov-total-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+
+  .material-icons {
+    font-size: 16px;
+  }
+}
+
+.ov-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--primary-color, #16a34a);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+
+  .material-icons {
+    font-size: 16px;
+    transition: transform 0.15s;
+  }
+
+  &:hover {
+    background: #f9fafb;
+    border-color: #d1d5db;
+
+    .material-icons {
+      transform: translateX(2px);
+    }
+  }
+}
+
+/* ── Répartition des déchets ── */
+.waste-stack {
+  display: flex;
+  height: 12px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #f1f5f9;
+  margin-bottom: 20px;
+  gap: 2px;
+}
+
+.waste-stack-seg {
+  height: 100%;
+  min-width: 4px;
+  transition: width 0.4s ease;
+}
+
 .waste-chart {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 8px;
 }
 
 .waste-item {
   display: flex;
   align-items: center;
   gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid #f1f5f9;
+  border-radius: 10px;
+  background: #fff;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover {
+    border-color: #e2e8f0;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  }
+
+  &.waste-item-empty {
+    .waste-type,
+    .waste-pct {
+      color: #94a3b8;
+    }
+  }
 }
 
 .waste-color {
-  width: 16px;
-  height: 16px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .waste-info {
   flex: 1;
+  min-width: 0;
+}
+
+.waste-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
 }
 
 .waste-type {
+  flex: 1;
   font-weight: 600;
+  font-size: 0.9rem;
   color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .waste-quantity {
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   color: var(--text-secondary);
 }
 
-.waste-trend i {
+.waste-pct {
+  min-width: 48px;
+  text-align: right;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.waste-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  overflow: hidden;
+}
+
+.waste-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.waste-trend {
   font-size: 18px;
+  flex-shrink: 0;
+  cursor: default;
 }
 
 .trend-up {
@@ -790,36 +911,55 @@
 .alert-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: var(--light-gray);
-  border-radius: 8px;
+  gap: 14px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #f1f5f9;
+  border-left: 3px solid #cbd5e1;
+  border-radius: 10px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  &:hover {
+    box-shadow: 0 1px 4px rgba(15, 23, 42, 0.07);
+  }
+
+  &.alert-sev-critical { border-left-color: #dc2626; }
+  &.alert-sev-high { border-left-color: #ea580c; }
+  &.alert-sev-medium { border-left-color: #ca8a04; }
+  &.alert-sev-low { border-left-color: #16a34a; }
 }
 
 .alert-severity {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  color: var(--white);
+
+  .material-icons {
+    font-size: 20px;
+  }
 
   &.severity-critical {
-    background: #dc2626;
+    background: #fee2e2;
+    color: #dc2626;
   }
 
   &.severity-high {
-    background: #ea580c;
+    background: #ffedd5;
+    color: #ea580c;
   }
 
   &.severity-medium {
-    background: #ca8a04;
+    background: #fef9c3;
+    color: #ca8a04;
   }
 
   &.severity-low {
-    background: #16a34a;
+    background: #dcfce7;
+    color: #16a34a;
   }
 }
 
@@ -990,23 +1130,51 @@
 
 .alert-content {
   flex: 1;
+  min-width: 0;
 }
 
 .alert-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
   font-weight: 600;
+  font-size: 0.92rem;
   color: var(--text-primary);
-  margin-bottom: 2px;
+  margin-bottom: 4px;
+
+  .severity-badge {
+    padding: 1px 8px;
+    font-size: 0.68rem;
+  }
+}
+
+.alert-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.alert-agency,
+.alert-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+
+  .material-icons {
+    font-size: 14px;
+    color: #94a3b8;
+  }
 }
 
 .alert-agency {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  margin-bottom: 2px;
-}
-
-.alert-time {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .alert-status {
@@ -1853,6 +2021,12 @@ input.filter-select {
 
 
 
+// Rue / N° porte sous le bloc territorial dynamique (app-territory-address).
+.agent-address-street,
+.edit-address-street {
+  margin-top: 16px;
+}
+
 ::ng-deep .agent-address-section .ts-input {
   padding: 16px 30px 16px 16px !important;
   border: 2px solid var(--medium-gray) !important;
@@ -2249,12 +2423,18 @@ input.filter-select {
   }
 
   .performance-item,
-  .waste-item,
-  .zone-item,
-  .alert-item {
+  .zone-item {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
+  }
+
+  .alert-item {
+    flex-wrap: wrap;
+  }
+
+  .overview-section-header {
+    flex-wrap: wrap;
   }
 
   .performance-score,

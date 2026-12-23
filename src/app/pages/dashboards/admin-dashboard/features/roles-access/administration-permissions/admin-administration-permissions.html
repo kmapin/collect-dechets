@@ -1,145 +1,269 @@
-<section class="access-mgmt" aria-label="Permissions Administration — managers, toutes agences" *ngIf="!chargement(); else squelette">
-  <div class="access-mgmt__body">
-    <aside class="access-mgmt__list-panel">
-      <div class="access-mgmt__list-header">
-        <h3>Managers</h3>
-        <span class="access-mgmt__count">{{ utilisateursFiltres().length }}</span>
+<section class="access-mgmt" aria-label="Permissions Administration — managers, toutes agences">
+  <header class="access-mgmt__header">
+    <div class="access-mgmt__title">
+      <span class="access-mgmt__title-icon"><i class="material-icons" aria-hidden="true">admin_panel_settings</i></span>
+      <div>
+        <h2>Permissions Administration</h2>
+        <p>Définissez, pour chaque manager de la plateforme, ce qu'il peut faire sur les employés et sur les droits d'accès de son agence.</p>
       </div>
-
-      <div class="access-mgmt__search">
-        <i class="material-icons" aria-hidden="true">search</i>
-        <input
-          type="text"
-          placeholder="Rechercher un manager ou une agence..."
-          [ngModel]="recherche()"
-          (ngModelChange)="recherche.set($event)"
-        />
-      </div>
-
-      <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
-
-      <ul class="access-mgmt__list">
-        <li
-          *ngFor="let u of utilisateursFiltres()"
-          [class.selected]="u.idUtilisateur === utilisateurSelectionne()?.idUtilisateur"
-          (click)="selectionner(u)"
-        >
-          <span class="avatar op-manager">{{ initiales(u.identifiants) }}</span>
-          <span class="info">
-            <span class="name">{{ u.identifiants }}</span>
-            <span class="agence-name">{{ u.agenceNom }}</span>
-          </span>
-        </li>
-        <li *ngIf="utilisateursFiltres().length === 0" class="access-mgmt__empty">
-          Aucun manager ne correspond à la recherche.
-        </li>
-      </ul>
-    </aside>
-
-    <div class="access-mgmt__detail" *ngIf="utilisateurSelectionne() as u">
-      <div class="detail-header">
-        <span class="avatar avatar--lg op-manager">{{ initiales(u.identifiants) }}</span>
-        <div>
-          <h3>{{ u.identifiants }}</h3>
-          <span class="role-badge op-manager">{{ u.agenceNom }}</span>
+    </div>
+    @if (!chargement() && !erreurChargement()) {
+      <div class="access-mgmt__stats">
+        <div class="access-mgmt__stat">
+          <strong>{{ utilisateurs().length }}</strong>
+          <span>manager{{ utilisateurs().length > 1 ? "s" : "" }}</span>
+        </div>
+        <div class="access-mgmt__stat">
+          <strong>{{ agences().length }}</strong>
+          <span>agence{{ agences().length > 1 ? "s" : "" }}</span>
+        </div>
+        <div class="access-mgmt__stat">
+          <strong>{{ nbAvecGouvernance() }}</strong>
+          <span>avec un droit<br />de gouvernance</span>
         </div>
       </div>
+    }
+  </header>
 
-      <div class="detail-actions detail-actions--presets" *ngIf="peutModifier()">
-        <button type="button" class="detail-actions__ghost" (click)="appliquerPreregleEmployes()">
-          Gérer les employés
-        </button>
-        <button type="button" class="detail-actions__ghost" (click)="appliquerPreregleEmployesEtRoles()">
-          Gérer les employés + rôles
+  @if (chargement()) {
+    <div class="access-mgmt__body" aria-busy="true">
+      <aside class="access-mgmt__list-panel">
+        @for (i of [0, 1, 2, 3, 4]; track i) {
+          <div class="access-mgmt__skeleton-line"></div>
+        }
+      </aside>
+      <div class="access-mgmt__detail access-mgmt__detail--skeleton">
+        @for (i of [0, 1, 2]; track i) {
+          <div class="access-mgmt__skeleton-line"></div>
+        }
+      </div>
+    </div>
+  } @else if (erreurChargement()) {
+    <div class="access-mgmt__detail">
+      <div class="detail-body">
+        <p class="banner banner--warning" role="alert">
+          <i class="material-icons" aria-hidden="true">cloud_off</i>
+          Impossible de charger la liste des managers. Vérifiez votre connexion puis réessayez.
+        </p>
+        <button type="button" class="btn" (click)="recharger()">
+          <i class="material-icons" aria-hidden="true">refresh</i>Réessayer
         </button>
       </div>
+    </div>
+  } @else {
+    <div class="access-mgmt__body">
+      <!-- Liste des managers -->
+      <aside class="access-mgmt__list-panel" aria-label="Managers">
+        <div class="access-mgmt__list-header">
+          <h3>Managers</h3>
+          <span class="access-mgmt__count">{{ utilisateursFiltres().length }}</span>
+        </div>
 
-      <p class="dirty-banner" *ngIf="modifie()">
-        <i class="material-icons" aria-hidden="true">warning</i>
-        Modifications non enregistrées — enregistrez ou annulez avant de sélectionner un autre manager.
-      </p>
+        <div class="access-mgmt__search">
+          <i class="material-icons" aria-hidden="true">search</i>
+          <input
+            type="text"
+            placeholder="Rechercher un manager ou une agence…"
+            aria-label="Rechercher un manager ou une agence"
+            [ngModel]="recherche()"
+            (ngModelChange)="recherche.set($event)"
+          />
+        </div>
 
-      <p class="dirty-banner dirty-banner--info" *ngIf="!peutModifier()">
-        <i class="material-icons" aria-hidden="true">visibility</i>
-        Lecture seule — permission « roles.manage » requise pour modifier.
-      </p>
+        <div class="access-mgmt__filters">
+          @if (agences().length > 1) {
+            <select
+              class="access-mgmt__filter"
+              aria-label="Filtrer par agence"
+              [ngModel]="filtreAgence()"
+              (ngModelChange)="filtreAgence.set($event)"
+            >
+              <option value="">Toutes les agences</option>
+              @for (a of agences(); track a.id) {
+                <option [value]="a.id">{{ a.nom }}</option>
+              }
+            </select>
+          }
+          <app-reset-filters-button [visible]="filtresNonDefaut()" [compact]="true" (reset)="resetFiltres()" />
+        </div>
 
-      <!-- Groupes de droits affichés en onglets (mobile first) plutôt qu'empilés. -->
-      <nav class="detail-tabs" role="tablist" aria-label="Catégories de permissions">
-        <button
-          type="button"
-          role="tab"
-          *ngFor="let groupe of groupesDroitsAdministration; let i = index"
-          class="detail-tabs__btn"
-          [class.active]="sectionActiveIndex() === i"
-          [attr.aria-selected]="sectionActiveIndex() === i"
-          (click)="setSectionActiveIndex(i)"
-        >{{ groupe.titre }}</button>
-      </nav>
+        <ul class="access-mgmt__list" role="listbox" aria-label="Managers">
+          @for (u of utilisateursFiltres(); track u.idUtilisateur) {
+            @let estSelection = u.idUtilisateur === utilisateurSelectionne()?.idUtilisateur;
+            <li
+              role="option"
+              tabindex="0"
+              [attr.aria-selected]="estSelection"
+              [class.selected]="estSelection"
+              (click)="selectionner(u)"
+              (keydown.enter)="selectionner(u)"
+              (keydown.space)="$event.preventDefault(); selectionner(u)"
+            >
+              <span class="avatar op-manager">{{ initiales(u.identifiants) }}</span>
+              <span class="info">
+                <span class="name">{{ u.identifiants }}</span>
+                <span class="agence-badge"><i class="material-icons" aria-hidden="true">store</i><span>{{ u.agenceNom }}</span></span>
+              </span>
+              <span class="access-mgmt__list-meta">
+                @if (estSelection && modifie()) {
+                  <span class="access-mgmt__dirty-dot" title="Modifications non enregistrées"></span>
+                }
+                <span class="access-mgmt__score" [class.is-on]="nbDroits(u) > 0" [title]="nbDroits(u) + ' droit(s) sur ' + totalDroits">
+                  {{ nbDroits(u) }}/{{ totalDroits }}
+                </span>
+              </span>
+            </li>
+          } @empty {
+            <li class="access-mgmt__empty">
+              {{ utilisateurs().length ? "Aucun manager ne correspond à la recherche." : "Aucun manager sur la plateforme pour le moment." }}
+            </li>
+          }
+        </ul>
+      </aside>
 
-      <div class="detail-section" *ngFor="let groupe of groupesDroitsAdministration; let i = index" [hidden]="sectionActiveIndex() !== i">
-        <h4>{{ groupe.titre }}</h4>
-        <div class="detail-table-scroll">
-          <table class="detail-table">
-            <tbody>
-              <tr>
-                <th scope="row">Droit</th>
-                <td *ngFor="let droit of groupe.droits">
-                  {{ droit.label }}
-                  <i
-                    class="material-icons gouvernance-icon"
-                    *ngIf="estGouvernance(droit.cle)"
-                    title="Clé de gouvernance — réservée à super_admin"
-                    >shield</i
-                  >
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">Accès</th>
-                <td class="detail-table__check-cell" *ngFor="let droit of groupe.droits">
+      <!-- Fiche de droits -->
+      @if (utilisateurSelectionne(); as u) {
+        <div class="access-mgmt__detail">
+          <div class="detail-header">
+            <span class="avatar avatar--lg op-manager">{{ initiales(u.identifiants) }}</span>
+            <div class="detail-header__info">
+              <h3>{{ u.identifiants }}</h3>
+              <div class="detail-header__meta">
+                <span class="role-badge op-manager">Manager</span>
+                <span class="agence-badge"><i class="material-icons" aria-hidden="true">store</i><span>{{ u.agenceNom }}</span></span>
+                <span class="detail-header__summary">{{ nbDroits(u) }} droit{{ nbDroits(u) > 1 ? "s" : "" }} sur {{ totalDroits }}</span>
+              </div>
+            </div>
+            @if (peutModifier()) {
+              <span class="chip chip--info"><i class="material-icons" aria-hidden="true">edit</i>Modifiable</span>
+            } @else {
+              <span class="chip chip--muted"><i class="material-icons" aria-hidden="true">lock</i>Lecture seule</span>
+            }
+          </div>
+
+          <div class="detail-body">
+            @if (modifie()) {
+              <p class="banner banner--warning" [class.is-shaking]="selectionBloquee()" role="status">
+                <i class="material-icons" aria-hidden="true">warning_amber</i>
+                Modifications non enregistrées — enregistrez ou annulez avant de sélectionner un autre manager.
+              </p>
+            }
+            @if (!peutModifier()) {
+              <p class="banner banner--info">
+                <i class="material-icons" aria-hidden="true">info_outline</i>
+                {{ raisonLectureSeule() }}
+              </p>
+            }
+
+            @if (peutModifier()) {
+              <div class="perm-card">
+                <div class="perm-card__head">
+                  <span class="perm-card__icon"><i class="material-icons" aria-hidden="true">bolt</i></span>
+                  <div class="perm-card__title">
+                    <h4>Préréglages rapides</h4>
+                    <p>Remplissent les droits ci-dessous en un clic ; rien n'est appliqué avant l'enregistrement.</p>
+                  </div>
+                </div>
+                <div class="choice-grid">
                   <button
                     type="button"
-                    class="check-btn"
-                    [class.checked]="estCoche(droit.cle)"
-                    [class.disabled]="!peutModifier()"
-                    [disabled]="!peutModifier()"
-                    [attr.aria-pressed]="estCoche(droit.cle)"
-                    [attr.aria-label]="'Autoriser : ' + droit.label"
-                    (click)="basculerPermission(droit.cle)"
-                  >
-                    <i class="material-icons" aria-hidden="true">{{ estCoche(droit.cle) ? 'check_box' : 'check_box_outline_blank' }}</i>
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                    class="choice detail-actions__ghost"
+                    [class.is-on]="estPreregle(preregleEmployes)"
+                    [attr.aria-pressed]="estPreregle(preregleEmployes)"
+                    (click)="appliquerPreregleEmployes()"
+                  >Gérer les employés</button>
+                  <button
+                    type="button"
+                    class="choice detail-actions__ghost"
+                    [class.is-on]="estPreregle(preregleEmployesEtRoles)"
+                    [attr.aria-pressed]="estPreregle(preregleEmployesEtRoles)"
+                    (click)="appliquerPreregleEmployesEtRoles()"
+                  >Gérer les employés + rôles</button>
+                </div>
+              </div>
+            }
+
+            @for (groupe of groupesDroitsAdministration; track groupe.titre) {
+              <div class="perm-card">
+                <div class="perm-card__head">
+                  <span class="perm-card__icon"><i class="material-icons" aria-hidden="true">{{ groupe.icone || "tune" }}</i></span>
+                  <div class="perm-card__title">
+                    <h4>{{ groupe.titre }}</h4>
+                    @if (groupe.description) {
+                      <p>{{ groupe.description }}</p>
+                    }
+                  </div>
+                  <div class="perm-card__aside">
+                    <span class="access-mgmt__score" [class.is-on]="nbCochesGroupe(groupe) > 0">
+                      {{ nbCochesGroupe(groupe) }}/{{ groupe.droits.length }}
+                    </span>
+                    @if (peutModifier()) {
+                      <button type="button" class="btn btn--link" (click)="basculerGroupe(groupe)">
+                        {{ nbCochesGroupe(groupe) === groupe.droits.length ? "Tout retirer" : "Tout autoriser" }}
+                      </button>
+                    }
+                  </div>
+                </div>
+                @for (droit of groupe.droits; track droit.cle) {
+                  <div class="perm-row">
+                    <div class="perm-row__text">
+                      <strong>
+                        {{ droit.label }}
+                        @if (estGouvernance(droit.cle)) {
+                          <span class="perm-tag" title="Droit sensible : il permet d'agir sur les droits des autres">
+                            <i class="material-icons" aria-hidden="true">shield</i>Gouvernance
+                          </span>
+                        }
+                      </strong>
+                      @if (droit.description) {
+                        <span class="perm-row__desc">{{ droit.description }}</span>
+                      }
+                    </div>
+                    <span class="perm-key">{{ droit.cle }}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      class="switch"
+                      [class.is-on]="estCoche(droit.cle)"
+                      [class.checked]="estCoche(droit.cle)"
+                      [disabled]="!peutModifier()"
+                      [attr.aria-checked]="estCoche(droit.cle)"
+                      [attr.aria-label]="'Autoriser : ' + droit.label"
+                      (click)="basculerPermission(droit.cle)"
+                    ></button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          @if (peutModifier()) {
+            <div class="detail-actions" [class.is-dirty]="modifie()">
+              <span class="detail-actions__status" [class.is-dirty]="modifie()">
+                @if (modifie()) {
+                  <i class="material-icons" aria-hidden="true">edit_note</i>
+                  {{ nbModifications() }} modification{{ nbModifications() > 1 ? "s" : "" }} non enregistrée{{ nbModifications() > 1 ? "s" : "" }}
+                } @else {
+                  <i class="material-icons" aria-hidden="true">check_circle_outline</i>
+                  Droits à jour
+                }
+              </span>
+              <span class="detail-actions__spacer"></span>
+              <button type="button" class="btn" [disabled]="!modifie() || enregistrementEnCours()" (click)="annuler()">Annuler</button>
+              <button type="button" class="btn btn--primary" [disabled]="!modifie() || enregistrementEnCours()" (click)="enregistrer()">
+                <i class="material-icons" aria-hidden="true" [class.spin]="enregistrementEnCours()">{{ enregistrementEnCours() ? "autorenew" : "save" }}</i>
+                {{ enregistrementEnCours() ? "Enregistrement…" : "Enregistrer" }}
+              </button>
+            </div>
+          }
         </div>
-      </div>
-
-      <div class="detail-actions" *ngIf="peutModifier()">
-        <div class="detail-actions__spacer"></div>
-        <button type="button" class="detail-actions__ghost" [disabled]="!modifie()" (click)="annuler()">Annuler</button>
-        <button
-          type="button"
-          class="detail-actions__primary"
-          [disabled]="!modifie() || enregistrementEnCours()"
-          (click)="enregistrer()"
-        >
-          <i class="material-icons" aria-hidden="true">save</i>
-          Enregistrer les permissions Administration
-        </button>
-      </div>
+      } @else {
+        <div class="access-mgmt__detail">
+          <div class="detail-body">
+            <p class="access-mgmt__empty">Sélectionnez un manager pour voir ses droits.</p>
+          </div>
+        </div>
+      }
     </div>
-  </div>
+  }
 </section>
-
-<ng-template #squelette>
-  <div class="access-mgmt__body">
-    <aside class="access-mgmt__list-panel">
-      <div class="access-mgmt__skeleton-line" *ngFor="let i of [0, 1, 2, 3, 4]"></div>
-    </aside>
-    <div class="access-mgmt__detail access-mgmt__detail--skeleton">
-      <div class="access-mgmt__skeleton-line" *ngFor="let i of [0, 1, 2]"></div>
-    </div>
-  </div>
-</ng-template>

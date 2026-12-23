@@ -1,7 +1,13 @@
 <div class="drawer-overlay" appScrollLock>
   <div class="drawer-content fin-create-withdrawal" (click)="$event.stopPropagation()">
     <div class="drawer-header">
-      <h3>Nouveau retrait</h3>
+      <div class="drawer-header__title">
+        <span class="drawer-header__icon"><i class="material-icons" aria-hidden="true">north_east</i></span>
+        <div>
+          <h3>Nouveau retrait</h3>
+          <p>Étape {{ etape() === 'confirmation' ? 2 : 1 }} sur 2 · {{ etape() === 'confirmation' ? 'Confirmation' : 'Informations du retrait' }}</p>
+        </div>
+      </div>
       <button type="button" class="drawer-close-btn" (click)="annuler()" aria-label="Fermer">
         <i class="material-icons" aria-hidden="true">close</i>
       </button>

@@ -1,24 +1,45 @@
 <section class="fin-agent-payment" aria-label="Paiement des agents">
-  <h2>Paiement des agents</h2>
+  <header class="fin-page-head">
+    <div class="fin-page-head__title">
+      <span class="fin-page-head__icon fin-page-head__icon--violet"><i class="material-icons" aria-hidden="true">badge</i></span>
+      <div>
+        <h2>Paiement des agents</h2>
+        <p>Rémunérez les agents collecteurs par Mobile Money ou en paiement interne.</p>
+      </div>
+    </div>
+    @if (estValidateur() && demandesEnAttente().length) {
+      <span class="fin-pill fin-pill--warning fin-agent-payment__head-pill">
+        <i class="material-icons" aria-hidden="true">gavel</i>
+        {{ demandesEnAttente().length }} demande{{ demandesEnAttente().length > 1 ? "s" : "" }} à traiter
+      </span>
+    }
+  </header>
+
   <p class="fin-agent-payment__note">
-    Sélectionnez un ou plusieurs agents : le même montant leur sera appliqué. Pour un
+    <i class="material-icons" aria-hidden="true">info</i>
+    <span>Sélectionnez un ou plusieurs agents : le même montant leur sera appliqué. Pour un
     agent avec un numéro Orange Money ou Moov Money reconnu, la demande déclenche un
     virement, mais seulement après validation par
-    un manager (administrateur finan) — aucun virement n'est envoyé à la création. Pour un agent sans
+    un manager (administrateur financier) — aucun virement n'est envoyé à la création. Pour un agent sans
     numéro fiable, le paiement reste interne (effectué hors plateforme) et immédiat, sans
-    effet sur le solde de l'agence.
+    effet sur le solde de l'agence.</span>
   </p>
 
-  <div class="fin-agent-payment__validation-panel" *ngIf="estValidateur() && demandesEnAttente().length">
-    <h3 class="fin-agent-payment__validation-title">
-      <i class="material-icons" aria-hidden="true">gavel</i>
-      Demandes nécessitant une action ({{ demandesEnAttente().length }})
-    </h3>
-
-    <div class="fin-agent-payment__select-actions">
-      <button type="button" (click)="toutSelectionnerValidation()">Tout sélectionner</button>
-      <button type="button" (click)="toutDeselectionnerValidation()">Aucun</button>
+  <div class="fin-card fin-agent-payment__validation-panel" *ngIf="estValidateur() && demandesEnAttente().length">
+    <div class="fin-card__head">
+      <div class="fin-card__title">
+        <i class="material-icons" aria-hidden="true">gavel</i>
+        <div>
+          <h3 class="fin-agent-payment__validation-title">Demandes nécessitant une action ({{ demandesEnAttente().length }})</h3>
+          <p>Validez ou rejetez les virements demandés, ou confirmez l'issue des virements incertains.</p>
+        </div>
+      </div>
+      <div class="fin-agent-payment__select-actions">
+        <button type="button" (click)="toutSelectionnerValidation()">Tout sélectionner</button>
+        <button type="button" (click)="toutDeselectionnerValidation()">Aucun</button>
+      </div>
     </div>
+    <div class="fin-card__body">
 
     <p class="fin-agent-payment__error" role="alert" *ngIf="erreurTraitement() as message">
       <i class="material-icons" aria-hidden="true">error_outline</i>
@@ -90,8 +111,10 @@
           />
         </label>
 
+        <span class="fin-agent-payment__avatar" [style.background]="couleurAvatar(nomAgent(demande.idAgent))">{{ initiales(nomAgent(demande.idAgent)) }}</span>
         <div class="fin-agent-payment__validation-info">
-          <strong>{{ nomAgent(demande.idAgent) }}</strong> — {{ formatMontant(demande.montant) }}
+          <strong>{{ nomAgent(demande.idAgent) }}</strong>
+          <span class="fin-agent-payment__amount">{{ formatMontant(demande.montant) }}</span>
           <app-status-badge
             [label]="badgeStatut(demande.status).label"
             [icon]="badgeStatut(demande.status).icon"
@@ -164,10 +187,22 @@
         </div>
       </li>
     </ul>
+    </div>
   </div>
 
   <div class="fin-agent-payment__layout">
-    <div class="fin-agent-payment__form-card" *ngIf="peutCreer()">
+    <div class="fin-card fin-agent-payment__form-card" *ngIf="peutCreer()">
+      <div class="fin-card__head">
+        <div class="fin-card__title">
+          <i class="material-icons" aria-hidden="true">send_to_mobile</i>
+          <div>
+            <h3>Nouveau paiement</h3>
+            <p>{{ etape() === 'confirmation' ? 'Vérifiez puis confirmez l\'envoi.' : 'Choisissez les agents et le montant.' }}</p>
+          </div>
+        </div>
+        <span class="fin-agent-payment__step">Étape {{ etape() === 'confirmation' ? 2 : 1 }} / 2</span>
+      </div>
+      <div class="fin-card__body">
       <div class="fin-agent-payment__error" role="alert" *ngIf="erreurEnregistrement() as message">
         <i class="material-icons" aria-hidden="true">error_outline</i>
         {{ message }}
@@ -204,6 +239,7 @@
                 [checked]="idsAgentsSelectionnes().includes(agent.idAgent)"
                 (change)="toggleAgent(agent.idAgent)"
               />
+              <span class="fin-agent-payment__avatar fin-agent-payment__avatar--sm" [style.background]="couleurAvatar(agent.nom + ' ' + agent.prenom)">{{ initiales(agent.nom + ' ' + agent.prenom) }}</span>
               <span class="fin-agent-payment__agent-nom">{{ agent.nom }} {{ agent.prenom }}</span>
               <span class="fin-agent-payment__agent-mode" [ngClass]="modeClass(agent)">
                 {{ modeLabel(agent) }}
@@ -266,6 +302,7 @@
 
         <button type="submit" class="fin-agent-payment__submit-btn" [disabled]="!formulaireValide()">
           Continuer
+          <i class="material-icons" aria-hidden="true">arrow_forward</i>
         </button>
       </form>
 
@@ -297,11 +334,20 @@
           </button>
         </div>
       </div>
+      </div>
     </div>
 
-    <div class="fin-agent-payment__history">
-      <div class="fin-agent-payment__history-header">
-        <h3 class="fin-agent-payment__history-title">Historique des paiements</h3>
+    <div class="fin-card fin-card--flush fin-agent-payment__history">
+      <div class="fin-card__head">
+        <div class="fin-card__title">
+          <i class="material-icons" aria-hidden="true">history</i>
+          <div>
+            <h3 class="fin-agent-payment__history-title">Historique des paiements</h3>
+            @if (!chargementHistorique()) {
+              <p>{{ historique().length }} paiement{{ historique().length > 1 ? "s" : "" }} affiché{{ historique().length > 1 ? "s" : "" }}</p>
+            }
+          </div>
+        </div>
         <div class="fin-agent-payment__export-actions">
           <button type="button" class="fin-agent-payment__export-btn" (click)="exporterPdf()" [disabled]="!historique().length">
             <i class="material-icons" aria-hidden="true">picture_as_pdf</i> PDF
@@ -313,7 +359,8 @@
             <i class="material-icons" aria-hidden="true">description</i> CSV
           </button>
         </div>
-        <div class="fin-agent-payment__filters">
+      </div>
+      <div class="fin-toolbar fin-agent-payment__filters">
           <app-search-filter
             placeholder="Rechercher un agent…"
             [value]="rechercheAgent()"
@@ -361,14 +408,13 @@
             aria-label="Date de fin"
           />
           <app-reset-filters-button [visible]="filtresActifs()" (reset)="reinitialiserFiltres()" />
-        </div>
       </div>
       <div class="fin-agent-payment__table-wrap">
       <table class="fin-agent-payment__table">
         <thead>
           <tr>
             <th scope="col">Agent</th>
-            <th scope="col">Montant</th>
+            <th scope="col" class="num">Montant</th>
             <th scope="col">Date</th>
             <th scope="col">Statut</th>
             <th scope="col">Mode</th>
@@ -379,8 +425,13 @@
         <tbody>
           <ng-container *ngIf="!chargementHistorique(); else squelette">
             <tr *ngFor="let paiement of historique()">
-              <td data-label="Agent">{{ nomAgent(paiement.idAgent) }}</td>
-              <td data-label="Montant">{{ formatMontant(paiement.montant) }}</td>
+              <td data-label="Agent">
+                <span class="fin-agent-payment__who">
+                  <span class="fin-agent-payment__avatar fin-agent-payment__avatar--sm" [style.background]="couleurAvatar(nomAgent(paiement.idAgent))">{{ initiales(nomAgent(paiement.idAgent)) }}</span>
+                  <strong>{{ nomAgent(paiement.idAgent) }}</strong>
+                </span>
+              </td>
+              <td data-label="Montant" class="num"><strong>{{ formatMontant(paiement.montant) }}</strong></td>
               <td data-label="Date">{{ formatDate(paiement.datePaiement) }}</td>
               <td data-label="Statut">
                 <app-status-badge
@@ -389,8 +440,10 @@
                   [variant]="badgeStatut(paiement.status).variant"
                 />
               </td>
-              <td data-label="Mode">{{ providerLabel(paiement.provider) }}</td>
-              <td data-label="Référence">{{ paiement.reference ?? '—' }}</td>
+              <td data-label="Mode">
+                <span class="fin-agent-payment__agent-mode" [ngClass]="'fin-agent-payment__agent-mode--' + (paiement.provider === 'ORANGE_MONEY' ? 'orange' : paiement.provider === 'MOOV' ? 'moov' : 'interne')">{{ providerLabel(paiement.provider) }}</span>
+              </td>
+              <td data-label="Référence"><span class="fin-agent-payment__ref">{{ paiement.reference ?? '—' }}</span></td>
               <td data-label="Actions" class="fin-agent-payment__col-actions">
                 <div class="fin-agent-payment__row-actions">
                   <button type="button" class="fin-agent-payment__action-btn" (click)="voirDetail(paiement)" title="Voir le détail">
@@ -430,8 +483,12 @@
               </td>
             </tr>
             <tr *ngIf="!historique().length">
-              <td colspan="7" class="fin-agent-payment__empty">
-                {{ filtresActifs() ? 'Aucun paiement ne correspond à ces filtres.' : 'Aucun paiement agent enregistré.' }}
+              <td colspan="7" class="fin-agent-payment__empty-cell">
+                <div class="fin-hint">
+                  <i class="material-icons" aria-hidden="true">{{ filtresActifs() ? 'filter_alt_off' : 'payments' }}</i>
+                  <h3>Aucun paiement</h3>
+                  <p>{{ filtresActifs() ? 'Aucun paiement ne correspond à ces filtres.' : 'Aucun paiement agent enregistré.' }}</p>
+                </div>
               </td>
             </tr>
           </ng-container>

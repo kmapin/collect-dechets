@@ -20,6 +20,18 @@ export interface ContratsAgenceFiltre {
   search?: string;
 }
 
+/** Nombre de contrats par statut (recherche comprise, filtre de statut ignoré). */
+export interface ContratCompteurs {
+  actif: number;
+  suspendu: number;
+  resilie: number;
+  expire: number;
+  tous: number;
+}
+
+/** Liste des contrats d'une agence, avec les compteurs des onglets et le revenu mensuel actif. */
+export type PageContrats = Page<Contrat> & { compteurs?: ContratCompteurs; revenuActif?: number };
+
 @Injectable({
   providedIn: 'root',
 })
@@ -92,9 +104,9 @@ export class ContratService {
   /** Pagination + filtres (statut, recherche client) — même convention `{items, total,
    * page, pageSize}` que CLIENT_DATA_SERVICE.getClients (voir services/contrat.js pour le
    * pendant backend). */
-  getContratsByAgence$(agencyId: string, filtre?: ContratsAgenceFiltre): Observable<Page<Contrat>> {
+  getContratsByAgence$(agencyId: string, filtre?: ContratsAgenceFiltre): Observable<PageContrats> {
     const pageSize = filtre?.pageSize ?? 10;
-    const vide: Page<Contrat> = { items: [], total: 0, page: filtre?.page ?? 1, pageSize };
+    const vide: PageContrats = { items: [], total: 0, page: filtre?.page ?? 1, pageSize };
 
     let params = new HttpParams();
     if (filtre?.page) params = params.set('page', filtre.page);
@@ -102,7 +114,7 @@ export class ContratService {
     if (filtre?.statut) params = params.set('statut', filtre.statut);
     if (filtre?.search) params = params.set('search', filtre.search);
 
-    return this.http.get<Page<Contrat>>(`${environment.apiUrl}/contrats/agence/${agencyId}`, { params }).pipe(
+    return this.http.get<PageContrats>(`${environment.apiUrl}/contrats/agence/${agencyId}`, { params }).pipe(
       map((response) => response ?? vide),
       catchError((error) => {
         console.error("Erreur lors de la récupération des contrats de l'agence :", error);
