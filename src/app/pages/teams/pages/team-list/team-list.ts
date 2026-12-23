@@ -190,9 +190,6 @@ export class TeamList implements OnInit {
     const vehicle = data.vehicleId
       ? this.svc.availableVehicles().find(v => v.id === data.vehicleId)
       : undefined;
-    const zones = (data.zoneIds ?? [])
-      .map(id => this.svc.availableZones().find(z => z.id === id))
-      .filter(Boolean) as any[];
 
     // `_id` : membre déjà dans l'équipe ; `userId` : compte choisi (T15 : le chef est le
     // membre de fonction « superviseur », le serveur en recopie le nom et le téléphone).
@@ -213,7 +210,6 @@ export class TeamList implements OnInit {
       status:      data.status as TeamStatus,
       description: data.description,
       members,
-      zones,
       vehicle: vehicle
         ? { ...vehicle, lastMaintenance: '—', fuelLevel: 80, mileage: 0 }
         : undefined,

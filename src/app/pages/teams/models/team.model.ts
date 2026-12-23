@@ -214,7 +214,6 @@ export interface TeamFormData {
   status: TeamStatus;
   description: string;
   vehicleId: string;
-  zoneIds: string[];
   members: Array<{ _id?: string; userId?: string | null; name: string; phone: string; role: MemberRole; fonction?: MemberFonction | null }>;
 }
 

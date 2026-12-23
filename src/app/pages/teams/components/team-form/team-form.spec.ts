@@ -10,7 +10,6 @@ describe('TeamForm - champs obligatoires et fonctions (T15, T18)', () => {
     const fixture = TestBed.createComponent(TeamForm);
     const cmp = fixture.componentInstance;
     cmp.availableVehicles = [vehicle];
-    cmp.availableZones = [{ id: 'z1', name: 'Zogona', ville: 'Ouagadougou', householdsCount: 0 }];
     cmp.team = team;
     cmp.ngOnInit();
     return cmp;
@@ -23,7 +22,7 @@ describe('TeamForm - champs obligatoires et fonctions (T15, T18)', () => {
     return i;
   }
 
-  it('refuse la création sans chef, puis sans véhicule, puis sans zone', () => {
+  it('refuse la création sans chef, puis sans véhicule ; la zone n\'est plus demandée', () => {
     const cmp = create();
     let saved = 0;
     cmp.save.subscribe(() => saved++);
@@ -39,14 +38,34 @@ describe('TeamForm - champs obligatoires et fonctions (T15, T18)', () => {
     expect(cmp.submitError).toContain('véhicule');
     expect(cmp.activeTab).toBe(2);
 
+    expect(cmp.tabIncomplete(2)).toBeTrue();
+
     cmp.form.patchValue({ vehicleId: 'v1' });
     cmp.onSubmit();
-    expect(cmp.submitError).toContain('zone');
-
-    cmp.toggleZone('z1');
-    cmp.onSubmit();
     expect(cmp.submitError).toBe(null);
+    expect(cmp.tabIncomplete(2)).toBeFalse();
     expect(saved).toBe(1);
+  });
+
+  it('en modification, les zones existantes ne sont ni affichées ni envoyées (conservées par le serveur)', () => {
+    const equipe: Team = {
+      id: 't2', code: 'EQ-002', name: 'Nord', status: 'active', color: '#16a34a',
+      zones: [{ id: 'z1', name: 'Zogona', ville: 'Ouagadougou', householdsCount: 0 }],
+      vehicle: { ...vehicle, lastMaintenance: '', fuelLevel: 0, mileage: 0 },
+      members: [{ id: 'm1', userId: 'u1', name: 'Awa Traoré', phone: '70000001', role: 'collector', fonction: 'superviseur', availability: 'disponible', joinedAt: '' }],
+      workload: 0, completedMissions: 0, totalMissions: 0, successRate: 0, recentMissions: [], createdAt: '', updatedAt: '',
+    };
+    const cmp = create(equipe);
+    let data: any = null;
+    cmp.save.subscribe(d => data = d);
+    cmp.form.patchValue({ name: 'Nord renommée' });
+    cmp.form.markAsDirty();
+    cmp.onSubmit();
+    expect(data).not.toBeNull();
+    expect('zoneIds' in data).toBeFalse();
+    expect(cmp.chefMember()?.name).toBe('Awa Traoré');
+    expect(cmp.initials('Awa Traoré')).toBe('AT');
+    expect(cmp.statusLabel('maintenance')).toBe('Maintenance');
   });
 
   it('T18 : désigner un chauffeur ou un chef retire la fonction au membre qui l\'avait', () => {

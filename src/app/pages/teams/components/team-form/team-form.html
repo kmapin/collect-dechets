@@ -2,112 +2,132 @@
 <div class="tf-backdrop" appScrollLock></div>
 
 <!-- DRAWER -->
-<div class="tf-drawer">
+<aside class="tf-drawer" role="dialog" aria-modal="true" [attr.aria-label]="title"
+       [style.--team-color]="form.get('color')!.value">
 
   <!-- Header -->
-  <div class="tf-header">
-    <div class="tf-header-icon" [style.background]="form.get('color')!.value + '20'" [style.color]="form.get('color')!.value">
-      <mat-icon>groups</mat-icon>
+  <header class="tf-header">
+    <div class="tf-header-main">
+      <div class="tf-avatar">
+        <mat-icon>groups</mat-icon>
+      </div>
+      <div class="tf-header-text">
+        <span class="tf-eyebrow">{{ isEdit ? 'Modifier l\'équipe' : 'Nouvelle équipe' }}</span>
+        <h2>{{ form.get('name')!.value || (isEdit ? team!.name : 'Équipe sans nom') }}</h2>
+        <div class="tf-header-meta">
+          @if (isEdit && team!.code) { <span class="tf-chip tf-chip--code">{{ team!.code }}</span> }
+          <span class="tf-chip">
+            <span class="tf-dot" [style.background]="statusColor(form.get('status')!.value ?? '')"></span>
+            {{ statusLabel(form.get('status')!.value ?? '') }}
+          </span>
+          <span class="tf-chip"><mat-icon>person</mat-icon>{{ membersArray.length }} membre{{ membersArray.length > 1 ? 's' : '' }}</span>
+        </div>
+      </div>
+      <button type="button" class="tf-close" (click)="cancel.emit()" aria-label="Fermer"><mat-icon>close</mat-icon></button>
     </div>
-    <div class="tf-header-text">
-      <h2>{{ title }}</h2>
-      <p>{{ isEdit ? 'Modifiez les informations de l\'équipe' : 'Créez une nouvelle équipe de collecte' }}</p>
-    </div>
-    <button class="tf-close" (click)="cancel.emit()"><mat-icon>close</mat-icon></button>
-  </div>
 
-  <!-- Tabs -->
-  <div class="tf-tabs">
-    <button [class.active]="activeTab === 0" (click)="activeTab = 0">
-      <mat-icon>info</mat-icon>Infos
-    </button>
-    <button [class.active]="activeTab === 1" (click)="activeTab = 1">
-      <mat-icon>group</mat-icon>Membres
-      @if (membersArray.length > 0) { <span class="tab-badge">{{ membersArray.length }}</span> }
-    </button>
-    <button [class.active]="activeTab === 2" (click)="activeTab = 2">
-      <mat-icon>local_shipping</mat-icon>Véhicule & Zones
-    </button>
-  </div>
+    <!-- Onglets -->
+    <nav class="tf-tabs" role="tablist">
+      @for (t of tabs; track t.label; let i = $index) {
+        <button type="button" role="tab" [attr.aria-selected]="activeTab === i"
+                [class.active]="activeTab === i" [class.incomplete]="tabIncomplete(i)" (click)="activeTab = i">
+          <span class="tf-tab-step">{{ i + 1 }}</span>
+          <span class="tf-tab-label">{{ t.label }}</span>
+          @if (i === 1 && membersArray.length > 0) { <span class="tab-badge">{{ membersArray.length }}</span> }
+          @if (tabIncomplete(i)) { <span class="tf-tab-alert" aria-label="À compléter"></span> }
+        </button>
+      }
+    </nav>
+  </header>
 
   <!-- Form body -->
   <div class="tf-body" [formGroup]="form">
 
-    <!-- ── TAB 0: BASIC INFO ──────────────────────────────── -->
+    <!-- ── ONGLET 1 : INFORMATIONS ────────────────────────── -->
     @if (activeTab === 0) {
-      <div class="tf-section">
+      <section class="tf-card">
+        <h3 class="tf-card-title"><mat-icon>badge</mat-icon>Identité</h3>
 
-        <!-- Name -->
         <div class="tf-field" [class.tf-field--error]="hasError('name')">
-          <label>Nom de l'équipe <span class="req">*</span></label>
+          <label for="tf-name">Nom de l'équipe <span class="req">*</span></label>
           <div class="tf-input-wrap">
-            <mat-icon>badge</mat-icon>
-            <input type="text" formControlName="name" placeholder="Ex: Équipe Alpha" />
+            <mat-icon>edit</mat-icon>
+            <input id="tf-name" type="text" formControlName="name" placeholder="Ex. : Équipe Alpha" maxlength="80" />
           </div>
           @if (hasError('name')) {
-            <span class="tf-error">Le nom est obligatoire (min. 3 caractères)</span>
+            <span class="tf-error">Le nom est obligatoire (3 caractères minimum).</span>
           }
         </div>
 
-        <!-- Status -->
         <div class="tf-field">
           <label>Statut <span class="req">*</span></label>
-          <div class="tf-radio-group">
+          <div class="tf-segmented">
             @for (s of statuses; track s.value) {
-              <label class="tf-radio" [class.tf-radio--active]="form.get('status')!.value === s.value">
+              <label class="tf-segment" [class.tf-segment--active]="form.get('status')!.value === s.value">
                 <input type="radio" formControlName="status" [value]="s.value" />
-                <span>{{ s.label }}</span>
+                <span class="tf-dot" [style.background]="s.color"></span>
+                {{ s.label }}
               </label>
             }
           </div>
         </div>
 
-        <!-- Color -->
         <div class="tf-field">
-          <label>Couleur de l'équipe <span class="req">*</span></label>
-          <div class="tf-color-palette">
-            @for (c of colors; track c) {
-              <button type="button"
-                      class="tf-color-dot"
-                      [style.background]="c"
-                      [class.tf-color-dot--active]="form.get('color')!.value === c"
-                      (click)="form.get('color')!.setValue(c)">
-                @if (form.get('color')!.value === c) {
-                  <mat-icon>check</mat-icon>
-                }
-              </button>
-            }
-          </div>
+          <label for="tf-desc">Description</label>
+          <textarea id="tf-desc" formControlName="description" rows="3"
+                    placeholder="Rôle de l'équipe, particularités, consignes…"></textarea>
         </div>
+      </section>
 
-        <!-- T15 : chef d'équipe désigné parmi les membres (onglet Membres) -->
-        <div class="tf-field">
-          <label>Chef d'équipe <span class="req">*</span></label>
-          <div class="tf-input-wrap">
-            <mat-icon>manage_accounts</mat-icon>
-            <input type="text" [value]="chefLabel()" readonly aria-readonly="true" />
-          </div>
-          <span class="tf-hint">À désigner dans l'onglet « Membres » (fonction « Chef d'équipe »).</span>
+      <section class="tf-card">
+        <h3 class="tf-card-title"><mat-icon>palette</mat-icon>Couleur</h3>
+        <p class="tf-card-hint">Repère l'équipe sur les plannings et les cartes.</p>
+        <div class="tf-color-palette">
+          @for (c of colors; track c) {
+            <button type="button" class="tf-color-dot" [style.background]="c"
+                    [class.tf-color-dot--active]="form.get('color')!.value === c"
+                    [attr.aria-label]="'Couleur ' + c" [attr.aria-pressed]="form.get('color')!.value === c"
+                    (click)="form.get('color')!.setValue(c); form.get('color')!.markAsDirty()">
+              @if (form.get('color')!.value === c) { <mat-icon>check</mat-icon> }
+            </button>
+          }
         </div>
+      </section>
 
-        <!-- Description -->
-        <div class="tf-field">
-          <label>Description</label>
-          <textarea formControlName="description" rows="3" placeholder="Description de l'équipe, zone d'intervention, particularités…"></textarea>
-        </div>
-      </div>
+      <!-- T15 : chef d'équipe désigné parmi les membres -->
+      <section class="tf-card">
+        <h3 class="tf-card-title"><mat-icon>manage_accounts</mat-icon>Chef d'équipe <span class="req">*</span></h3>
+        @if (chefMember(); as chef) {
+          <div class="tf-person">
+            <div class="tf-person-avatar">{{ initials(chef.name) }}</div>
+            <div class="tf-person-info">
+              <span class="tf-person-name">{{ chef.name }}</span>
+              @if (chef.phone) { <span class="tf-person-sub">{{ chef.phone }}</span> }
+            </div>
+            <button type="button" class="tf-link" (click)="activeTab = 1">Changer</button>
+          </div>
+        } @else {
+          <div class="tf-empty-inline">
+            <mat-icon>person_off</mat-icon>
+            <span>{{ chefLabel() === 'Aucun' ? 'Aucun chef désigné.' : chefLabel() }}</span>
+            <button type="button" class="tf-link" (click)="activeTab = 1">Désigner dans « Membres »</button>
+          </div>
+        }
+      </section>
     }
 
-    <!-- ── TAB 1: MEMBERS ─────────────────────────────────── -->
+    <!-- ── ONGLET 2 : MEMBRES ─────────────────────────────── -->
     @if (activeTab === 1) {
-      <div class="tf-section">
-
-        <div class="tf-members-header">
-          <span>{{ membersArray.length }} membre{{ membersArray.length > 1 ? 's' : '' }}</span>
-          <button type="button" class="tf-add-member" (click)="addMember()">
-            <mat-icon>add</mat-icon>Ajouter un membre
+      <section class="tf-card tf-card--flush">
+        <div class="tf-card-head">
+          <h3 class="tf-card-title"><mat-icon>group</mat-icon>Membres
+            <span class="tf-count">{{ membersArray.length }}</span>
+          </h3>
+          <button type="button" class="tf-btn tf-btn--soft" (click)="addMember()">
+            <mat-icon>person_add</mat-icon>Ajouter
           </button>
         </div>
+        <p class="tf-card-hint">Un seul chef d'équipe et au plus un chauffeur.</p>
 
         @if (compositionError(); as erreur) {
           <div class="tf-alert tf-alert--warn">
@@ -118,22 +138,19 @@
 
         <div formArrayName="members" class="tf-members-list">
           @for (ctrl of membersArray.controls; track memberIdx; let memberIdx = $index) {
-            <div class="tf-member-row" [formGroupName]="memberIdx">
-              <div class="tmr-index">{{ memberIdx + 1 }}</div>
-              <div class="tmr-fields">
+            <div class="tf-member" [formGroupName]="memberIdx"
+                 [class.tf-member--chef]="ctrl.get('fonction')?.value === 'superviseur'">
+              <div class="tf-member-avatar">{{ initials(ctrl.get('name')?.value) }}</div>
 
-                <!-- Collector picker -->
+              <div class="tf-member-fields">
+                <!-- Collecteur -->
                 <div class="tf-collector-pick-wrap" (click)="$event.stopPropagation()">
-                  <button type="button"
-                          class="tf-collector-pick"
+                  <button type="button" class="tf-collector-pick"
                           [class.has-value]="ctrl.get('name')?.value"
                           (click)="toggleDropdown(memberIdx, $event)">
-                    <mat-icon>person_search</mat-icon>
                     @if (ctrl.get('name')?.value) {
                       <span class="tcp-name">{{ ctrl.get('name')?.value }}</span>
-                      @if (ctrl.get('phone')?.value) {
-                        <span class="tcp-phone">{{ ctrl.get('phone')?.value }}</span>
-                      }
+                      @if (ctrl.get('phone')?.value) { <span class="tcp-phone">{{ ctrl.get('phone')?.value }}</span> }
                     } @else {
                       <span class="tcp-placeholder">Choisir un collecteur…</span>
                     }
@@ -152,8 +169,7 @@
                       </div>
                       <div class="tcd-list">
                         @for (c of filteredCollectors(memberIdx); track c._id) {
-                          <button type="button"
-                                  class="tcd-item"
+                          <button type="button" class="tcd-item"
                                   [class.selected]="ctrl.get('userId')?.value === c._id"
                                   (click)="selectCollector(memberIdx, c)">
                             <div class="tcd-avatar">{{ c.firstName[0] }}{{ c.lastName[0] }}</div>
@@ -174,144 +190,134 @@
                   }
                 </div>
 
-                <!-- Role select -->
-                <select formControlName="role" class="tf-select">
-                  @for (r of roles; track r.value) {
-                    <option [value]="r.value">{{ r.label }}</option>
-                  }
-                </select>
-
-                <!-- T15, T18 : fonction (un seul chef d'équipe, un seul chauffeur) -->
-                <select class="tf-select" [value]="ctrl.get('fonction')?.value ?? ''"
-                        (change)="setFonction(memberIdx, $any($event.target).value)" aria-label="Fonction dans l'équipe">
-                  <option value="">Sans fonction</option>
-                  @for (f of fonctions; track f.value) {
-                    <option [value]="f.value">{{ f.label }}</option>
-                  }
-                </select>
+                <div class="tf-member-selects">
+                  <select formControlName="role" class="tf-select" aria-label="Rôle">
+                    @for (r of roles; track r.value) {
+                      <option [value]="r.value">{{ r.label }}</option>
+                    }
+                  </select>
+                  <!-- T15, T18 : un seul chef d'équipe, un seul chauffeur -->
+                  <select class="tf-select" [value]="ctrl.get('fonction')?.value ?? ''"
+                          (change)="setFonction(memberIdx, $any($event.target).value)" aria-label="Fonction dans l'équipe">
+                    <option value="">Sans fonction</option>
+                    @for (f of fonctions; track f.value) {
+                      <option [value]="f.value">{{ f.label }}</option>
+                    }
+                  </select>
+                </div>
               </div>
-              <button type="button" class="tmr-remove" (click)="removeMember(memberIdx)">
+
+              <button type="button" class="tf-icon-btn tf-icon-btn--danger" (click)="removeMember(memberIdx)"
+                      aria-label="Retirer ce membre" title="Retirer ce membre">
                 <mat-icon>delete_outline</mat-icon>
               </button>
             </div>
           }
 
           @if (membersArray.length === 0) {
-            <div class="tf-empty-members">
+            <div class="tf-empty">
               <mat-icon>group_off</mat-icon>
-              <p>Aucun membre. Cliquez sur « Ajouter un membre » pour commencer.</p>
+              <p>Aucun membre pour l'instant.</p>
+              <button type="button" class="tf-btn tf-btn--soft" (click)="addMember()">
+                <mat-icon>person_add</mat-icon>Ajouter un membre
+              </button>
             </div>
           }
         </div>
-      </div>
+      </section>
     }
 
-    <!-- ── TAB 2: VEHICLE & ZONES ─────────────────────────── -->
+    <!-- ── ONGLET 3 : VÉHICULE ────────────────────────────── -->
     @if (activeTab === 2) {
-      <div class="tf-section">
+      <section class="tf-card tf-card--flush">
+        <h3 class="tf-card-title"><mat-icon>local_shipping</mat-icon>Véhicule assigné <span class="req">*</span></h3>
+        <p class="tf-card-hint">Un véhicule n'appartient qu'à une seule équipe.</p>
 
         @if (vehicleConflict(); as conflict) {
           <div class="tf-alert tf-alert--warn">
             <mat-icon>warning_amber</mat-icon>
-            <div>
-              <strong>Attention :</strong> {{ conflict }}
-              <br><small>Choisissez un autre véhicule pour continuer.</small>
-            </div>
+            <div><strong>Attention :</strong> {{ conflict }}. Choisissez un autre véhicule.</div>
           </div>
         }
 
-        <!-- Vehicle -->
-        <div class="tf-field">
-          <label>Véhicule assigné <span class="req">*</span></label>
-          <div class="tf-vehicle-list">
-            <!-- T15 : véhicule obligatoire. « Aucun » ne reste proposé que pour une équipe
-                 créée avant la règle et encore sans véhicule. -->
-            @if (vehicleOptional) {
-              <label class="tf-vehicle-opt" [class.tf-vehicle-opt--active]="!form.get('vehicleId')!.value">
-                <input type="radio" formControlName="vehicleId" value="" />
-                <mat-icon class="tvo-icon" style="color:#94a3b8">no_crash</mat-icon>
-                <div>
-                  <span class="tvo-name">Aucun véhicule</span>
-                  <span class="tvo-detail">Pas de véhicule pour l'instant</span>
-                </div>
-              </label>
-            }
-            @for (v of availableVehicles; track v.id) {
-              <label class="tf-vehicle-opt" [class.tf-vehicle-opt--active]="form.get('vehicleId')!.value === v.id">
-                <input type="radio" formControlName="vehicleId" [value]="v.id" />
-                <mat-icon class="tvo-icon"
-                  [style.color]="vehicleStatusColor(v.status)">{{ vehicleTypeIcon(v.type) }}</mat-icon>
-                <div>
-                  <span class="tvo-name">
-                    <span class="tvo-plate-text" [pTooltip]="v.plate" tooltipPosition="top">{{ v.plate }}</span>
-                    @if (assignedTeamName(v.id); as assignedTeam) {
-                      <span class="tvo-assigned-dot"
-                            [pTooltip]="assignedVehicleTooltip(v.id)"
-                            tooltipPosition="top">
-                      </span>
-                    }
-                  </span>
-                  <span class="tvo-detail">{{ v.model }} · {{ v.capacityTons }}T · {{ vehicleTypeLabel(v.type) }}</span>
-                </div>
-                <span class="tvo-status"
-                  [style.background]="vehicleStatusColor(v.status) + '18'"
-                  [style.color]="vehicleStatusColor(v.status)">{{ vehicleStatusLabel(v.status) }}</span>
-              </label>
-            }
-          </div>
+        <div class="tf-vehicle-list">
+          <!-- T15 : « Aucun » n'est proposé que pour une équipe créée avant la règle,
+               encore sans véhicule. -->
+          @if (vehicleOptional) {
+            <label class="tf-vehicle" [class.tf-vehicle--active]="!form.get('vehicleId')!.value">
+              <input type="radio" formControlName="vehicleId" value="" />
+              <span class="tf-radio-mark"></span>
+              <div class="tf-vehicle-icon tf-vehicle-icon--none"><mat-icon>no_crash</mat-icon></div>
+              <div class="tf-vehicle-info">
+                <span class="tvo-name">Aucun véhicule</span>
+                <span class="tvo-detail">Pas de véhicule pour l'instant</span>
+              </div>
+            </label>
+          }
+          @for (v of availableVehicles; track v.id) {
+            <label class="tf-vehicle" [class.tf-vehicle--active]="form.get('vehicleId')!.value === v.id"
+                   [class.tf-vehicle--taken]="assignedTeamName(v.id)">
+              <input type="radio" formControlName="vehicleId" [value]="v.id" />
+              <span class="tf-radio-mark"></span>
+              <div class="tf-vehicle-icon" [style.color]="vehicleStatusColor(v.status)"
+                   [style.background]="vehicleStatusColor(v.status) + '14'">
+                <mat-icon>{{ vehicleTypeIcon(v.type) }}</mat-icon>
+              </div>
+              <div class="tf-vehicle-info">
+                <span class="tvo-name"><span class="tvo-plate-text" [pTooltip]="v.plate" tooltipPosition="top">{{ v.plate }}</span></span>
+                <span class="tvo-detail">{{ v.model }} · {{ v.capacityTons }} t · {{ vehicleTypeLabel(v.type) }}</span>
+                @if (assignedTeamName(v.id); as assignedTeam) {
+                  <span class="tvo-taken"><mat-icon>link</mat-icon>Assigné à « {{ assignedTeam }} »</span>
+                }
+              </div>
+              <span class="tvo-status"
+                    [style.background]="vehicleStatusColor(v.status) + '18'"
+                    [style.color]="vehicleStatusColor(v.status)">{{ vehicleStatusLabel(v.status) }}</span>
+            </label>
+          }
+          @if (!availableVehicles.length && !vehicleOptional) {
+            <div class="tf-empty">
+              <mat-icon>no_crash</mat-icon>
+              <p>Aucun véhicule disponible dans l'agence.</p>
+            </div>
+          }
         </div>
-
-        <!-- Zones -->
-        <div class="tf-field">
-          <label>Zones assignées <span class="req">*</span>
-            <span class="tf-count">{{ (form.get('zoneIds')!.value ?? []).length }} sélectionnées</span>
-          </label>
-          <div class="tf-zone-list">
-            @for (z of availableZones; track z.id) {
-              <label class="tf-zone-opt" [class.tf-zone-opt--active]="isZoneSelected(z.id)" (click)="toggleZone(z.id)">
-                <div class="tzo-check" [class.checked]="isZoneSelected(z.id)">
-                  <mat-icon>check</mat-icon>
-                </div>
-                <div class="tzo-info">
-                  <span class="tzo-name">{{ z.name }}</span>
-                  <span class="tzo-meta">{{ z.ville }}@if(z.arrondissement){ · {{ z.arrondissement }} } · {{ z.householdsCount }} ménages</span>
-                </div>
-              </label>
-            }
-          </div>
-        </div>
-      </div>
+      </section>
     }
 
   </div><!-- /tf-body -->
 
-  @if (submitError) {
-    <div class="tf-alert tf-alert--warn tf-submit-error">
-      <mat-icon>error_outline</mat-icon>
-      <div>{{ submitError }}</div>
-    </div>
-  }
-
   <!-- Footer -->
-  <div class="tf-footer">
-    <button type="button" class="tf-btn tf-btn--ghost" (click)="cancel.emit()">Annuler</button>
-    <div class="tf-footer-right">
-      @if (activeTab > 0) {
-        <button type="button" class="tf-btn tf-btn--secondary" (click)="activeTab = activeTab - 1">
-          <mat-icon>arrow_back</mat-icon>Précédent
-        </button>
-      }
-      @if (activeTab < 2) {
-        <button type="button" class="tf-btn tf-btn--primary" (click)="activeTab = activeTab + 1">
-          Suivant<mat-icon>arrow_forward</mat-icon>
-        </button>
-      } @else {
-        <button type="button" class="tf-btn tf-btn--save" [disabled]="saving || !!vehicleConflict() || (isEdit && form.pristine)" (click)="onSubmit()">
-          <mat-icon>{{ saving ? 'hourglass_empty' : 'save' }}</mat-icon>
-          {{ saving ? 'Enregistrement…' : (isEdit ? 'Enregistrer' : 'Créer l\'équipe') }}
-        </button>
-      }
+  <footer class="tf-footer">
+    @if (submitError) {
+      <div class="tf-alert tf-alert--error tf-submit-error" role="alert">
+        <mat-icon>error_outline</mat-icon>
+        <div>{{ submitError }}</div>
+      </div>
+    }
+    <div class="tf-footer-row">
+      <span class="tf-progress">Étape {{ activeTab + 1 }} sur {{ tabs.length }}</span>
+      <div class="tf-footer-right">
+        <button type="button" class="tf-btn tf-btn--ghost" (click)="cancel.emit()">Annuler</button>
+        @if (activeTab > 0) {
+          <button type="button" class="tf-btn tf-btn--secondary" (click)="activeTab = activeTab - 1">
+            <mat-icon>arrow_back</mat-icon>Précédent
+          </button>
+        }
+        @if (activeTab < tabs.length - 1) {
+          <button type="button" class="tf-btn tf-btn--primary" (click)="activeTab = activeTab + 1">
+            Suivant<mat-icon>arrow_forward</mat-icon>
+          </button>
+        }
+        @if (isEdit || activeTab === tabs.length - 1) {
+          <button type="button" class="tf-btn tf-btn--save"
+                  [disabled]="saving || !!vehicleConflict() || (isEdit && form.pristine)" (click)="onSubmit()">
+            <mat-icon [class.spin]="saving">{{ saving ? 'progress_activity' : 'save' }}</mat-icon>
+            {{ saving ? 'Enregistrement…' : (isEdit ? 'Enregistrer' : 'Créer l\'équipe') }}
+          </button>
+        }
+      </div>
     </div>
-  </div>
+  </footer>
 
-</div>
+</aside>

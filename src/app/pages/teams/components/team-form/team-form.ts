@@ -6,7 +6,7 @@ import { ReactiveFormsModule, FormBuilder, Validators, FormArray } from '@angula
 import { MatIconModule } from '@angular/material/icon';
 import { TooltipModule } from 'primeng/tooltip';
 import {
-  Team, TeamFormData, AvailableVehicle, AvailableZone, MemberRole, CollectorUser, MemberFonction, MEMBER_FONCTIONS,
+  Team, TeamFormData, AvailableVehicle, MemberRole, CollectorUser, MemberFonction, MEMBER_FONCTIONS,
 } from '../../models/team.model';
 import {
   vehicleTypeIcon, vehicleStatusColor, vehicleStatusLabel, vehicleTypeLabel,
@@ -29,7 +29,6 @@ const TEAM_COLORS = [
 export class TeamForm implements OnInit, OnChanges {
   @Input() team: Team | null = null;
   @Input({ required: true }) availableVehicles!: AvailableVehicle[];
-  @Input({ required: true }) availableZones!: AvailableZone[];
   @Input() availableCollectors: CollectorUser[] = [];
   @Input() teams: Team[] = [];
   @Input() saving = false;
@@ -44,21 +43,30 @@ export class TeamForm implements OnInit, OnChanges {
     { value: 'collector', label: 'Collecteur' },
   ];
   readonly statuses = [
-    { value: 'active',      label: 'Active'      },
-    { value: 'inactive',    label: 'Inactive'    },
-    { value: 'maintenance', label: 'Maintenance' },
+    { value: 'active',      label: 'Active',      color: '#16a34a' },
+    { value: 'inactive',    label: 'Inactive',    color: '#94a3b8' },
+    { value: 'maintenance', label: 'Maintenance', color: '#f59e0b' },
+  ];
+
+  readonly tabs = [
+    { label: 'Informations', icon: 'badge' },
+    { label: 'Membres',      icon: 'group' },
+    { label: 'Véhicule',     icon: 'local_shipping' },
   ];
 
   readonly fonctions = MEMBER_FONCTIONS;
 
   activeTab = 0;
   submitError: string | null = null;
+  /** Vrai après une tentative d'enregistrement : les onglets incomplets sont signalés. */
+  submitted = false;
 
-  // ── T15 : véhicule, zones et chef obligatoires ───────────────
-  // En modification, une équipe créée avant la règle (sans véhicule, sans zone ou sans
-  // chef) reste enregistrable telle quelle ; le serveur applique la même tolérance.
+  // ── T15 : véhicule et chef obligatoires ──────────────────────
+  // En modification, une équipe créée avant la règle (sans véhicule ou sans chef) reste
+  // enregistrable telle quelle ; le serveur applique la même tolérance. Les zones
+  // d'intervention ne sont plus saisies ici : aucune règle n'en dépend, et celles déjà
+  // enregistrées sont conservées (le formulaire ne les envoie pas).
   get vehicleOptional(): boolean { return this.isEdit && !this.team!.vehicle; }
-  get zonesOptional(): boolean   { return this.isEdit && this.team!.zones.length === 0; }
   private get chefOptional(): boolean {
     return this.isEdit && !this.team!.members.some(m => m.fonction === 'superviseur');
   }
@@ -71,6 +79,33 @@ export class TeamForm implements OnInit, OnChanges {
     if (chefs > 1) return "Une équipe ne compte qu'un seul chef d'équipe.";
     if (fonctions.filter(f => f === 'chauffeur').length > 1) return "Une équipe ne compte qu'un seul chauffeur.";
     return null;
+  }
+
+  /** Membre désigné chef d'équipe, ou null. */
+  chefMember(): { name: string; phone: string } | null {
+    const chef = this.membersArray.controls.find(c => c.get('fonction')?.value === 'superviseur');
+    return chef ? { name: chef.get('name')?.value || '(membre sans nom)', phone: chef.get('phone')?.value || '' } : null;
+  }
+
+  initials(name: string | null | undefined): string {
+    const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean);
+    return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
+  }
+
+  statusLabel(value: string): string {
+    return this.statuses.find(s => s.value === value)?.label ?? value;
+  }
+
+  statusColor(value: string): string {
+    return this.statuses.find(s => s.value === value)?.color ?? '#94a3b8';
+  }
+
+  /** Onglet à compléter (signalé après une tentative d'enregistrement). */
+  tabIncomplete(tab: number): boolean {
+    if (!this.submitted) return false;
+    if (tab === 0) return this.form.get('name')!.invalid;
+    if (tab === 1) return !!this.compositionError();
+    return !this.form.get('vehicleId')!.value && !this.vehicleOptional;
   }
 
   chefLabel(): string {
@@ -168,7 +203,6 @@ export class TeamForm implements OnInit, OnChanges {
     status:      ['active', Validators.required],
     description: [''],
     vehicleId:   [''],
-    zoneIds:     [[] as string[]],
     members: this.fb.array<ReturnType<typeof this._memberGroup>>([]),
   });
 
@@ -181,6 +215,7 @@ export class TeamForm implements OnInit, OnChanges {
 
   private _fill(): void {
     this.submitError = null;
+    this.submitted = false;
     if (!this.team) return;
     this.form.patchValue({
       name:        this.team.name,
@@ -188,7 +223,6 @@ export class TeamForm implements OnInit, OnChanges {
       status:      this.team.status,
       description: this.team.description ?? '',
       vehicleId:   this.team.vehicle?.id ?? '',
-      zoneIds:     this.team.zones.map(z => z.id),
     });
     this.membersArray.clear();
     this.memberSearches = [];
@@ -227,28 +261,18 @@ export class TeamForm implements OnInit, OnChanges {
     else if (this.openDropdownIdx !== null && this.openDropdownIdx > i) this.openDropdownIdx--;
   }
 
-  toggleZone(id: string): void {
-    const ids: string[] = this.form.get('zoneIds')!.value ?? [];
-    this.form.get('zoneIds')!.setValue(
-      ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id]
-    );
-  }
-  isZoneSelected(id: string): boolean {
-    return (this.form.get('zoneIds')!.value ?? []).includes(id);
-  }
-
   /** T15 — premier champ obligatoire manquant, avec l'onglet où le corriger. */
   private _missingRequired(): { message: string; tab: number } | null {
     if (this.form.get('name')!.invalid) return { message: "Le nom de l'équipe est obligatoire (3 caractères minimum).", tab: 0 };
     const composition = this.compositionError();
     if (composition) return { message: composition, tab: 1 };
     if (!this.form.get('vehicleId')!.value && !this.vehicleOptional) return { message: 'Le véhicule est obligatoire.', tab: 2 };
-    if (!(this.form.get('zoneIds')!.value ?? []).length && !this.zonesOptional) return { message: 'Au moins une zone est obligatoire.', tab: 2 };
     return null;
   }
 
   onSubmit(): void {
     if (this.saving) return;
+    this.submitted = true;
     const missing = this._missingRequired();
     if (missing) {
       this.form.markAllAsTouched();

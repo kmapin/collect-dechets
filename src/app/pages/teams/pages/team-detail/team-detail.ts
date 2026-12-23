@@ -97,9 +97,8 @@ export class TeamDetail implements OnInit, OnDestroy {
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
 
-    // Charge véhicules et zones pour le formulaire d'édition
+    // Charge les véhicules pour le formulaire d'édition
     this.svc.loadUnassignedVehiclesFromApi();
-    this.svc.loadAvailableZonesFromApi();
 
     // Check local cache first for instant display
     const cached = this.svc.getById(id);
@@ -207,9 +206,6 @@ export class TeamDetail implements OnInit, OnDestroy {
     const vehicle = data.vehicleId
       ? this.svc.availableVehicles().find(v => v.id === data.vehicleId)
       : undefined;
-    const zones = (data.zoneIds ?? [])
-      .map(id => this.svc.availableZones().find(z => z.id === id))
-      .filter(Boolean) as any[];
     // `_id` vide = nouveau membre (ne jamais lui prêter l'identifiant d'un autre membre
     // d'après sa position dans la liste) ; `userId` = compte choisi.
     const members: TeamMember[] = (data.members ?? []).map((m, i) => ({
@@ -229,7 +225,6 @@ export class TeamDetail implements OnInit, OnDestroy {
       status:      data.status as TeamStatus,
       description: data.description,
       members,
-      zones,
       vehicle: vehicle
         ? { ...vehicle, lastMaintenance: t.vehicle?.lastMaintenance ?? '—', fuelLevel: t.vehicle?.fuelLevel ?? 80, mileage: t.vehicle?.mileage ?? 0 }
         : undefined,
