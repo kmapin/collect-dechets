@@ -76,6 +76,15 @@ export class Signalement implements OnDestroy {
   @Input() currentUser:RegisterUserData | null = null;
   @Input() resolvingIncidentIds: Set<string> = new Set();
   @Input() assigningIncidentIds: Set<string> = new Set();
+  /** Affichage imposé par le parent (bascule Cartes / Tableau). Sans valeur : cartes pour
+   *  un client, tableau pour les autres rôles (comportement historique). */
+  @Input() viewMode: 'card' | 'table' | null = null;
+  /** Masque la colonne Client du tableau (inutile dans l'espace du client lui-même). */
+  @Input() hideClientColumn = false;
+
+  get showTable(): boolean {
+    return this.viewMode ? this.viewMode === 'table' : this.currentUser?.role !== 'client';
+  }
   filteredIncidents: Incident[] = [];
 
 

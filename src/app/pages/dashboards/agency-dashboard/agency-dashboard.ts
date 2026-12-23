@@ -1,6 +1,7 @@
 import { Agency } from "./../../../models/agency.model";
 import * as L from "leaflet";
 import { saveFilters, loadFilters, hasNonDefaultFilters } from "../../../shared/filter-persistence.util";
+import { chatAvatarColor, chatDaySeparator, chatInitials, chatListDate, chatMessageDate, chatPreview, normalizeChatSearch } from "../../../shared/chat-format.util";
 import { ScrollLockDirective } from "../../../shared/scroll-lock.directive";
 import { AgencyDrawnZones } from "../../../shared/agency-drawn-zones/agency-drawn-zones";
 import { catchError, forkJoin, map, of, switchMap, Subscription } from "rxjs";
@@ -83,7 +84,6 @@ import {
   Quartier,
   Sector,
 } from "../../../models/countries-org.model";
-import { MatIcon } from "@angular/material/icon";
 import { LoadingSpinnerComponent } from "../../../components/loading-spinner/loading-spinner.component";
 import { Admin } from "../../../services/admin";
 import { TerritoryHttpService } from "../../../services/territory-http.service";
@@ -269,7 +269,6 @@ export enum CollectionStatus1 {
     FormsModule,
     ReactiveFormsModule,
     MatExpansionModule,
-    MatIcon,
     LoadingSpinnerComponent,
 
     MultiSelectComponent,
@@ -1394,12 +1393,52 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
           });
         } else {
           this.receivedMessages = [];
-          this.notificationService.showInfo(
-            "Info",
-            "Aucun message, veuillez contacter l'agence !",
-          );
         }
+        // Les messages ouverts sont lus : le badge de la discussion disparaît.
+        const conv = this.connectedUserMessages.find((c: any) => c._id === clientId);
+        if (conv) conv.unreadCount = 0;
       });
+  }
+
+  // ── Messagerie : présentation ──────────────────────────────
+  conversationSearch = '';
+
+  get filteredConversations(): any[] {
+    const q = normalizeChatSearch(this.conversationSearch);
+    return (this.connectedUserMessages || []).filter(
+      (c: any) => c?.firstName && (!q || normalizeChatSearch(`${c.firstName} ${c.lastName ?? ''} ${c.phone ?? ''}`).includes(q)),
+    );
+  }
+
+  chatInitials(c: any): string {
+    return chatInitials(`${c?.firstName ?? ''} ${c?.lastName ?? ''}`);
+  }
+
+  chatAvatarColor(id: string): string {
+    return chatAvatarColor(id);
+  }
+
+  /** Aperçu du dernier message d'une discussion (« Vous : … » pour l'agence). */
+  chatPreview(c: any): string {
+    return chatPreview(c, this.currentUser?.agencyId);
+  }
+
+  chatMessageDate(m: any): string | null {
+    return chatMessageDate(m);
+  }
+
+  chatListDate(value: string | Date | null): string {
+    return chatListDate(value);
+  }
+
+  chatDaySeparator(index: number): string | null {
+    return chatDaySeparator(this.receivedMessages, index);
+  }
+  onChatKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.submitMessage();
+    }
   }
   readAndRespondMessage(message: Message): void {
     this.conversationService.markAsRead$(message._id || "").subscribe({
@@ -1435,7 +1474,7 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   isSendingChatMessage = false;
   submitMessage() {
     if (this.isSendingChatMessage) return;
-    if (!this.messageData.content) {
+    if (!this.messageData.content?.trim()) {
       this.notificationService.showError(
         "Message invalide",
         "Veuillez saisir un message valide",
@@ -1469,10 +1508,12 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
         // l'ancien re-fetch complet de la conversation ; la vue du client,
         // elle, se met à jour via onIncomingMessage$ (temps réel).
         this.appendIncomingMessage(sent);
-        this.notificationService.showSuccess(
-          "Message envoyé",
-          "Votre message a bien été envoyé",
-        );
+        // Aperçu de la discussion mis à jour sans recharger la liste.
+        const conv = this.connectedUserMessages.find((c: any) => c._id === this.data?._id);
+        if (conv && sent) {
+          conv.lastMessage = sent;
+          conv.lastMessageDate = sent.createdAt ?? sent.timestamp ?? new Date().toISOString();
+        }
         this.messageData.content = "";
       },
       error: (error: any) => {
@@ -4732,8 +4773,15 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     console.log("Villes disponibles :", this.cities);
   }
 
+  /** Défile en bas uniquement quand la conversation ou son nombre de messages change —
+   * l'ancien défilement à chaque cycle de détection empêchait de remonter l'historique. */
+  private lastScrollKey = '';
   ngAfterViewChecked() {
-    this.scrollToBottom();
+    const key = `${this.data?._id ?? ''}:${this.receivedMessages?.length ?? 0}`;
+    if (key !== this.lastScrollKey && this.myScrollContainer) {
+      this.lastScrollKey = key;
+      this.scrollToBottom();
+    }
   }
 
   private scrollToBottom(): void {

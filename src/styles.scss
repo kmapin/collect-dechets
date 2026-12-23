@@ -287,6 +287,16 @@ body.signalement-drawer-open .card:hover {
   transform: none;
 }
 
+/* Une carte qui contient un panneau ou une modale ouverte (position: fixed) ne doit jamais
+   porter de transform : sinon le panneau se cale sur la carte au lieu de l'écran. Retour
+   immédiat (sans transition), quel que soit le composant qui ouvre le panneau. */
+.card:has(.drawer-overlay, .modal-overlay, .payment-drawer-overlay),
+.card:has(.drawer-overlay, .modal-overlay, .payment-drawer-overlay):hover,
+body.signalement-drawer-open .card {
+  transform: none;
+  transition: box-shadow 0.3s ease;
+}
+
 .btn {
   padding: 12px;
   border: none;

@@ -298,3 +298,120 @@
     width: 100%;
   }
 }
+
+/* ── Habillage des cartes de contrat (même registre que les tableaux de bord) ── */
+.contrat-card {
+  display: flex;
+  flex-direction: column;
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.contrat-card:not(.contrat-card--full):not(.eligibility-banner):hover {
+  border-color: #bfdbfe;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+}
+
+.eligibility-banner { padding: 16px 22px; }
+
+.contrat-state {
+  align-items: center;
+  gap: 6px;
+  padding: 44px 20px;
+  border: 1px dashed #cbd5e1;
+  box-shadow: none;
+  text-align: center;
+  color: #64748b;
+}
+.contrat-state .material-icons { font-size: 40px; color: #94a3b8; }
+.contrat-state h3 { margin: 4px 0 0; font-size: 1.05rem; color: #0f172a; }
+.contrat-state p { margin: 0; }
+
+.cc-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.cc-head__main { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.cc-agency { font-size: 1.05rem; font-weight: 700; color: #0f172a; overflow-wrap: anywhere; }
+.cc-location { display: flex; align-items: flex-start; gap: 4px; font-size: 0.84rem; color: #64748b; }
+.cc-location .material-icons { font-size: 16px; margin-top: 1px; }
+
+.cc-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: #f1f5f9;
+  color: #475569;
+}
+.cc-icon .material-icons { font-size: 22px; }
+.cc-icon--actif { background: #dcfce7; color: #15803d; }
+.cc-icon--suspendu { background: #fef3c7; color: #b45309; }
+.cc-icon--resilie { background: #fee2e2; color: #b91c1c; }
+
+.contrat-card .status-badge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cc-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 16px 0 12px;
+}
+.cc-price__value { font-size: 1.7rem; font-weight: 800; line-height: 1; color: #0f172a; font-variant-numeric: tabular-nums; }
+.cc-price__unit { font-size: 0.84rem; color: #64748b; }
+.cc-price .plan-badge {
+  margin-left: auto;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.cc-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.cc-facts > div { padding: 10px 12px; border-radius: 10px; background: #f8fafc; min-width: 0; }
+.cc-facts dt { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b; }
+.cc-facts dd { margin: 2px 0 0; font-size: 0.88rem; font-weight: 600; color: #0f172a; }
+
+.contrat-card .actions { margin-top: auto; padding-top: 18px; gap: 8px; }
+.contrat-card .actions .btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; font-size: 0.86rem; }
+
+.cc-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 6px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+.cc-subtitle .material-icons { font-size: 18px; color: #2563eb; }
+
+.redevance-amount { color: #0f172a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@media (max-width: 420px) {
+  .cc-facts { grid-template-columns: 1fr 1fr; }
+}

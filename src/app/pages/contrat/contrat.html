@@ -32,56 +32,58 @@
 
     <div class="contrat-content">
       @if (isLoading) {
-        <div class="contrat-card contrat-card--full card">
-          <p>Chargement de vos contrats...</p>
+        <div class="contrat-card contrat-card--full contrat-state card">
+          <i class="material-icons" aria-hidden="true">hourglass_empty</i>
+          <p>Chargement de vos contrats…</p>
         </div>
       }
 
       @if (!isLoading && contrats.length === 0) {
-        <div class="contrat-card contrat-card--full card">
-          <div class="info-item">
-            <span>Vous n'avez aucun contrat pour le moment.</span>
-          </div>
+        <div class="contrat-card contrat-card--full contrat-state card">
+          <i class="material-icons" aria-hidden="true">description</i>
+          <h3>Aucun contrat pour le moment</h3>
+          <p>Vos contrats de collecte apparaîtront ici dès leur souscription auprès d'une agence.</p>
         </div>
       }
 
       @for (contrat of contrats; track contrat._id) {
         <div class="contrat-card card">
-          <div class="plan-summary">
-            <span class="status-badge" [class.active]="contrat.status === 'actif'" [class]="'status-badge status-' + contrat.status">
-              {{ statusLabel(contrat.status) }}
-            </span>
+          <div class="cc-head">
+            <span class="cc-icon" [class]="'cc-icon cc-icon--' + contrat.status"><i class="material-icons" aria-hidden="true">description</i></span>
+            <div class="cc-head__main">
+              <span class="cc-agency">{{ agencyName(contrat) }}</span>
+              <span class="cc-location">
+                <i class="material-icons" aria-hidden="true">place</i>
+                @if (serviceLocation(contrat); as lieu) {
+                  {{ lieu.name }} — {{ lieu.address.neighborhood }}, {{ lieu.address.city }}
+                } @else {
+                  Tous vos lieux (contrat compte entier)
+                }
+              </span>
+            </div>
+            <span [class]="'status-badge status-' + contrat.status">{{ statusLabel(contrat.status) }}</span>
+          </div>
+
+          <div class="cc-price">
+            <span class="cc-price__value">{{ contrat.prixParPeriode | number:'1.0-0':'fr-FR' }}</span>
+            <span class="cc-price__unit">FCFA / période</span>
             <span class="plan-badge">{{ frequenceLabel(contrat.frequenceCollecte) }}</span>
           </div>
 
-          <div class="info-item-agencyName">
-            <strong>Agence :</strong>
-            <span class="font-semibold text-[--primary-color]">{{ agencyName(contrat) }}</span>
-          </div>
-          <div class="info-item">
-            <strong>Lieu de service :</strong>
-            @if (serviceLocation(contrat); as lieu) {
-              <span>{{ lieu.name }} — {{ lieu.address.neighborhood }}, {{ lieu.address.city }}</span>
-            } @else {
-              <span><em>Tous vos lieux (contrat compte entier)</em></span>
-            }
-          </div>
-          <div class="info-item">
-            <strong>Prix par période :</strong>
-            <span class="text-[20px] font-semibold text-[--primary-color]">{{ contrat.prixParPeriode }} <sup>FCFA</sup></span>
-          </div>
-          <div class="info-item">
-            <strong>Passages par période :</strong>
-            <span>{{ contrat.passagesParPeriode }}</span>
-          </div>
-          <div class="info-item">
-            <strong>Début :</strong>
-            <span>{{ contrat.startDate | date:'dd/MM/yyyy' }}</span>
-          </div>
-          <div class="info-item">
-            <strong>Fin :</strong>
-            <span>{{ contrat.endDate ? (contrat.endDate | date:'dd/MM/yyyy') : 'Indéterminée' }}</span>
-          </div>
+          <dl class="cc-facts">
+            <div>
+              <dt>Passages</dt>
+              <dd>{{ contrat.passagesParPeriode }} / période</dd>
+            </div>
+            <div>
+              <dt>Début</dt>
+              <dd>{{ contrat.startDate | date:'dd/MM/yyyy' }}</dd>
+            </div>
+            <div>
+              <dt>Fin</dt>
+              <dd>{{ contrat.endDate ? (contrat.endDate | date:'dd/MM/yyyy') : 'Indéterminée' }}</dd>
+            </div>
+          </dl>
 
           <div class="actions">
             <button class="btn btn-secondary" (click)="toggleDetail(contrat._id)">
@@ -117,7 +119,7 @@
           @if (demandesPourContrat(contrat._id); as demandes) {
             @if (demandes.length > 0) {
               <div class="subscription-info">
-                <h3>Historique des demandes</h3>
+                <h3 class="cc-subtitle"><i class="material-icons" aria-hidden="true">history</i>Historique des demandes</h3>
                 @for (demande of demandes; track demande._id) {
                   <div class="info-item">
                     <strong>{{ demandeTypeLabel(demande.type) }} — {{ demandeStatusLabel(demande.status) }}</strong>
@@ -188,7 +190,7 @@
                 </div>
               }
 
-              <h4 class="redevances-title">Redevances</h4>
+              <h4 class="redevances-title cc-subtitle"><i class="material-icons" aria-hidden="true">receipt_long</i>Redevances</h4>
               @if (isLoadingRedevances[contrat._id]) {
                 <div class="info-item">
                   <span>Chargement des redevances...</span>
@@ -205,7 +207,7 @@
                     <strong>{{ redevance.periodLabel }}</strong>
                     <span>Échéance : {{ redevance.dateEcheance | date:'dd/MM/yyyy' }}</span>
                   </div>
-                  <div class="redevance-amount">{{ redevance.montant }} FCFA</div>
+                  <div class="redevance-amount">{{ redevance.montant | number:'1.0-0':'fr-FR' }} FCFA</div>
                   <span class="status-badge" [class]="'status-' + redevance.status">
                     {{ redevanceStatusLabel(redevance.status) }}
                   </span>

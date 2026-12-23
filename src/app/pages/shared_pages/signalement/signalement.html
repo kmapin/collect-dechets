@@ -1,12 +1,15 @@
-<div class="sig-container" [class.sig-container--client]="currentUser?.role === 'client'">
+<div class="sig-container" [class.sig-container--client]="currentUser?.role === 'client'"
+  [class.sig-container--no-client]="hideClientColumn">
 
-  @if (currentUser?.role !== 'client') {
+  @if (showTable) {
 
   <!-- List header -->
   <div class="sig-list-header">
     <span class="sig-col sig-col--severity">Gravité</span>
     <span class="sig-col sig-col--type">Type</span>
-    <span class="sig-col sig-col--client">Client</span>
+    @if (!hideClientColumn) {
+      <span class="sig-col sig-col--client">Client</span>
+    }
     <span class="sig-col sig-col--assignee">Assigné à</span>
     <span class="sig-col sig-col--date">Date</span>
     <span class="sig-col sig-col--status">Statut</span>
@@ -46,6 +49,7 @@
     </div>
 
     <!-- Client -->
+    @if (!hideClientColumn) {
     <div class="sig-col sig-col--client">
       @if (incident.clientId?._id) {
       <div class="sig-person">
@@ -56,6 +60,7 @@
       <span class="sig-empty">—</span>
       }
     </div>
+    }
 
     <div class="sig-col sig-col--assignee">
       @if (incident.resolutionTeamId?._id) {

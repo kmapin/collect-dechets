@@ -1,0 +1,161 @@
+// Habillage de l'espace client, sur le même socle que les tableaux de bord administrateur,
+// agence et mairie (shared/styles/_dashboard-ui.scss). Chargée après client-dashboard.scss
+// (voir styleUrls) : ne fait que surcharger l'apparence, la structure reste dans la feuille
+// principale.
+
+@use '../../../shared/styles/dashboard-ui' as dui;
+
+@include dui.kpi-cards;
+@include dui.tabs;
+@include dui.head;
+@include dui.filters;
+@include dui.data-table('.employees-table-wrapper', '.employees-table');
+@include dui.pagination;
+@include dui.empty-state;
+
+// ── Indicateurs ──────────────────────────────────────────────────────────────
+.stat-icon {
+  &.next-collection { @include dui.stat-tone(#dbeafe, #1d4ed8); }
+  &.collections { @include dui.stat-tone(#dcfce7, #15803d); }
+  &.subscription { @include dui.stat-tone(#ede9fe, #6d28d9); }
+  &.payment { @include dui.stat-tone(#fef3c7, #b45309); }
+}
+
+.stat-value--empty {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: dui.$muted;
+}
+
+.stat-detail {
+  font-size: 0.8rem;
+  color: dui.$muted;
+}
+
+.stat-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+
+  &__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px 2px 5px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+
+    .material-icons { font-size: 15px; }
+
+    &--ok { background: #dcfce7; color: #15803d; }
+    &--ko { background: #fee2e2; color: #b91c1c; }
+    &--next { background: #e0f2fe; color: #0369a1; }
+  }
+}
+
+// ── Cartes ───────────────────────────────────────────────────────────────────
+.dashboard-content .card {
+  border: 1px solid dui.$border;
+  border-radius: dui.$radius;
+  box-shadow: dui.$shadow;
+}
+
+.client-tab-content > section.card { padding: 22px 24px; }
+
+// Titres des cartes de la vue d'ensemble : pictogramme dans une pastille teintée.
+.section-header {
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid dui.$border-soft;
+
+  h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: dui.$text;
+
+    .material-icons {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 19px;
+    }
+  }
+
+  .btn { border-radius: 10px; }
+}
+
+// Lignes de collectes, d'historique et de paiements.
+.collection-item,
+.history-item,
+.payment-item {
+  border: 1px solid dui.$border-soft;
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: #bfdbfe;
+    box-shadow: dui.$shadow-hover;
+  }
+}
+
+// Barre de défilement seulement si nécessaire (la feuille principale la force).
+.collections-list,
+.history-list,
+.payments-list { overflow-y: auto; gap: 10px; }
+
+.collection-date,
+.history-date,
+.payment-date {
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1d4ed8;
+
+  .day { color: #1d4ed8; }
+  .month { color: #3b82f6; text-transform: uppercase; }
+}
+
+.status-badge {
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+// Paiements : la période couverte est passée dans l'en-tête ; filtres sur fond gris.
+.payment-history-filters { margin-bottom: 14px; }
+
+.payment-history-actions .btn { height: 36px; }
+
+.amount { font-variant-numeric: tabular-nums; }
+
+// Messagerie : la boîte de réception a sa propre bordure (shared/styles/_messaging.scss).
+.collection-message.card { padding-bottom: 18px; }
+
+@media (max-width: 768px) {
+  .client-tab-content > section.card { padding: 16px; }
+}
+
+// Cellule vide d'un tableau (pas de reçu pour un paiement non payé).
+.table-muted { color: #94a3b8; }
+
+// Les sections d'onglet sont de grands blocs : pas d'effet de soulèvement au survol
+// (le transform global de .card:hover décalait aussi les panneaux ouverts dedans).
+.client-tab-content > section.card,
+.client-tab-content > section.card:hover {
+  transform: none;
+}

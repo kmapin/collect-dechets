@@ -1,4 +1,5 @@
 @use '../../../shared/styles/list-actions' as la;
+@use '../../../shared/styles/messaging';
 
 // Bandeau "agence en attente d'activation" (statut Agency = 'inactive', valeur
 // par défaut à la création — models/agency.js). Palette alignée sur
@@ -3885,232 +3886,16 @@ button:disabled {
   border-top: 1px solid var(--medium-gray);
 }
 
-/**Grid messagerie start */
-
-.parent {
-  display: flex;
-  flex-direction: column;
-  height: 700px;
-  /* prend toute la hauteur */
-}
-
-/* Header */
-.chat-header-column {
-  background-color: var(--medium-gray);
-  padding: 10px;
-  height: 50px;
-  border-top-left-radius: 10px;
-  border-top-right-radius: 10px;
-  text-align: center;
-}
-
-/* Zone centrale (sidebar + chat) */
-.message-content {
-  flex: 1;
-  display: flex;
-  overflow: hidden;
-}
-
-/* Sidebar */
-.chat-left-column {
-  width: 30%;
-  background-color: var(--medium-gray);
-  padding: 10px;
-}
-
-/* Zone chat (messages + input) */
-.chat-area {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  background: #f9f9f9;
-  background-image: url("../../../../assets/chatBg/chat_background.png");
-  background-size: cover;
-}
-
-/* Messages scrollables */
-.chat-messages {
-  flex: 1;
-  padding: 10px;
-  overflow-y: auto;
-}
-
-/* Messages reçus (à gauche) */
-.received {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.div5 {
-  background-color: var(--medium-gray);
-  padding: 10px;
-  border-radius: 10px;
-  max-width: 60%;
-}
-
-/* Messages envoyés (à droite) */
-.sent {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.div6 {
-  background-color: var(--message-send);
-  padding: 10px;
-  border-radius: 10px;
-  max-width: 60%;
-}
-
-.received .chat-bubble {
-  background: #eff3f1;
-  color: #000;
-  padding: 8px 14px;
-  border-radius: 8px;
-  display: inline-block;
-  margin: 2% 0;
-  max-width: 80%;
-  font-size: 14px;
-}
-
-.sent .chat-bubble {
-  background: #6cee9e;
-  color: #000;
-  padding: 8px 14px;
-  border-radius: 6px;
-  display: inline-block;
-  margin: 2% 0;
-  max-width: 80%;
-  /* font-weight: bold; */
-  font-size: 14px;
-}
-
-/* Input en bas */
-.div7 {
-  display: flex;
-  align-items: center;
-  background-color: var(--medium-gray);
-  padding: 10px;
-}
-
-.div7 input {
-  flex: 1;
-  padding: 8px;
-  border-radius: 6px;
-  border: none;
-}
-
-.chat-actions button {
-  margin-left: 10px;
-  width: fit-content;
-}
-
-.sendChatMessage {
-  flex: 1;
-  border-radius: 30px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-  border: 1px solid #ccc;
-  padding: 10px 20px;
-  outline: none;
-  width: 100%;
-  font-size: 14px;
-  transition: box-shadow 0.2s ease;
-}
-
-.chat-input-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.chat-actions>button {
-  justify-content: center;
-  align-items: center;
-  display: flex;
-  height: 40px;
-}
-
-.chat-actions mat-icon {
-  font-size: 25px;
-}
-
+/** Messagerie (onglet Messages) — classes préfixées msg- : ce composant est en
+ * ViewEncapsulation.None, des noms génériques (.parent, .sent…) fuiraient partout. */
 .material-icons {
   font-family: "Material Icons";
   font-weight: normal;
   font-style: normal;
 }
 
-.sendChatMessage:focus {
-  box-shadow: 0 0 0 3px rgba(100, 150, 255, 0.3);
-  border-color: #6495ff;
-}
+/* Styles .msg-* : shared/styles/_messaging.scss (@use en tête de fichier). */
 
-.chat-time {
-  display: block;
-  justify-items: center;
-  text-align: right;
-  font-size: 8px;
-  margin-top: 5px;
-}
-
-.chat-read {
-  font-size: 14px;
-  margin-top: 0px;
-  padding-top: 5px;
-  width: fit-content;
-  height: fit-content;
-}
-
-/**left column chat css */
-.chat-left-column-header {
-  padding: 16px;
-  background-color: var(--surface-400, #4caf50);
-  color: #fff;
-  margin-bottom: 10px;
-  font-weight: bold;
-  font-size: 16px;
-  border-bottom: 1px solid #ddd;
-  border-radius: 5px 5px 0 0;
-}
-
-/*Liste des discussions*/
-.chat-left-column-content {
-  flex: 1;
-  max-height: 500px;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-.chat-left-column-content-item {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  padding: 12px 16px;
-  min-width: 0;
-  width: 100%;
-  font-size: 14px;
-  word-break: break-word;
-  align-self: start;
-  border-bottom: 1px solid #f0f0f0;
-  cursor: pointer;
-  background-color: var(--surface-300);
-  transition: background-color 0.2s;
-
-  .tab-badge {
-    flex-shrink: 0;
-  }
-}
-
-.chat-left-column-content-item:hover {
-  background-color: #f9f9f9;
-}
-
-.chat-left-column-content-item.active {
-  background-color: #e6f4ea;
-  font-weight: bold;
-}
-
-/** Grid messagerie end */
 @media (max-width: 1024px) {
   .header-content {
     flex-direction: column;
@@ -4209,34 +3994,7 @@ button:disabled {
     justify-content: center;
   }
 
-  .parent {
-    height: 75vh;
-    min-height: 420px;
-  }
 
-  .chat-left-column {
-    width: 40%;
-    padding: 6px;
-  }
-
-  .chat-left-column-header {
-    padding: 10px 8px;
-    font-size: 14px;
-  }
-
-  .chat-left-column-content-item {
-    padding: 10px 8px;
-    font-size: 12.5px;
-  }
-
-  .chat-messages {
-    padding: 8px;
-  }
-
-  .div5,
-  .div6 {
-    max-width: 85%;
-  }
 }
 
 /* ========== STYLES POUR LE DRAWER ========== */

@@ -21,7 +21,7 @@ import { catchError } from "rxjs/operators";
 import { AgencyService } from "../../../services/agency.service";
 import { ScrollLockDirective } from "../../../shared/scroll-lock.directive";
 import { Message } from "../../../models/message.model";
-import { MatIcon } from "@angular/material/icon";
+import { chatAvatarColor, chatDaySeparator, chatInitials, chatListDate, chatMessageDate, chatPreview, normalizeChatSearch } from "../../../shared/chat-format.util";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { Signalement } from "../../shared_pages/signalement/signalement";
@@ -62,14 +62,14 @@ interface Subscription {
 
 @Component({
   selector: 'app-client-dashboard',
-  imports: [CommonModule, RouterModule, FormsModule, MatIcon, Signalement, ScrollLockDirective, SearchSelectComponent],
+  imports: [CommonModule, RouterModule, FormsModule, Signalement, ScrollLockDirective, SearchSelectComponent],
   providers: [ExportClientService],
   templateUrl: './client-dashboard.html',
-  styleUrl: './client-dashboard.scss'
+  // Seconde feuille : habillage commun des tableaux de bord (shared/styles/_dashboard-ui.scss).
+  styleUrls: ['./client-dashboard.scss', './client-dashboard-ui.scss']
 })
 export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
   @ViewChild("scrollMe") private myScrollContainer!: ElementRef;
-  @ViewChild('chatMessages') chatMessages!: ElementRef;
   currentUser!: any;
   collectionHistory: any[] = [];
   filteredHistory: Collection[] = [];
@@ -82,6 +82,9 @@ export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
   // ── Switch cartes/tableau + pagination (Historique des collectes) — même modèle
   // que planning-detail.ts (Collectes/Notifications) ─────────────────────────────
   historyViewMode: 'card' | 'table' = 'table';
+  // Même bascule pour l'historique des paiements et les signalements.
+  paymentViewMode: 'card' | 'table' = 'table';
+  reportsViewMode: 'card' | 'table' = 'table';
   historyPage = 1;
   historyItemsPerPage = 10;
 
@@ -251,6 +254,9 @@ export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
     if (this.route.snapshot.queryParamMap.get('action') === 'collecte-express') {
       this.openSpontaneousRequestModal();
     }
+
+    const tab = this.route.snapshot.queryParamMap.get('tab') as ClientTab | null;
+    if (tab && CLIENT_TABS.includes(tab)) this.activeTab = tab;
 
     // type: 'Subscribed' conservé (texte utilisateur inchangé) — désigne désormais une
     // création/renouvellement de Contrat (fusion Subscription -> Contrat), même source
@@ -782,7 +788,9 @@ export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
       });
   }
 
+  isLoadingConversations = false;
   userMessages() {
+    this.isLoadingConversations = true;
     this.conversationService
       .getConversationsList$(this.currentUser?._id || "")
       .subscribe({
@@ -790,9 +798,11 @@ export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
           if (response) {
             this.connectedUserMessages = response || [];
           }
+          this.isLoadingConversations = false;
         },
         error: (error: any) => {
           console.error("API > getMessagesForUser:", error);
+          this.isLoadingConversations = false;
         },
       });
   }
@@ -821,12 +831,58 @@ export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
           });
         } else {
           this.receivedMessages = [];
-          this.notificationService.showInfo(
-            "Info",
-            "Aucun message, veuillez contacter l'agence !"
-          );
         }
+        // Les messages ouverts sont lus : le badge de la discussion disparaît.
+        const conv = (this.connectedUserMessages || []).find((c: any) => c._id === agencyId);
+        if (conv) conv.unreadCount = 0;
       });
+  }
+
+  // ── Messagerie : présentation (shared/chat-format.util.ts) ──
+  conversationSearch = '';
+
+  get filteredConversations(): any[] {
+    const q = normalizeChatSearch(this.conversationSearch);
+    return (this.connectedUserMessages || []).filter(
+      (c: any) => c?.name && (!q || normalizeChatSearch(c.name).includes(q)),
+    );
+  }
+
+  chatInitials(c: any): string {
+    return chatInitials(c?.name);
+  }
+
+  chatAvatarColor(id: string): string {
+    return chatAvatarColor(id);
+  }
+
+  chatPreview(c: any): string {
+    return chatPreview(c, this.currentUser?._id);
+  }
+
+  chatMessageDate(m: any): string | null {
+    return chatMessageDate(m);
+  }
+
+  chatListDate(value: string | Date | null): string {
+    return chatListDate(value);
+  }
+
+  chatDaySeparator(index: number): string | null {
+    return chatDaySeparator(this.receivedMessages, index);
+  }
+
+  closeConversation(): void {
+    this.data = null;
+    this.displayAgencyName = '';
+    this.receivedMessages = [];
+  }
+
+  onChatKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.submitMessage();
+    }
   }
   readAndRespondMessage(message: Message): void {
     this.conversationService.markAsRead$(message._id || "").subscribe({
@@ -854,7 +910,7 @@ export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
     }
     this.messageData.sender = this.currentUser?._id || "";
     this.messageData.receiver = this.receivedId || "";
-    this.messageData.content = this.messageData.content.trim();
+    this.messageData.content = (this.messageData.content || "").trim();
 
     if (!this.messageData.content) {
       this.notificationService.showError(
@@ -869,10 +925,12 @@ export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
       next: (sent: any) => {
         this.isSendingChatMessage = false;
         this.appendIncomingMessage(sent);
-        this.notificationService.showSuccess(
-          "Message envoyé",
-          "Votre message a bien été envoyé"
-        );
+        // Aperçu de la discussion mis à jour sans recharger la liste.
+        const conv = (this.connectedUserMessages || []).find((c: any) => c._id === this.data?._id);
+        if (conv && sent) {
+          conv.lastMessage = sent;
+          conv.lastMessageDate = sent.createdAt ?? sent.timestamp ?? new Date().toISOString();
+        }
         this.messageData.content = "";
       },
       error: (error: any) => {
@@ -1665,8 +1723,15 @@ export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
     doc.save(`Recu-paiement-${payment.id}.pdf`);
   }
 
+  /** Défile en bas uniquement quand la conversation ou son nombre de messages change —
+   * l'ancien défilement à chaque cycle de détection empêchait de remonter l'historique. */
+  private lastScrollKey = '';
   ngAfterViewChecked() {
-    this.scrollToBottom();
+    const key = `${this.activeTab}:${this.data?._id ?? ''}:${this.receivedMessages?.length ?? 0}`;
+    if (key !== this.lastScrollKey && this.myScrollContainer) {
+      this.lastScrollKey = key;
+      this.scrollToBottom();
+    }
   }
 
   private scrollToBottom(): void {
@@ -1675,7 +1740,32 @@ export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
     } catch (err) {}
   }
 
+  // ── Onglets (même structure que les tableaux de bord agence / admin) ──
+  readonly clientTabs: ReadonlyArray<{ id: ClientTab; label: string; icon: string }> = [
+    { id: 'overview', label: "Vue d'ensemble", icon: 'dashboard' },
+    { id: 'collectes', label: 'Mes collectes', icon: 'history' },
+    { id: 'paiements', label: 'Paiements', icon: 'receipt_long' },
+    { id: 'messages', label: 'Messagerie', icon: 'forum' },
+    { id: 'signalements', label: 'Signalements', icon: 'report_problem' },
+  ];
+  activeTab: ClientTab = 'overview';
+
+  /** Change d'onglet et le garde dans l'URL (?tab=…) : rechargement et retour arrière conservés. */
+  selectTab(tab: ClientTab): void {
+    this.activeTab = tab;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab: tab === 'overview' ? null : tab },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  /** Bouton « Mes messages » de l'en-tête : ouvre l'onglet Messagerie. */
   scrollToChat() {
-    this.chatMessages.nativeElement.scrollIntoView({ behavior: 'smooth' });
+    this.selectTab('messages');
   }
 }
+
+export type ClientTab = 'overview' | 'collectes' | 'paiements' | 'messages' | 'signalements';
+const CLIENT_TABS: ReadonlyArray<ClientTab> = ['overview', 'collectes', 'paiements', 'messages', 'signalements'];

@@ -1081,94 +1081,117 @@
                 </span>
               </div>
             </div>
-            <div class="parent">
-              <!-- Header -->
-              <div class="chat-header-column">
-                @if (displayAgencyName) {
-                  <span>Vous discutez avec {{ displayAgencyName }}</span>
-                }
-              </div>
-              <div class="message-content">
-                <!-- Sidebar -->
-                <div class="chat-left-column">
-                  <div class="chat-left-column-header">
-                    <div class="chat-left-column-header-title">Mes discussions</div>
-                  </div>
-                  <!-- Indicateur de chargement pour les messages -->
+            <div class="msg-shell">
+              <!-- Liste des discussions -->
+              <aside class="msg-sidebar" [class.msg-sidebar--hidden-mobile]="!!data?._id">
+                <div class="msg-sidebar__head">
+                  <span class="msg-sidebar__title">Discussions</span>
+                  <span class="msg-sidebar__count">{{ filteredConversations.length }}</span>
+                </div>
+                <label class="msg-search">
+                  <i class="material-icons" aria-hidden="true">search</i>
+                  <input type="search" [(ngModel)]="conversationSearch" name="conversationSearch"
+                    placeholder="Rechercher un client…" aria-label="Rechercher une discussion" />
+                </label>
+
+                <div class="msg-list">
                   @if (isLoadingMessages) {
-                    <app-loading-spinner message="Chargement des conversations..." size="small"> </app-loading-spinner>
-                  }
-                  @if (!isLoadingMessages) {
-                    <div class="chat-left-column-content">
-                      @for (message of connectedUserMessages; track message) {
-                        @if (message.firstName) {
-                          <button class="chat-left-column-content-item" (click)="userAndAgencyConversation(message)">
-                            <span>{{ message.firstName }} {{ message.lastName }}</span>
-                            @if (message.unreadCount > 0) {
-                              <span class="tab-badge">{{ message.unreadCount }}</span>
+                    <app-loading-spinner message="Chargement des conversations..." size="small"></app-loading-spinner>
+                  } @else {
+                    @for (conv of filteredConversations; track conv._id) {
+                      <button type="button" class="msg-conv" [class.msg-conv--active]="data?._id === conv._id"
+                        [class.msg-conv--unread]="conv.unreadCount > 0" (click)="userAndAgencyConversation(conv)">
+                        <span class="msg-avatar" [style.background]="chatAvatarColor(conv._id)">{{ chatInitials(conv) }}</span>
+                        <span class="msg-conv__body">
+                          <span class="msg-conv__top">
+                            <span class="msg-conv__name">{{ conv.firstName }} {{ conv.lastName }}</span>
+                            <span class="msg-conv__date">{{ chatListDate(conv.lastMessageDate) }}</span>
+                          </span>
+                          <span class="msg-conv__bottom">
+                            <span class="msg-conv__preview">{{ chatPreview(conv) }}</span>
+                            @if (conv.unreadCount > 0) {
+                              <span class="msg-conv__badge">{{ conv.unreadCount }}</span>
                             }
-                          </button>
-                        }
-                      }
-                      <!-- État vide pour les conversations -->
-                      @if (!connectedUserMessages.length) {
-                        <div class="empty-conversations">
-                          <i class="material-icons">chat_bubble_outline</i>
-                          <p>Aucune conversation disponible</p>
-                        </div>
-                      }
-                    </div>
+                          </span>
+                        </span>
+                      </button>
+                    } @empty {
+                      <div class="msg-empty msg-empty--list">
+                        <i class="material-icons" aria-hidden="true">chat_bubble_outline</i>
+                        <p>{{ conversationSearch ? 'Aucune discussion ne correspond.' : 'Aucune conversation pour le moment.' }}</p>
+                      </div>
+                    }
                   }
                 </div>
-                <!-- Messages + Input -->
-                <div class="chat-area">
-                  <div class="chat-messages" #scrollMe>
-                    @for (message of receivedMessages; track message) {
-                      @if (message.sender !== currentUser?.agencyId) {
-                        <div class="received">
-                          <div class="div5 chat-bubble">
-                            <span> {{ message.content }}</span>
-                            <span class="chat-time"
-                              >reçu le {{ message.timestamp | date: "dd/MMM/yyyy à HH:mm" }}
-                              <mat-icon class="chat-read">
-                                {{ message.read === "true" ? "done_all" : "done" }}
-                              </mat-icon>
-                            </span>
-                          </div>
-                        </div>
+              </aside>
+
+              <!-- Conversation -->
+              <section class="msg-thread" [class.msg-thread--hidden-mobile]="!data?._id">
+                @if (data?._id) {
+                  <header class="msg-thread__head">
+                    <button type="button" class="msg-back" (click)="data = null; displayAgencyName = ''" aria-label="Retour aux discussions">
+                      <i class="material-icons">arrow_back</i>
+                    </button>
+                    <span class="msg-avatar msg-avatar--lg" [style.background]="chatAvatarColor(data._id)">{{ chatInitials(data) }}</span>
+                    <div class="msg-thread__who">
+                      <strong>{{ displayAgencyName }}</strong>
+                      @if (data.phone) {
+                        <span><i class="material-icons" aria-hidden="true">call</i>{{ data.phone }}</span>
                       }
-                      @if (message.sender === currentUser?.agencyId) {
-                        <div class="sent">
-                          <div class="div6 chat-bubble">
-                            <span> {{ message.content }}</span>
-                            <span class="chat-time"
-                              >envoyé le {{ message.timestamp | date: "dd/MMM/yyyy à HH:mm" }}
-                              <mat-icon class="chat-read">
-                                {{ message.read === "true" ? "done_all" : "done" }}
-                              </mat-icon>
-                            </span>
-                          </div>
-                        </div>
-                      }
-                    }
-                  </div>
-                  <!-- Input fixé en bas -->
-                  <div class="div7 chat-input-row">
-                    <input
-                      class="sendChatMessage"
-                      [(ngModel)]="messageData.content"
-                      name="content"
-                      type="text"
-                      placeholder="Composez votre message"
-                    />
-                    <div class="chat-actions">
-                      <button type="button" [disabled]="isSendingChatMessage" (click)="submitMessage()" class="btn_send btn-secondary">
-                        <mat-icon class="material-icons">send</mat-icon>
-                      </button>
                     </div>
-                  </div>
+                  </header>
+                }
+
+                <div class="msg-messages" #scrollMe>
+                  @if (!data?._id) {
+                    <div class="msg-empty">
+                      <span class="msg-empty__icon"><i class="material-icons" aria-hidden="true">forum</i></span>
+                      <h3>Sélectionnez une discussion</h3>
+                      <p>Choisissez un client dans la liste pour afficher vos échanges.</p>
+                    </div>
+                  } @else {
+                    @for (message of receivedMessages; track message._id ?? $index; let i = $index) {
+                      @if (chatDaySeparator(i); as day) {
+                        <div class="msg-day"><span>{{ day }}</span></div>
+                      }
+                      @let mine = message.sender === currentUser?.agencyId;
+                      <div class="msg-row" [class.msg-row--mine]="mine">
+                        <div class="msg-bubble" [class.msg-bubble--mine]="mine">
+                          <p>{{ message.content }}</p>
+                          <span class="msg-meta">
+                            {{ chatMessageDate(message) | date: 'HH:mm' }}
+                            @if (mine) {
+                              <i class="material-icons msg-ticks" [class.msg-ticks--read]="message.read === 'true'"
+                                [attr.aria-label]="message.read === 'true' ? 'Lu' : 'Envoyé'">
+                                {{ message.read === 'true' ? 'done_all' : 'done' }}
+                              </i>
+                            }
+                          </span>
+                        </div>
+                      </div>
+                    } @empty {
+                      <div class="msg-empty">
+                        <span class="msg-empty__icon"><i class="material-icons" aria-hidden="true">waving_hand</i></span>
+                        <h3>Aucun message</h3>
+                        <p>Démarrez la conversation avec {{ displayAgencyName }}.</p>
+                      </div>
+                    }
+                  }
                 </div>
-              </div>
+
+                @if (data?._id) {
+                  <div class="msg-composer">
+                    <textarea class="msg-composer__input" rows="1" [(ngModel)]="messageData.content" name="content"
+                      placeholder="Écrivez votre message…" aria-label="Message"
+                      (keydown)="onChatKeydown($event)"></textarea>
+                    <button type="button" class="msg-composer__send" (click)="submitMessage()"
+                      [disabled]="isSendingChatMessage || !(messageData.content || '').trim()" aria-label="Envoyer">
+                      <i class="material-icons">{{ isSendingChatMessage ? 'hourglass_empty' : 'send' }}</i>
+                    </button>
+                  </div>
+                  <p class="msg-composer__hint">Entrée pour envoyer · Maj+Entrée pour un retour à la ligne</p>
+                }
+              </section>
             </div>
             <!-- Message -->
             @if (showMessageModal) {
