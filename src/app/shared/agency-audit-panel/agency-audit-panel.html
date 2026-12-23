@@ -1,9 +1,12 @@
 <div class="audit-overlay" (click)="closed.emit()">
   <div class="audit-panel" role="dialog" aria-modal="true" aria-labelledby="audit-title" (click)="$event.stopPropagation()">
     <header class="audit-header">
-      <div>
-        <h3 id="audit-title">Audit de conformité</h3>
-        <p>{{ agencyName }}</p>
+      <div class="audit-title">
+        <span class="audit-title-icon"><i class="material-icons" aria-hidden="true">fact_check</i></span>
+        <div>
+          <h3 id="audit-title">Audit de conformité</h3>
+          <p>{{ agencyName }}</p>
+        </div>
       </div>
       <button type="button" class="icon-btn" (click)="closed.emit()" aria-label="Fermer">
         <i class="material-icons">close</i>

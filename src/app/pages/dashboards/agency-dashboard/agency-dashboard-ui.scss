@@ -1,0 +1,62 @@
+// Habillage des onglets du tableau de bord agence, sur le même socle que celui de
+// l'administrateur (shared/styles/_dashboard-ui.scss). Chargée après agency-dashboard.scss
+// (voir styleUrls) : feuille séparée, la principale dépassant déjà son budget de taille.
+
+@use '../../../shared/styles/dashboard-ui' as dui;
+
+@include dui.kpi-cards;
+@include dui.tabs;
+@include dui.head;
+@include dui.filters;
+@include dui.chips;
+@include dui.data-table('.employees-table-wrapper', '.employees-table');
+@include dui.pagination;
+@include dui.empty-state;
+
+// ── Indicateurs : teintes par thème ──────────────────────────────────────────
+.stat-icon {
+  &.clients { @include dui.stat-tone(#ede9fe, #6d28d9); }
+  &.collectors { @include dui.stat-tone(#dbeafe, #1d4ed8); }
+  &.collections { @include dui.stat-tone(#dcfce7, #15803d); }
+  &.zones { @include dui.stat-tone(#ccfbf1, #0f766e); }
+  &.revenue { @include dui.stat-tone(#fef3c7, #b45309); }
+  &.managers { @include dui.stat-tone(#e0e7ff, #4338ca); }
+  &.rating { @include dui.stat-tone(#fef9c3, #a16207); }
+  &.reports { @include dui.stat-tone(#fee2e2, #b91c1c); }
+}
+
+// Indicateur « Nombre de collectes » : ses deux filtres restent compacts.
+.kpi-collectes-filters .filter-select {
+  height: 32px;
+  min-width: 0;
+  font-size: 0.78rem;
+}
+
+// Bouton « Voir nos tarifs » dans la barre d'onglets.
+.btn-primary-tarif {
+  border-radius: 10px;
+}
+
+// ── Cartes des onglets (collectes, plannings, avis, engins) ──────────────────
+.collection-card,
+.schedule-card,
+.avis-card,
+.vehicle-card {
+  @include dui.soft-card;
+}
+
+.collections-grid,
+.avis-grid,
+.vehicles-grid { gap: 16px; }
+
+// Filtres de l'onglet Mobilité et des plannings : même gabarit que .adm-filters.
+.vehicle-filters {
+  padding: 12px;
+  border: 1px solid dui.$border-soft;
+  border-radius: 12px;
+  background: #f8fafc;
+
+  .search-input { height: 40px; }
+}
+
+.employees-table-wrapper .empty-state { border: none; background: transparent; }

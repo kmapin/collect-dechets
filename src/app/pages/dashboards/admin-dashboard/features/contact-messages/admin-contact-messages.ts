@@ -7,6 +7,7 @@ import { AuthService } from '../../../../../services/auth.service';
 import { NotificationService } from '../../../../../services/notification.service';
 import { Breadcrumb, BreadcrumbItem } from '../../../../../shared/breadcrumb/breadcrumb';
 import { dashboardLabelForRole, dashboardRouteForRole } from '../../../../../shared/notification-route.util';
+import { couleurAvatar, initiales } from '../../../financial-dashboard/utils/avatar.util';
 import {
   CONTACT_SUBJECT_LABELS,
   ContactMessage,
@@ -15,6 +16,27 @@ import {
 } from '../../../../../services/contact-message.service';
 
 const PAGE_SIZE = 20;
+
+/**
+ * Date courte et relative pour la liste : « à l'instant », « il y a 5 min », « il y a 3 h »,
+ * « hier », puis la date (avec l'année seulement si elle diffère de l'année en cours).
+ */
+export function dateRelative(iso: string, maintenant: Date = new Date()): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const minutes = Math.floor((maintenant.getTime() - date.getTime()) / 60000);
+  if (minutes < 1) return "à l'instant";
+  if (minutes < 60) return `il y a ${minutes} min`;
+  const debutJour = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const jours = Math.round((debutJour(maintenant) - debutJour(date)) / 86400000);
+  if (jours === 0) return `il y a ${Math.floor(minutes / 60)} h`;
+  if (jours === 1) return 'hier';
+  return date.toLocaleDateString('fr-FR', {
+    day: 'numeric',
+    month: 'short',
+    ...(date.getFullYear() !== maintenant.getFullYear() ? { year: 'numeric' } : {}),
+  });
+}
 
 /** T80 — messages reçus par le formulaire de contact public (/dashboard/admin/contact-messages). */
 @Component({
@@ -32,6 +54,9 @@ export class AdminContactMessages implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly subjectLabels = CONTACT_SUBJECT_LABELS;
+  readonly initiales = initiales;
+  readonly couleurAvatar = couleurAvatar;
+  readonly dateRelative = (iso: string) => dateRelative(iso);
   readonly filters: { value: ContactStatus | ''; label: string }[] = [
     { value: 'nouveau', label: 'À traiter' },
     { value: 'traite', label: 'Traités' },
@@ -73,6 +98,15 @@ export class AdminContactMessages implements OnInit {
 
   get pageCount(): number {
     return Math.max(1, Math.ceil(this.total() / PAGE_SIZE));
+  }
+
+  /** Rang du premier et du dernier message affichés (« 1–20 sur 57 »). */
+  get rangeStart(): number {
+    return this.total() ? (this.page() - 1) * PAGE_SIZE + 1 : 0;
+  }
+
+  get rangeEnd(): number {
+    return Math.min(this.page() * PAGE_SIZE, this.total());
   }
 
   load(): void {
@@ -128,6 +162,18 @@ export class AdminContactMessages implements OnInit {
         this.notifications.showError('Messages', err?.error?.message || 'Modification impossible.');
       },
     });
+  }
+
+  copierEmail(item: ContactMessage): void {
+    const presse = navigator.clipboard?.writeText(item.email);
+    if (!presse) {
+      this.notifications.showError('Messages', "Copie impossible : copiez l'adresse manuellement.");
+      return;
+    }
+    presse.then(
+      () => this.notifications.showSuccess('Messages', 'Adresse e-mail copiée.'),
+      () => this.notifications.showError('Messages', "Copie impossible : copiez l'adresse manuellement."),
+    );
   }
 
   replyLink(item: ContactMessage): string {

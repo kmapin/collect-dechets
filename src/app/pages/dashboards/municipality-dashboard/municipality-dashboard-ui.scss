@@ -1,0 +1,157 @@
+// Habillage des onglets du tableau de bord mairie, sur le même socle que ceux de
+// l'administrateur et de l'agence (shared/styles/_dashboard-ui.scss). Chargée après
+// municipality-dashboard.scss (voir styleUrls).
+
+@use '../../../shared/styles/dashboard-ui' as dui;
+
+@include dui.kpi-cards;
+@include dui.tabs;
+@include dui.head;
+@include dui.filters;
+@include dui.chips;
+@include dui.data-table('.zone-frequency-table-wrap', '.zone-frequency-table');
+@include dui.empty-state;
+
+// ── Indicateurs : teintes par thème ──────────────────────────────────────────
+.stat-icon {
+  &.agencies { @include dui.stat-tone(#dbeafe, #1d4ed8); }
+  &.clients { @include dui.stat-tone(#ede9fe, #6d28d9); }
+  &.collections { @include dui.stat-tone(#dcfce7, #15803d); }
+  &.incidents { @include dui.stat-tone(#fee2e2, #b91c1c); }
+  &.revenue,
+  &.compliance { @include dui.stat-tone(#fef3c7, #b45309); }
+}
+
+.stat-sep { margin: 0 4px; color: #cbd5e1; }
+
+// ── Cartes ───────────────────────────────────────────────────────────────────
+.overview-section,
+.statistics-card,
+.performance-indicators-panel,
+.zone-frequency-panel,
+.volume-global-panel {
+  border: 1px solid dui.$border;
+  border-radius: dui.$radius;
+  box-shadow: dui.$shadow;
+}
+
+.agency-audit-card { @include dui.soft-card; }
+
+.agencies-grid { gap: 16px; }
+
+// Titres de carte (« Performance globale », « Graphiques de performance »…).
+.overview-section h3,
+.statistics-card h3,
+.performance-indicators-panel .section-header h2,
+.zone-frequency-panel .section-header h2,
+.volume-global-panel .section-header h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 700;
+  color: dui.$text;
+
+  .material-icons { font-size: 20px; color: dui.$blue; }
+}
+
+.segmented-btn.active { color: #1d4ed8; }
+
+// ── Directives ───────────────────────────────────────────────────────────────
+.directives-tab {
+  .directive-form {
+    max-width: none;
+    padding: 16px 18px;
+    border: 1px solid dui.$border;
+    border-radius: dui.$radius;
+    background: #fff;
+    box-shadow: dui.$shadow;
+  }
+
+  .directive-form-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: dui.$text;
+
+    .material-icons { font-size: 20px; color: dui.$blue; }
+  }
+
+  .directive-field label,
+  .directive-field legend {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: dui.$text-2;
+  }
+
+  // Le champ message porte .filter-select : il garde sa hauteur de zone de texte.
+  .directive-field textarea.filter-select {
+    height: auto;
+    min-height: 110px;
+    padding: 10px 12px;
+    line-height: 1.5;
+  }
+
+  .directive-recipients {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 4px 12px;
+    padding: 10px 12px;
+    border: 1px solid dui.$border;
+    border-radius: 12px;
+    background: #f8fafc;
+
+    legend { padding: 0 4px; }
+    .directive-muted { grid-column: 1 / -1; }
+  }
+
+  .directive-check {
+    padding: 4px 6px;
+    border-radius: 8px;
+    font-size: 0.86rem;
+
+    &:hover { background: #fff; }
+    input { width: 16px; height: 16px; accent-color: dui.$blue; }
+  }
+
+  .directive-form .btn { border-radius: 10px; }
+
+  .directive-list-title {
+    margin: 4px 0 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: dui.$text;
+  }
+
+  .directive-item {
+    @include dui.soft-card;
+    padding: 14px 16px;
+    background: #fff;
+    border-left: 4px solid #6366f1;
+
+    p { margin: 6px 0 8px; color: dui.$text-2; line-height: 1.5; white-space: pre-wrap; }
+  }
+
+  .directive-item-head strong { color: dui.$text; }
+
+  .directive-priority {
+    padding: 2px 9px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  small.directive-muted {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 0.78rem;
+    color: dui.$muted;
+
+    span { display: inline-flex; align-items: center; gap: 4px; }
+    .material-icons { font-size: 15px; color: #94a3b8; }
+  }
+}

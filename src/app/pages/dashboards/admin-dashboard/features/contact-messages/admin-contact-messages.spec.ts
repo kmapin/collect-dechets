@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { AdminContactMessages } from './admin-contact-messages';
+import { AdminContactMessages, dateRelative } from './admin-contact-messages';
 import { ContactMessage, ContactMessageService } from '../../../../../services/contact-message.service';
 import { AuthService } from '../../../../../services/auth.service';
 import { NotificationService } from '../../../../../services/notification.service';
@@ -58,5 +58,16 @@ describe('AdminContactMessages (T80)', () => {
     const li: HTMLElement = fixture.nativeElement.querySelector('#contact-msg-m1');
     expect(li.classList).toContain('highlight');
     expect(li.textContent).toContain('Bug');
+  });
+
+  it('formate la date de réception de façon relative', () => {
+    const now = new Date(2026, 11, 23, 15, 0);
+    expect(dateRelative(new Date(2026, 11, 23, 14, 59, 40).toISOString(), now)).toBe("à l'instant");
+    expect(dateRelative(new Date(2026, 11, 23, 14, 35).toISOString(), now)).toBe('il y a 25 min');
+    expect(dateRelative(new Date(2026, 11, 23, 9, 0).toISOString(), now)).toBe('il y a 6 h');
+    expect(dateRelative(new Date(2026, 11, 22, 23, 0).toISOString(), now)).toBe('hier');
+    expect(dateRelative(new Date(2026, 10, 2).toISOString(), now)).toContain('nov');
+    expect(dateRelative(new Date(2025, 10, 2).toISOString(), now)).toContain('2025');
+    expect(dateRelative('pas une date', now)).toBe('');
   });
 });

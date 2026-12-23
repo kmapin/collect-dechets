@@ -166,7 +166,8 @@ export interface GroupedZoneStatistics {
   selector: 'app-municipality-dashboard',
   imports: [CommonModule, RouterModule, FormsModule, Signalement, MiniChart, CoverageMap, TerritorySelectComponent, AgencyAuditPanel],
   templateUrl: './municipality-dashboard.html',
-  styleUrl: './municipality-dashboard.scss'
+  // Seconde feuille : habillage commun des onglets (socle partagé avec l'admin et l'agence).
+  styleUrls: ['./municipality-dashboard.scss', './municipality-dashboard-ui.scss']
 })
 export class MunicipalityDashboard  implements OnInit, OnDestroy {
   readonly toTerritoryOptions = toTerritoryOptions;

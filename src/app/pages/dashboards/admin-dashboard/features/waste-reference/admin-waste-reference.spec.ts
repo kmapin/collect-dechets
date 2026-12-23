@@ -75,4 +75,31 @@ describe('AdminWasteReference (T78)', () => {
     c.toggleActive(c.items()[0]);
     expect(c.items()[0].active).toBe(false);
   });
+
+  it('filtre par statut et par recherche sans accents, trie par ordre et calcule les indicateurs', () => {
+    service.listAll.and.returnValue(of([
+      ref({ _id: 'c', name: 'Spéciaux', code: 'speciaux', order: 3, active: false }),
+      ref({ _id: 'a', name: 'Recyclables', code: 'recyclables', order: 1 }),
+      ref({ _id: 'b', name: 'Déchets verts', code: null, binColor: 'Marron', order: 2 }),
+    ]));
+    const fixture = TestBed.createComponent(AdminWasteReference);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+
+    expect(c.itemsFiltres().map((i) => i._id)).toEqual(['a', 'b', 'c']);
+    expect(c.stats()).toEqual(jasmine.objectContaining({ total: 3, publiees: 2, masquees: 1, codes: 2, codesTotal: 5 }));
+
+    c.filtreStatut.set('masquees');
+    expect(c.itemsFiltres().map((i) => i._id)).toEqual(['c']);
+
+    c.filtreStatut.set('tous');
+    c.recherche.set('speciaux');
+    expect(c.itemsFiltres().map((i) => i._id)).toEqual(['c']);
+    c.recherche.set('marron');
+    expect(c.itemsFiltres().map((i) => i._id)).toEqual(['b']);
+
+    c.reinitialiserFiltres();
+    expect(c.itemsFiltres().length).toBe(3);
+    expect(c.nbLignes(' a \n\n b \n')).toBe(2);
+  });
 });

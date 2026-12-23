@@ -83,7 +83,7 @@
               <i class="material-icons">local_shipping</i>
             </div>
             <div class="stat-info">
-              <h3>Employes</h3>
+              <h3>Employés</h3>
               <p class="stat-value">{{ statistics.totalEmployees || 0 }}</p>
               <span class="stat-trend neutral">{{ getActiveCollectorsToday() }} en tournée</span>
             </div>
@@ -91,25 +91,19 @@
         }
         @if (!isLoadingStatistics) {
           <div class="stat-card card">
-            <div class="stat-icon collections">
-              <i class="material-icons">check_circle</i>
+            <div class="stat-icon zones">
+              <i class="material-icons">map</i>
             </div>
             <div class="stat-info">
-              <h3>zones</h3>
+              <h3>Zones</h3>
               <p class="stat-value">{{ statistics.totalZone || 0 }}</p>
-              <span
-                class="stat-trend"
-                [class.positive]="getCollectionRate() >= 90"
-                [class.negative]="getCollectionRate() < 80"
-              >
-              </span>
             </div>
           </div>
         }
         @if (!isLoadingStatistics) {
           <div class="stat-card card">
             <div class="stat-icon revenue">
-              <i class="material-icons">person</i>
+              <i class="material-icons">engineering</i>
             </div>
             <div class="stat-info">
               <h3>Collecteurs</h3>
@@ -119,8 +113,8 @@
         }
         @if (!isLoadingStatistics) {
           <div class="stat-card card">
-            <div class="stat-icon revenue">
-              <i class="material-icons">people</i>
+            <div class="stat-icon managers">
+              <i class="material-icons">manage_accounts</i>
             </div>
             <div class="stat-info">
               <h3>Gestionnaires</h3>
@@ -174,10 +168,10 @@
           <button class="tab-btn" [class.active]="activeTab === tab.id" (click)="activeTab = tab.id">
             <i class="material-icons">{{ tab.icon }}</i>
             {{ tab.label }}
-            @if (tab.label === "Messages" && unreadMessageCount >= 0) {
+            @if (tab.label === "Messages" && unreadMessageCount > 0) {
               <span class="tab-badge">{{ unreadMessageCount }}</span>
             }
-            @if (tab.label === "Signalements" && statistics.totalReporting >= 0) {
+            @if (tab.label === "Signalements" && statistics.totalReporting > 0) {
               <span class="tab-badge">{{ statistics.totalReporting }}</span>
             }
             @if (tab.badge) {
@@ -196,15 +190,15 @@
         <!-- Onglet Suivi des Collectes -->
         @if (activeTab === "collections") {
           <div class="collections-tab">
-            <div class="section-header">
-              <div class="section-title-block">
-                <h2>Suivi des Collectes en Temps R&#233;el</h2>
-                <p class="section-subtitle">
-                  <i class="material-icons">today</i>
-                  Collectes du jour &#183; {{ today | date: "EEEE dd/MM/yyyy" }}
-                </p>
+            <div class="adm-head">
+              <div class="adm-head__title">
+                <span class="adm-head__icon adm-head__icon--green"><i class="material-icons" aria-hidden="true">local_shipping</i></span>
+                <div>
+                  <h2>Suivi des collectes</h2>
+                  <p><i class="material-icons" aria-hidden="true">today</i> Collectes du jour &#183; {{ today | date: "EEEE dd/MM/yyyy" }}</p>
+                </div>
               </div>
-              <div class="section-actions">
+              <div class="adm-head__actions">
                 <div class="view-mode-toggle">
                   <button
                     class="view-mode-btn"
@@ -225,7 +219,7 @@
                     <span>Tableau</span>
                   </button>
                 </div>
-                <select [(ngModel)]="collectionsFilter" (change)="filterCollections()" class="filter-select">
+                <select [(ngModel)]="collectionsFilter" (change)="filterCollections()" class="filter-select" aria-label="Statut des collectes">
                   <option value="all">Toutes les collectes</option>
                   <option value="scheduled">Programm&#233;es</option>
                   <option value="collected">Collect&#233;es</option>
@@ -431,9 +425,15 @@
         <!-- Onglet Plannings -->
         @if (activeTab === "schedules") {
           <div class="schedules-tab">
-            <div class="section-header">
-              <h2>Gestion des Plannings de Collecte</h2>
-              <div class="section-actions">
+            <div class="adm-head">
+              <div class="adm-head__title">
+                <span class="adm-head__icon adm-head__icon--blue"><i class="material-icons" aria-hidden="true">calendar_month</i></span>
+                <div>
+                  <h2>Plannings de collecte</h2>
+                  <p>Tournées programmées par vos équipes.</p>
+                </div>
+              </div>
+              <div class="adm-head__actions">
                 <div class="view-mode-toggle">
                   <button
                     class="view-mode-btn"
@@ -837,8 +837,14 @@
         <!-- Onglet Signalements -->
         @if (activeTab === "reports") {
           <div class="reports-tab">
-            <div class="section-header">
-              <h2>Signalements</h2>
+            <div class="adm-head">
+              <div class="adm-head__title">
+                <span class="adm-head__icon adm-head__icon--red"><i class="material-icons" aria-hidden="true">report_problem</i></span>
+                <div>
+                  <h2>Signalements</h2>
+                  <p>Incidents remontés par vos clients et vos équipes de collecte.</p>
+                </div>
+              </div>
             </div>
 
             <!-- KPI (GET /signalements/stats) — cliquables = filtre par statut -->
@@ -937,9 +943,15 @@
         <!-- Onglet Avis clients (note + commentaire, GET /collectes/ratings) -->
         @if (activeTab === "avis") {
           <div class="avis-tab">
-            <div class="section-header">
-              <h2>Avis clients</h2>
-              <div class="section-actions">
+            <div class="adm-head">
+              <div class="adm-head__title">
+                <span class="adm-head__icon adm-head__icon--amber"><i class="material-icons" aria-hidden="true">star</i></span>
+                <div>
+                  <h2>Avis clients</h2>
+                  <p>Notes et commentaires laissés par vos clients après les collectes.</p>
+                </div>
+              </div>
+              <div class="adm-head__actions">
                 <div class="view-mode-toggle">
                   <button
                     class="view-mode-btn"
@@ -1055,10 +1067,18 @@
         <!-- Onglet Messages -->
         @if (activeTab === "messages") {
           <div class="messages-tab">
-            <div class="section-header">
-              <h2>Messages</h2>
-              <div class="section-actions">
-                <span>{{ unreadMessageCount }} message(s) non lu(s)</span>
+            <div class="adm-head">
+              <div class="adm-head__title">
+                <span class="adm-head__icon adm-head__icon--indigo"><i class="material-icons" aria-hidden="true">forum</i></span>
+                <div>
+                  <h2>Messages</h2>
+                  <p>Conversations avec vos clients.</p>
+                </div>
+              </div>
+              <div class="adm-head__actions">
+                <span class="adm-head__count" [class.adm-head__count--alert]="unreadMessageCount > 0">
+                  {{ unreadMessageCount > 0 ? unreadMessageCount + ' non lu' + (unreadMessageCount > 1 ? 's' : '') : 'Tout est lu' }}
+                </span>
               </div>
             </div>
             <div class="parent">
@@ -1199,9 +1219,15 @@
         <!-- ═══════════════ Onglet Mobilité / Véhicules ═══════════════ -->
         @if (activeTab === "vehicles") {
           <div class="vehicles-tab">
-            <div class="section-header">
-              <h2>Gestion de la Flotte (Mobilité)</h2>
-              <div class="section-actions">
+            <div class="adm-head">
+              <div class="adm-head__title">
+                <span class="adm-head__icon adm-head__icon--teal"><i class="material-icons" aria-hidden="true">directions_car</i></span>
+                <div>
+                  <h2>Flotte (mobilité)</h2>
+                  <p>Engins de collecte de l'agence, leur statut et leurs affectations.</p>
+                </div>
+              </div>
+              <div class="adm-head__actions">
                 <div class="view-mode-toggle">
                   <button
                     class="view-mode-btn"

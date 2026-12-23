@@ -23,8 +23,30 @@
   padding: 18px 20px;
   border-bottom: 1px solid #e2e8f0;
 
-  h3 { margin: 0; }
-  p { margin: 4px 0 0; color: #64748b; }
+  h3 { margin: 0; font-size: 1.1rem; font-weight: 700; color: #0f172a; }
+  p { margin: 2px 0 0; color: #64748b; font-size: 0.85rem; }
+}
+
+.audit-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.audit-title-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+  color: #fff;
+
+  .material-icons { font-size: 22px; }
 }
 
 .audit-body {

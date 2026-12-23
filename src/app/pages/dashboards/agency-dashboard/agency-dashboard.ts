@@ -291,7 +291,8 @@ export enum CollectionStatus1 {
     AgencyClients,
   ],
   templateUrl: "./agency-dashboard.html",
-  styleUrl: "./agency-dashboard.scss",
+  // Seconde feuille : habillage commun des onglets (socle partagé avec l'admin).
+  styleUrls: ["./agency-dashboard.scss", "./agency-dashboard-ui.scss"],
   animations: [
     trigger("slideInOut", [
       transition(":enter", [

@@ -10,14 +10,33 @@
 
 .toolbar-title-block {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
   margin-right: auto;
+
+  > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+}
+
+// Même pictogramme d'en-tête que les onglets des tableaux de bord (.adm-head__icon).
+.toolbar-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.22);
+  color: #fff;
+
+  .material-icons { font-size: 23px; }
 }
 
 .toolbar-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.22rem;
   font-weight: 700;
   color: var(--text-primary, #1e293b);
 }

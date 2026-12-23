@@ -7,6 +7,7 @@ import { AuthService } from '../../../../../services/auth.service';
 import { NotificationService } from '../../../../../services/notification.service';
 import { ConfirmDialogService } from '../../../../../services/confirm-dialog.service';
 import { Breadcrumb, BreadcrumbItem } from '../../../../../shared/breadcrumb/breadcrumb';
+import { ScrollLockDirective } from '../../../../../shared/scroll-lock.directive';
 import { dashboardLabelForRole, dashboardRouteForRole } from '../../../../../shared/notification-route.util';
 import {
   WASTE_CODES,
@@ -35,6 +36,13 @@ export interface WasteReferenceForm {
 }
 
 const LIST_KEYS = ['instructions', 'acceptedItems', 'rejectedItems', 'tips'] as const;
+
+export type FiltreStatutFiche = 'tous' | 'publiees' | 'masquees';
+
+/** Minuscules sans accents, pour une recherche tolérante. */
+function normaliser(texte: string): string {
+  return texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
 
 export function emptyForm(order = 0): WasteReferenceForm {
   return {
@@ -86,7 +94,7 @@ export function toPayload(form: WasteReferenceForm): WasteReferenceInput {
 @Component({
   selector: 'app-admin-waste-reference',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, Breadcrumb],
+  imports: [CommonModule, FormsModule, RouterLink, Breadcrumb, ScrollLockDirective],
   templateUrl: './admin-waste-reference.html',
   styleUrl: './admin-waste-reference.scss',
 })
@@ -108,6 +116,26 @@ export class AdminWasteReference implements OnInit {
   /** null : formulaire fermé ; 'new' : création ; sinon identifiant de la fiche modifiée. */
   readonly editingId = signal<string | null>(null);
   form: WasteReferenceForm = emptyForm();
+
+  readonly recherche = signal('');
+  readonly filtreStatut = signal<FiltreStatutFiche>('tous');
+
+  readonly stats = computed(() => {
+    const liste = this.items();
+    const publiees = liste.filter((i) => i.active).length;
+    const codes = new Set(liste.filter((i) => i.code).map((i) => i.code)).size;
+    return { total: liste.length, publiees, masquees: liste.length - publiees, codes, codesTotal: WASTE_CODES.length };
+  });
+
+  /** Fiches affichées : filtre de statut + recherche (nom, description, type, bac, fréquence), triées par ordre. */
+  readonly itemsFiltres = computed(() => {
+    const q = normaliser(this.recherche());
+    const filtre = this.filtreStatut();
+    return this.items()
+      .filter((i) => filtre === 'tous' || (filtre === 'publiees') === !!i.active)
+      .filter((i) => !q || normaliser([i.name, i.description, wasteCodeLabel(i.code), i.binColor, i.frequency].filter(Boolean).join(' ')).includes(q))
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  });
 
   /** Codes déjà pris par une autre fiche (un code ne peut servir qu'une fois). */
   readonly usedCodes = computed(() => {
@@ -204,6 +232,16 @@ export class AdminWasteReference implements OnInit {
       },
       error: (err: HttpErrorResponse) => this.notifications.showError('Référentiel', err?.error?.message || 'Suppression impossible.'),
     });
+  }
+
+  /** Nombre d'entrées non vides d'une liste saisie une par ligne. */
+  nbLignes(texte: string): number {
+    return texte.split('\n').filter((l) => l.trim()).length;
+  }
+
+  reinitialiserFiltres(): void {
+    this.recherche.set('');
+    this.filtreStatut.set('tous');
   }
 
   isMaterialIcon(icon: string | undefined): boolean {

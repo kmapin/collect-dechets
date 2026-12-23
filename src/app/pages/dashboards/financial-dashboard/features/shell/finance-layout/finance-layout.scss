@@ -1,3 +1,5 @@
+@use '../../../../../../shared/styles/dashboard-ui' as dui;
+
 
 .finance-shell {
   display: flex;
@@ -98,6 +100,10 @@
   box-shadow: var(--shadow-light);
   margin-bottom: 24px;
 }
+
+// Habillage commun des onglets (socle partagé avec les tableaux de bord) : placé après
+// les règles de base et avant les @media, qui gardent la main en mobile et à l'impression.
+@include dui.tabs;
 
 @media (max-width: 1024px) {
   .header-content {

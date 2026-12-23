@@ -55,7 +55,7 @@
             </p>
             <p>
               <span class="stat-trend positive">+{{ statisticsAdmin?.monthlyClientPercentage }}% ce mois</span>
-              |
+              <span class="stat-sep" aria-hidden="true">·</span>
               <span class="stat-trend" [class.positive]="
                       statisticsAdmin?.totalClients ===
                       statisticsAdmin?.totalActiveClients
@@ -182,7 +182,7 @@
                   <div class="waste-info">
                     <div class="waste-type">{{ waste.label }}</div>
                     <div class="waste-quantity">
-                      {{ waste.quantity }} collecte(s) ({{ waste.percentage }}%)
+                      {{ waste.quantity }} collecte{{ waste.quantity > 1 ? 's' : '' }} · {{ waste.percentage }} %
                     </div>
                   </div>
                   <div class="waste-trend">
@@ -304,21 +304,27 @@
         <!-- Onglet Audit des Agences -->
         @if (activeTab === 'agencies') {
         <div class="agencies-tab">
-          <div class="agencies-header">
-            <h2>Agences</h2>
-            <div class="agencies-filters">
+          <div class="adm-head">
+            <div class="adm-head__title">
+              <span class="adm-head__icon adm-head__icon--blue"><i class="material-icons" aria-hidden="true">business</i></span>
+              <div>
+                <h2>Agences</h2>
+                <p>Conformité, activité et audits des agences de collecte du territoire.</p>
+              </div>
+            </div>
+          </div>
+          <div class="adm-filters">
               <div class="search">
                 <i class="material-icons search-icon">search</i>
                 <input type="text" id="search" class="search-input" name="search" placeholder="Rechercher par nom de l'agence"
                   [(ngModel)]="searchTerm" (input)="filterAgencies()" />
               </div>
               <select [(ngModel)]="agenciesFilter" (change)="filterAgencies()" class="filter-select">
-                <option value="">Toutes les agences</option>
+                <option value="">Tous les statuts</option>
                 <option value="active">Actives</option>
                 <option value="inactive">Inactives</option>
                 <option value="deleted">Supprimées</option>
               </select>
-            </div>
           </div>
           <div class="agencies-grid">
             <!-- État vide pour les agences -->
@@ -433,9 +439,15 @@
         <!-- Onglet Statistiques -->
         @if (activeTab === 'statistics') {
         <div class="statistics-tab">
-          <div class="statistics-header">
-            <h2>Statistiques Consolidées</h2>
-            <div class="statistics-filters">
+          <div class="adm-head">
+            <div class="adm-head__title">
+              <span class="adm-head__icon adm-head__icon--teal"><i class="material-icons" aria-hidden="true">analytics</i></span>
+              <div>
+                <h2>Statistiques consolidées</h2>
+                <p>Performance, fréquence de collecte et volumes, toutes agences confondues.</p>
+              </div>
+            </div>
+            <div class="adm-head__actions">
               <label for="statistics-period" class="sr-only">Période</label>
               <select id="statistics-period" [ngModel]="statisticsPeriod()"
                 (ngModelChange)="onStatisticsPeriodChange($event)" class="filter-select">
@@ -446,7 +458,7 @@
                 <option value="year">Cette année</option>
               </select>
               <label for="statistics-export-format" class="sr-only">Format d'export</label>
-              <select id="statistics-export-format" [(ngModel)]="statisticsExportFormat" class="filter-select">
+              <select id="statistics-export-format" [(ngModel)]="statisticsExportFormat" class="filter-select filter-select--sm">
                 <option value="csv">CSV</option>
                 <option value="excel">Excel (.xlsx)</option>
                 <option value="pdf">PDF</option>
@@ -761,23 +773,29 @@
         <!-- Onglet Incidents -->
         @if (activeTab === 'incidents') {
         <div class="incidents-tab">
-          <div class="incidents-header">
-            <h2>Gestion des Incidents</h2>
-            <div class="incidents-filters">
-              <select [(ngModel)]="incidentsFilter" (change)="filterIncidents()" class="filter-select">
+          <div class="adm-head">
+            <div class="adm-head__title">
+              <span class="adm-head__icon adm-head__icon--red"><i class="material-icons" aria-hidden="true">report_problem</i></span>
+              <div>
+                <h2>Incidents</h2>
+                <p>Signalements remontés sur le territoire, par statut et par gravité.</p>
+              </div>
+            </div>
+          </div>
+          <div class="adm-filters">
+              <select [(ngModel)]="incidentsFilter" (change)="filterIncidents()" class="filter-select" aria-label="Statut">
                 <option value="all">Tous les incidents</option>
                 <option value="open">Ouverts</option>
                 <option value="in_progress">En cours</option>
                 <option value="resolved">Résolus</option>
               </select>
-              <select [(ngModel)]="severityFilter" (change)="filterIncidents()" class="filter-select">
+              <select [(ngModel)]="severityFilter" (change)="filterIncidents()" class="filter-select" aria-label="Gravité">
                 <option value="all">Toutes gravités</option>
                 <option value="Critical">Critique</option>
                 <option value="High">Élevée</option>
                 <option value="Medium">Moyenne</option>
                 <option value="Low">Faible</option>
               </select>
-            </div>
           </div>
           @if (filteredIncidents.length > 0 || incidents.length === 0) {
           <app-signalement [incidents]="filteredIncidents" [currentUser]="currentUser"
@@ -797,11 +815,21 @@
         <!-- Onglet Directives (T57) -->
         @if (activeTab === 'directives') {
         <div class="directives-tab">
-          <div class="incidents-header">
-            <h2>Directives aux agences</h2>
+          <div class="adm-head">
+            <div class="adm-head__title">
+              <span class="adm-head__icon adm-head__icon--indigo"><i class="material-icons" aria-hidden="true">campaign</i></span>
+              <div>
+                <h2>Directives aux agences</h2>
+                <p>Consignes officielles envoyées aux agences de collecte, avec suivi de lecture.</p>
+              </div>
+            </div>
+            <div class="adm-head__actions">
+              <span class="adm-head__count">{{ sentDirectives.length }} envoyée{{ sentDirectives.length > 1 ? 's' : '' }}</span>
+            </div>
           </div>
 
           <form class="directive-form" (ngSubmit)="sendDirective()">
+            <h3 class="directive-form-title"><i class="material-icons" aria-hidden="true">edit_note</i> Nouvelle directive</h3>
             <div class="directive-field">
               <label for="directive-title">Titre</label>
               <input id="directive-title" name="title" type="text" class="filter-select" maxlength="150"
@@ -864,7 +892,9 @@
               </div>
               <p>{{ d.message }}</p>
               <small class="directive-muted">
-                {{ d.sentAt | date: 'dd/MM/yyyy HH:mm' }} · {{ d.recipientCount }} agence(s) · lue {{ d.readCount }} fois
+                <span><i class="material-icons" aria-hidden="true">schedule</i>{{ d.sentAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                <span><i class="material-icons" aria-hidden="true">business</i>{{ d.recipientCount }} agence{{ d.recipientCount > 1 ? 's' : '' }}</span>
+                <span><i class="material-icons" aria-hidden="true">done_all</i>Lue {{ d.readCount }} fois</span>
               </small>
             </li>
             }

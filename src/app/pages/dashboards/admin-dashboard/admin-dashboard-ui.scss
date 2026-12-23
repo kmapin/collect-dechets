@@ -1,0 +1,164 @@
+// Habillage des onglets du tableau de bord administrateur. Chargée après
+// admin-dashboard.scss (voir styleUrls) ; le socle commun aux tableaux de bord est dans
+// shared/styles/_dashboard-ui.scss, ce fichier n'ajoute que ce qui est propre à l'admin.
+
+@use '../../../shared/styles/dashboard-ui' as dui;
+
+@include dui.kpi-cards;
+@include dui.tabs;
+@include dui.head;
+@include dui.filters;
+@include dui.chips;
+@include dui.data-table('.admin-table-wrapper', '.admin-table');
+@include dui.pagination;
+@include dui.empty-state;
+
+// ── Indicateurs : teintes par thème ──────────────────────────────────────────
+.stat-icon {
+  &.agencies { @include dui.stat-tone(#dbeafe, #1d4ed8); }
+  &.clients { @include dui.stat-tone(#ede9fe, #6d28d9); }
+  &.collections { @include dui.stat-tone(#dcfce7, #15803d); }
+  &.incidents { @include dui.stat-tone(#fee2e2, #b91c1c); }
+  &.revenue,
+  &.compliance { @include dui.stat-tone(#fef3c7, #b45309); }
+}
+
+.admin-table-wrapper { margin-top: 0; }
+.admin-table-wrapper .empty-state { border: none; background: transparent; }
+
+// Rôle d'un utilisateur.
+.adm-pill {
+  &--client { background: #ede9fe; color: #6d28d9; }
+  &--manager { background: #dbeafe; color: #1d4ed8; }
+  &--collector { background: #dcfce7; color: #15803d; }
+  &--municipality { background: #fef3c7; color: #b45309; }
+  &--super_admin { background: #fee2e2; color: #b91c1c; }
+}
+
+// ── Cartes utilisateurs ──────────────────────────────────────────────────────
+.adm-user-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+
+.adm-user-card {
+  @include dui.soft-card;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: #fff;
+
+  &__top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  &__id {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: dui.$text;
+      font-size: 0.95rem;
+    }
+  }
+
+  &__meta {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 10px 12px;
+    list-style: none;
+    border-radius: 10px;
+    background: #f8fafc;
+    font-size: 0.84rem;
+    color: dui.$text-2;
+
+    li { display: flex; align-items: center; gap: 7px; min-width: 0; overflow-wrap: anywhere; }
+    .material-icons { font-size: 17px; color: #94a3b8; }
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid dui.$border-soft;
+  }
+}
+
+// ── Cartes agences / incidents, statistiques ─────────────────────────────────
+.agency-audit-card,
+.incident-card { @include dui.soft-card; }
+
+.agency-audit-card { border-left: 4px solid dui.$blue; }
+
+.agencies-grid,
+.incidents-grid { gap: 16px; }
+
+.kpi-card,
+.chart-card,
+.territorial-map-card,
+.overview-section {
+  border: 1px solid dui.$border;
+  border-radius: dui.$radius;
+  box-shadow: dui.$shadow;
+}
+
+// ── Communications ───────────────────────────────────────────────────────────
+.communications-list { display: flex; flex-direction: column; gap: 12px; }
+
+.communication-card {
+  padding: 18px 20px;
+  border: 1px solid dui.$border;
+  border-left: 4px solid #6366f1;
+  border-radius: dui.$radius;
+  box-shadow: dui.$shadow;
+}
+
+.communication-type {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #4338ca;
+  font-size: 0.8rem;
+  font-weight: 700;
+
+  .material-icons { font-size: 17px; }
+}
+
+.communication-content h4 { margin-bottom: 6px; font-size: 1.02rem; color: dui.$text; }
+
+.communication-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  font-size: 0.8rem;
+  color: dui.$muted;
+
+  span { display: inline-flex; align-items: center; gap: 5px; }
+  .material-icons { font-size: 16px; color: #94a3b8; }
+}
+
+.recipient-tag {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.76rem;
+  font-weight: 600;
+}

@@ -1,3 +1,5 @@
+@use '../styles/dashboard-ui' as dui;
+
 
 // Contenu hétérogène (liens + séparateur) : flex-wrap plutôt qu'une grille
 // rigide, pour ne pas déformer le séparateur fin entre les deux groupes.
@@ -85,6 +87,10 @@
 .tab-btn.active .tab-badge {
   background: rgba(255, 255, 255, 0.3);
 }
+
+// Habillage commun des onglets (socle partagé avec les tableaux de bord) : placé après
+// les règles de base et avant les @media, qui gardent la main en mobile et à l'impression.
+@include dui.tabs;
 
 @media (max-width: 1024px) {
   .tabs-navigation {

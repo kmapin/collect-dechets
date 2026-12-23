@@ -2,14 +2,19 @@
   <!-- En-tête de section (même design que les autres onglets) -->
   <div class="ar-header">
     <div class="ar-title">
-      <h2>Rapport d'activité</h2>
-      @if (report(); as r) {
-        <p class="ar-sub">
-          <i class="material-icons">date_range</i>
-          Du {{ r.periode.from | date:'dd/MM/yyyy' }} au {{ r.periode.to | date:'dd/MM/yyyy' }}
-          <span class="ar-sub-days">{{ r.periode.jours }} jours</span>
-        </p>
-      }
+      <span class="ar-title-icon"><i class="material-icons" aria-hidden="true">analytics</i></span>
+      <div>
+        <h2>Rapport d'activité</h2>
+        @if (report(); as r) {
+          <p class="ar-sub">
+            <i class="material-icons">date_range</i>
+            Du {{ r.periode.from | date:'dd/MM/yyyy' }} au {{ r.periode.to | date:'dd/MM/yyyy' }}
+            <span class="ar-sub-days">{{ r.periode.jours }} jours</span>
+          </p>
+        } @else {
+          <p class="ar-sub">Collectes, signalements, demandes et avis de l'agence sur la période.</p>
+        }
+      </div>
     </div>
     <div class="ar-controls">
       <div class="ar-periods" role="group" aria-label="Période">

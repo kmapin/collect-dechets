@@ -242,7 +242,9 @@ interface User {
   ],
   providers: [ExportClientService],
   templateUrl: "./admin-dashboard.html",
-  styleUrl: "./admin-dashboard.scss",
+  // Deux feuilles : la seconde porte l'habillage commun des onglets (en-têtes, filtres,
+  // tableaux, cartes), séparé pour rester sous le budget de taille par feuille.
+  styleUrls: ["./admin-dashboard.scss", "./admin-dashboard-ui.scss"],
 })
 export class AdminDashboard implements OnInit, OnDestroy {
   readonly toTerritoryOptions = toTerritoryOptions;
@@ -4322,19 +4324,19 @@ export class AdminDashboard implements OnInit, OnDestroy {
   // }
 
   getRoleLabel(): string {
-    const count = this.filteredUsers.length;
-    const plural = count > 1;
+    // Accordé sur le total (toutes pages), celui qu'affiche l'en-tête de l'onglet.
+    const plural = (this.usersTotalItems ?? this.filteredUsers.length) > 1;
     switch (this.roleFilter) {
       case "client":
-        return plural ? "Clients" : "Client";
+        return plural ? "clients" : "client";
       case "manager":
-        return plural ? "Managers" : "Manager";
+        return plural ? "managers" : "manager";
       case "collector":
-        return plural ? "Collecteurs" : "Collecteur";
+        return plural ? "collecteurs" : "collecteur";
       case "municipality":
-        return plural ? "AGENTS DE MAIRIE" : "Agent de Mairie";
+        return plural ? "agents de mairie" : "agent de mairie";
       default:
-        return "";
+        return plural ? "utilisateurs" : "utilisateur";
     }
   }
 

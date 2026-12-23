@@ -1,14 +1,16 @@
 <div class="employees-page">
   <div class="toolbar">
     <div class="toolbar-title-block">
-      <h2 class="toolbar-title">Gestion des Employés</h2>
-      <p class="toolbar-subtitle">
-        <i class="material-icons">badge</i>
-        Managers et collecteurs de l'agence
-        @if (stats(); as s) {
-          · {{ s.total }} employé{{ s.total > 1 ? 's' : '' }}
-        }
-      </p>
+      <span class="toolbar-icon"><i class="material-icons" aria-hidden="true">badge</i></span>
+      <div>
+        <h2 class="toolbar-title">Gestion des Employés</h2>
+        <p class="toolbar-subtitle">
+          Managers et collecteurs de l'agence
+          @if (stats(); as s) {
+            · {{ s.total }} employé{{ s.total > 1 ? 's' : '' }}
+          }
+        </p>
+      </div>
     </div>
 
     <div class="view-mode-toggle">

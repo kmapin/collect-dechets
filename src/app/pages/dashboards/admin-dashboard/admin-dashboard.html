@@ -464,7 +464,7 @@
             <div *ngFor="let municipality of filteredMunicipalities" class="agency-audit-card card">
               <div class="agency-audit-header">
                 <div class="agency-basic-info">
-                  <h4>Mairie centrale de Ouagadougou</h4>
+                  <h4>Mairie</h4>
                   <span class="municipality-name">Administrateur:
                     <h6>{{ municipality?.data?.name }}</h6>
                   </span>
@@ -491,23 +491,15 @@
 
         <!-- Onglet Audit des Agences -->
         <div *ngIf="activeTab === 'agencies'" class="agencies-tab">
-          <div class="agencies-header">
-            <h2>Audit des Agences</h2>
-            <div class="agencies-filters">
-             
-              <div class="search">
-                <i class="material-icons search-icon">search</i>
-                <input type="text" id="search" class="search-input" name="search" placeholder="Rechercher par nom"
-                  [(ngModel)]="searchTerm" (input)="filterAgencies()" />
+          <div class="adm-head">
+            <div class="adm-head__title">
+              <span class="adm-head__icon adm-head__icon--blue"><i class="material-icons" aria-hidden="true">business</i></span>
+              <div>
+                <h2>Agences</h2>
+                <p>Statut, activité et performance des agences de collecte.</p>
               </div>
-              <select [(ngModel)]="agenciesFilter" (change)="filterAgencies()" class="filter-select">
-                <option value="">Toutes les Agences</option>
-                <option value="active">Actives</option>
-                <option value="inactive">Inactives</option>
-                <option value="deleted">Supprimées</option>
-              </select>
-
-              <!-- Toggle carte / tableau -->
+            </div>
+            <div class="adm-head__actions">
               <div class="view-mode-toggle">
                 <button class="view-mode-btn" [class.active]="agenciesViewMode === 'card'"
                   (click)="agenciesViewMode = 'card'">
@@ -519,6 +511,19 @@
                 </button>
               </div>
             </div>
+          </div>
+          <div class="adm-filters">
+              <div class="search">
+                <i class="material-icons search-icon">search</i>
+                <input type="text" id="search" class="search-input" name="search" placeholder="Rechercher par nom"
+                  [(ngModel)]="searchTerm" (input)="filterAgencies()" />
+              </div>
+              <select [(ngModel)]="agenciesFilter" (change)="filterAgencies()" class="filter-select" aria-label="Statut de l'agence">
+                <option value="">Tous les statuts</option>
+                <option value="active">Actives</option>
+                <option value="inactive">Inactives</option>
+                <option value="deleted">Supprimées</option>
+              </select>
           </div>
 
           <app-loading-spinner *ngIf="isLoadingAgencies" message="Chargement des agences..." size="medium">
@@ -545,14 +550,19 @@
                   <th>Gestionnaires</th>
                   <th>Zones</th>
                   <th>Recouvrement</th>
-                  <th>Frais plateforme</th>
+                  <th class="num">Frais plateforme</th>
                   <th class="col-actions">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 @for (agency of filteredAgencies; track agency.id) {
                 <tr>
-                  <td><strong>{{ agency.name }}</strong></td>
+                  <td>
+                    <span class="adm-who">
+                      <span class="adm-avatar adm-avatar--sq">{{ getAgencyInitials(agency.name) }}</span>
+                      <strong>{{ agency.name }}</strong>
+                    </span>
+                  </td>
                   <td><span class="status-badge" [class]="'status-' + agency.status">{{
                       getAgencyStatusText(agency.status) }}</span></td>
                   <td>
@@ -572,7 +582,7 @@
                     <span *ngIf="agency.tauxRecouvrement !== undefined; else loadingCellRecouvrement">{{ agency.tauxRecouvrement }}%</span>
                     <ng-template #loadingCellRecouvrement><span class="stats-loading">…</span></ng-template>
                   </td>
-                  <td>
+                  <td class="num">
                     <span *ngIf="agency.platformFees !== undefined; else loadingCellPlatformFees">{{ formatXof(agency.platformFees) }}</span>
                     <ng-template #loadingCellPlatformFees><span class="stats-loading">…</span></ng-template>
                   </td>
@@ -877,30 +887,16 @@
 
         <!-- Onglet Audit devtoutes les utilisateus -->
         <div *ngIf="activeTab === 'all_users'" class="agencies-tab">
-          <div class="agencies-header">
-            <h2>Audit des Utilisateurs ({{' '}} {{ filteredUsers.length }} {{ getRoleLabel() }})</h2>
-            <div class="agencies-filters">
-              <div class="search">
-                <i class="material-icons search-icon">search</i>
-                <input type="text" id="search" class="search-input" name="search" placeholder="Rechercher par nom"
-                  [(ngModel)]="searchTerm" (input)="filterUsers()" />
+          <div class="adm-head">
+            <div class="adm-head__title">
+              <span class="adm-head__icon adm-head__icon--violet"><i class="material-icons" aria-hidden="true">person</i></span>
+              <div>
+                <h2>Utilisateurs</h2>
+                <p>Comptes de la plateforme : clients, managers, collecteurs et agents de mairie.</p>
               </div>
-
-              <select [(ngModel)]="roleFilter" (change)="filterUsers()" class="filter-select">
-                <option value="">Toutes les Utisateurs</option>
-                <option value="client">Client</option>
-                <option value="manager">Manager</option>
-                <option value="collector">Collecteur</option>
-                <option value="municipality">Agent de Mairie</option>
-              </select>
-              <app-territory-select
-                [options]="toTerritoryOptions(availableEmployeeNeighborhoods)"
-                [value]="neighborhoodFilter || null"
-                allLabel="Tous quartiers"
-                placeholder="Tous quartiers"
-                (valueChange)="neighborhoodFilter = $any($event) ?? ''; filterUsers()"
-                />
-              <!-- Toggle carte / tableau -->
+            </div>
+            <div class="adm-head__actions">
+              <span class="adm-head__count">{{ usersTotalItems }} {{ getRoleLabel() }}</span>
               <div class="view-mode-toggle">
                 <button class="view-mode-btn" [class.active]="usersViewMode === 'card'"
                   (click)="usersViewMode = 'card'">
@@ -912,6 +908,28 @@
                 </button>
               </div>
             </div>
+          </div>
+          <div class="adm-filters">
+              <div class="search">
+                <i class="material-icons search-icon">search</i>
+                <input type="text" id="search" class="search-input" name="search" placeholder="Rechercher par nom"
+                  [(ngModel)]="searchTerm" (input)="filterUsers()" />
+              </div>
+
+              <select [(ngModel)]="roleFilter" (change)="filterUsers()" class="filter-select" aria-label="Rôle">
+                <option value="">Tous les rôles</option>
+                <option value="client">Clients</option>
+                <option value="manager">Managers</option>
+                <option value="collector">Collecteurs</option>
+                <option value="municipality">Agents de mairie</option>
+              </select>
+              <app-territory-select
+                [options]="toTerritoryOptions(availableEmployeeNeighborhoods)"
+                [value]="neighborhoodFilter || null"
+                allLabel="Tous quartiers"
+                placeholder="Tous quartiers"
+                (valueChange)="neighborhoodFilter = $any($event) ?? ''; filterUsers()"
+                />
           </div>
 
           <app-loading-spinner *ngIf="isLoadingClients" message="Chargement des utilisateurs..." size="medium">
@@ -943,16 +961,14 @@
                 @for (user of filteredUsers; track user._id) {
                 <tr>
                   <td>
-                    <div style="display:flex;align-items:center;gap:10px;">
-                      <div class="rounded-circle text-white font-bold uppercase"
-                        style="width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;flex-shrink:0;"
-                        [style.background-color]="getRandomColor(user.data)">
+                    <span class="adm-who">
+                      <span class="adm-avatar" [style.background-color]="getRandomColor(user.data)">
                         {{ getInitials((user.data?.firstName || '') + ' ' + (user.data?.lastName || '')) }}
-                      </div>
-                      <span style="font-weight:500;">{{ user.data?.firstName }} {{ user.data?.lastName }}</span>
-                    </div>
+                      </span>
+                      <strong>{{ user.data?.firstName }} {{ user.data?.lastName }}</strong>
+                    </span>
                   </td>
-                  <td><span class="status-badge status-inconnu">{{ getUserRole(user.data?.role) }}</span></td>
+                  <td><span class="adm-pill" [ngClass]="'adm-pill--' + (user.data?.role || 'autre')">{{ getUserRole(user.data?.role) }}</span></td>
                   <td>
                     <span class="status-badge" [class.status-success]="user.data?.status === 'active'"
                       [class.status-inconnu]="user.data?.status !== 'active'">
@@ -992,69 +1008,32 @@
           }
 
           <!-- Vue Cartes Utilisateurs -->
-          <div *ngIf="!isLoadingClients && usersViewMode === 'card'"
-            class="row row-cols-1 row-cols-lg-3 g-3 agencies-grid">
-            <!-- État vide pour les clients -->
-            <div *ngIf="!filteredUsers.length" class="empty-state">
-              <i class="material-icons">people</i>
-              <h3>Aucun utilisateur trouvé</h3>
-              <p>Aucun client ne correspond aux critères sélectionnés pour le moment.</p>
-            </div>
-
-            <ng-container *ngIf="filteredUsers.length > 0">
-              <div class="col" *ngFor="let user of filteredUsers">
-                <mat-card class=" client-audit-card client-card">
-                  <mat-card-header>
-                    <mat-card-title-group class="w-100 pb-3">
-                      <mat-card-title>
-                        {{ user?.data?.firstName }}
-                        {{ user?.data?.lastName }} <span class="status-badge" [class]="'status-inconnu'">{{
-                          getUserRole(user?.data?.role)}}</span>
-                      </mat-card-title>
-                      <mat-card-subtitle>
-                        Statut:
-                        <span class="status-badge" [class]="
-                                user?.data?.status === 'active'
-                                  ? 'status-success'
-                                  : 'status-inconnu'
-                              ">{{ user?.data?.status==='active' ? 'Actif':'Inactif' }}</span>
-                      </mat-card-subtitle>
-
-                      <ng-container *ngIf="user?.data?.avatar; else noImage">
-                        <img mat-card-md-image class="rounded"
-                          src="https://images.pexels.com/photos/771742/pexels-photo-771742.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop"
-                          alt="Image of a Shiba Inu" />
-                      </ng-container>
-                      <ng-template #noImage>
-                        <div class="rounded-circle text-white font-bold uppercase" [style.background-color]="
-                                getRandomColor(user.data)
-                              ">
-                          {{
-                          getInitials(
-                          user?.data?.firstName +
-                          " " +
-                          user?.data?.lastName
-                          )
-                          }}
-                        </div>
-                      </ng-template>
-                    </mat-card-title-group>
-                  </mat-card-header>
-                  <mat-card-content>
-                    <div *ngIf="user?.data?.address?.city">
-                      <h4 class="text-start">
-                        Ville/Quartier :
-                        {{ user?.data?.address?.city }}/{{
-                        user?.data?.address?.neighborhood
-                        }}
-                      </h4>
+          @if (!isLoadingClients && usersViewMode === 'card') {
+            @if (!filteredUsers.length) {
+              <div class="empty-state">
+                <i class="material-icons">people</i>
+                <h3>Aucun utilisateur trouvé</h3>
+                <p>Aucun utilisateur ne correspond aux critères sélectionnés.</p>
+              </div>
+            } @else {
+              <div class="adm-user-grid">
+                @for (user of filteredUsers; track user._id) {
+                  @let nomComplet = (user?.data?.firstName || '') + ' ' + (user?.data?.lastName || '');
+                  <article class="adm-user-card">
+                    <div class="adm-user-card__top">
+                      <span class="adm-avatar adm-avatar--lg" [style.background-color]="getRandomColor(user.data)">{{ getInitials(nomComplet) }}</span>
+                      <div class="adm-user-card__id">
+                        <strong [title]="nomComplet">{{ nomComplet }}</strong>
+                        <span class="adm-pill" [ngClass]="'adm-pill--' + (user?.data?.role || 'autre')">{{ getUserRole(user?.data?.role) }}</span>
+                      </div>
+                      <span class="status-badge" [class.status-success]="user?.data?.status === 'active'"
+                        [class.status-inconnu]="user?.data?.status !== 'active'">{{ user?.data?.status === 'active' ? 'Actif' : 'Inactif' }}</span>
                     </div>
-                    <div>
-                      <h5 class="text-start">
-                        Tel: {{ user?.data?.phone }}
-                      </h5>
-                    </div>
-                    <div class="agency-actions d-flex justify-content-end align-items gap-2 flex-wrap mt-2">
+                    <ul class="adm-user-card__meta">
+                      <li><i class="material-icons" aria-hidden="true">place</i>{{ user?.data?.address?.city || '—' }} / {{ user?.data?.address?.neighborhood || '—' }}</li>
+                      <li><i class="material-icons" aria-hidden="true">call</i>{{ user?.data?.phone || '—' }}</li>
+                    </ul>
+                    <div class="adm-user-card__actions">
                       <button class="action-btn" (click)="quickViewUser(user?.data)" title="Voir détails">
                         <i class="material-icons">visibility</i>
                       </button>
@@ -1074,12 +1053,11 @@
                         <i class="material-icons">delete</i>
                       </button>
                     </div>
-                  </mat-card-content>
-                </mat-card>
+                  </article>
+                }
               </div>
-            </ng-container>
-          </div>
-          <!--end row-->
+            }
+          }
 
           <!-- ── Pagination Utilisateurs ── -->
           @if (!isLoadingClients && usersTotalItems > 0) {
@@ -1223,10 +1201,16 @@
 
         <!-- Onglet Statistiques -->
         <div *ngIf="activeTab === 'statistics'" class="statistics-tab">
-          <div class="statistics-header">
-            <h2>Statistiques Consolidées</h2>
-            <div class="section-actions">
-              <select [(ngModel)]="statisticsExportFormat" class="filter-select">
+          <div class="adm-head">
+            <div class="adm-head__title">
+              <span class="adm-head__icon adm-head__icon--teal"><i class="material-icons" aria-hidden="true">analytics</i></span>
+              <div>
+                <h2>Statistiques consolidées</h2>
+                <p>Indicateurs clés, graphiques et couverture territoriale de toutes les agences.</p>
+              </div>
+            </div>
+            <div class="adm-head__actions">
+              <select [(ngModel)]="statisticsExportFormat" class="filter-select filter-select--sm" aria-label="Format d'export">
                 <option value="csv">CSV</option>
                 <option value="pdf">PDF</option>
                 <option value="excel">Excel</option>
@@ -1416,7 +1400,7 @@
                       <div class="tes-sub" [title]="agencyZoneSummary(ag)">
                         <i class="material-icons">layers</i>
                         {{ agencyZoneCount(ag) }} zone{{ agencyZoneCount(ag) > 1 ? 's' : '' }} &middot;
-                        {{ ag.address?.city || 'Ouagadougou' }}
+                        {{ ag.address?.city || 'Ville non renseignée' }}
                       </div>
                     </div>
 
@@ -1621,10 +1605,16 @@
 
         <!-- Onglet Collectes (vue admin-wide, toutes agences confondues — GET /municipality/waste-records) -->
         <div *ngIf="activeTab === 'collectes'" class="statistics-tab">
-          <div class="statistics-header">
-            <h2>Collectes effectuées (toutes agences)</h2>
+          <div class="adm-head">
+            <div class="adm-head__title">
+              <span class="adm-head__icon adm-head__icon--green"><i class="material-icons" aria-hidden="true">local_shipping</i></span>
+              <div>
+                <h2>Collectes effectuées</h2>
+                <p>Toutes agences confondues, sur la période choisie.</p>
+              </div>
+            </div>
           </div>
-          <div class="statistics-filters">
+          <div class="adm-filters">
             <select [(ngModel)]="wasteRecordsDays" (change)="filterWasteRecords()" class="filter-select">
               <option [ngValue]="7">7 derniers jours</option>
               <option [ngValue]="30">30 derniers jours</option>
@@ -1679,21 +1669,21 @@
                   <th>Type de déchet</th>
                   <th>Statut</th>
                   <th>Date</th>
-                  <th>Actions</th>
+                  <th class="col-actions">Actions</th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let record of wasteRecords">
-                  <td>{{ record.agencyName || '—' }}</td>
+                  <td><strong>{{ record.agencyName || '—' }}</strong></td>
                   <td>{{ record.zoneName || '—' }}</td>
-                  <td>{{ record.wasteType }}</td>
+                  <td><span class="adm-pill">{{ record.wasteType }}</span></td>
                   <td>
                     <span class="status-badge" [class]="'cstatus-' + (record.status || '').toLowerCase()">
                       {{ getWasteRecordStatusText(record.status) }}
                     </span>
                   </td>
                   <td>{{ record.scheduledDate | date:'dd/MM/yyyy' }}</td>
-                  <td>
+                  <td class="col-actions">
                     <button class="action-btn" [disabled]="!record.planningId" (click)="viewWasteRecordPlanning(record)" [title]="record.planningId ? 'Voir le détail du planning' : 'Aucun planning associé'">
                       <i class="material-icons">visibility</i>
                     </button>
@@ -1722,10 +1712,32 @@
 
         <!-- Onglet Incidents -->
         <div *ngIf="activeTab === 'incidents'" class="incidents-tab">
-          <div class="incidents-header">
-            <h2>Gestion des Incidents</h2>
-            <div class="incidents-filters">
-      
+          <div class="adm-head">
+            <div class="adm-head__title">
+              <span class="adm-head__icon adm-head__icon--red"><i class="material-icons" aria-hidden="true">report_problem</i></span>
+              <div>
+                <h2>Incidents</h2>
+                <p>Signalements remontés par les clients et les équipes de collecte.</p>
+              </div>
+            </div>
+            <div class="adm-head__actions">
+              <button class="btn btn-secondary" (click)="exportIncidents()" title="Exporter (CSV)">
+                <i class="material-icons">download</i>
+                Exporter
+              </button>
+              <div class="view-mode-toggle">
+                <button class="view-mode-btn" [class.active]="incidentsViewMode === 'card'"
+                  (click)="incidentsViewMode = 'card'">
+                  <i class="material-icons">grid_view</i><span>Cartes</span>
+                </button>
+                <button class="view-mode-btn" [class.active]="incidentsViewMode === 'table'"
+                  (click)="incidentsViewMode = 'table'">
+                  <i class="material-icons">table_rows</i><span>Tableau</span>
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="adm-filters">
               <!-- Recherche texte -->
               <div class="search-box">
                 <i class="material-icons search-icon">search</i>
@@ -1806,23 +1818,6 @@
                 <option value="collecte">Liés à une collecte</option>
                 <option value="independant">Indépendants</option>
               </select>
-              <button class="btn btn-secondary" (click)="exportIncidents()" title="Exporter (CSV)">
-                <i class="material-icons">download</i>
-                Exporter
-              </button>
-
-              <!-- Toggle carte / tableau -->
-              <div class="view-mode-toggle">
-                <button class="view-mode-btn" [class.active]="incidentsViewMode === 'card'"
-                  (click)="incidentsViewMode = 'card'">
-                  <i class="material-icons">grid_view</i><span>Cartes</span>
-                </button>
-                <button class="view-mode-btn" [class.active]="incidentsViewMode === 'table'"
-                  (click)="incidentsViewMode = 'table'">
-                  <i class="material-icons">table_rows</i><span>Tableau</span>
-                </button>
-              </div>
-            </div>
           </div>
 
           <app-loading-spinner *ngIf="isLoadingIncidents" message="Chargement des incidents..." size="medium">
@@ -2060,9 +2055,25 @@
         </div>
 
         <div *ngIf="activeTab === 'withdrawals'" class="withdrawals-tab">
-          <div class="agencies-header">
-            <h2>Demandes de retrait</h2>
-            <div class="agencies-filters">
+          <div class="adm-head">
+            <div class="adm-head__title">
+              <span class="adm-head__icon adm-head__icon--amber"><i class="material-icons" aria-hidden="true">account_balance_wallet</i></span>
+              <div>
+                <h2>Demandes de retrait</h2>
+                <p>Validation des retraits demandés par les agences.</p>
+              </div>
+            </div>
+            <div class="adm-head__actions">
+              <button class="btn btn-secondary" (click)="refreshWithdrawalRequests()" title="Actualiser">
+                <i class="material-icons">refresh</i>
+              </button>
+              <button class="btn btn-secondary" (click)="exportWithdrawalRequests()" [disabled]="isExportingWithdrawals" title="Exporter (CSV)">
+                <i class="material-icons">download</i>
+                Exporter
+              </button>
+            </div>
+          </div>
+          <div class="adm-filters">
               <div class="search">
                 <i class="material-icons search-icon">search</i>
                 <input type="text" class="search-input" placeholder="Rechercher (agence, gestionnaire, email, numéro)"
@@ -2095,14 +2106,6 @@
               <button class="btn btn-secondary" (click)="clearWithdrawalFilters()" title="Réinitialiser les filtres">
                 <i class="material-icons">filter_alt_off</i>
               </button>
-              <button class="btn btn-secondary" (click)="refreshWithdrawalRequests()" title="Actualiser">
-                <i class="material-icons">refresh</i>
-              </button>
-              <button class="btn btn-secondary" (click)="exportWithdrawalRequests()" [disabled]="isExportingWithdrawals" title="Exporter (CSV)">
-                <i class="material-icons">download</i>
-                Exporter
-              </button>
-            </div>
           </div>
 
           <app-loading-spinner *ngIf="isLoadingWithdrawals" message="Chargement des demandes de retrait..."
@@ -2135,9 +2138,9 @@
                 <tr>
                   <th>Agence</th>
                   <!-- <th>Gestionnaire</th> -->
-                  <th>Montant demandé</th>
-                  <th>Frais</th>
-                  <th>Solde disponible</th>
+                  <th class="num">Montant demandé</th>
+                  <th class="num">Frais</th>
+                  <th class="num">Solde disponible</th>
                   <th>Méthode</th>
                   <th>Portefeuille / N° compte</th>
                   <th>Date demande</th>
@@ -2154,11 +2157,11 @@
                     <strong>{{ w.agencyName }}</strong><br>
                     <span class="stats-loading">{{ w.country }}</span>
                   </td>
-                  <td>{{ formatXof(w.amount) }}</td>
-                  <td>{{ w.platformAmount ? formatXof(w.platformAmount) : '—' }}</td>
-                  <td>{{ formatXof(w.availableBalance) }}</td>
+                  <td class="num"><strong>{{ formatXof(w.amount) }}</strong></td>
+                  <td class="num">{{ w.platformAmount ? formatXof(w.platformAmount) : '—' }}</td>
+                  <td class="num">{{ formatXof(w.availableBalance) }}</td>
                   <td>{{ getPaymentMethodText(w.paymentMethod) }}</td>
-                  <td>{{ w.walletNumber }}</td>
+                  <td><span class="adm-mono">{{ w.walletNumber }}</span></td>
                   <td>{{ w.requestDate | date:'dd/MM/yyyy HH:mm' }}</td>
                   <td><span class="status-badge" [class]="getWithdrawalStatusClass(w.status)">{{
                       getWithdrawalStatusText(w.status) }}</span></td>
@@ -2248,9 +2251,15 @@
 
         <!-- Onglet Communications -->
         <div *ngIf="activeTab === 'communications'" class="communications-tab">
-          <div class="communications-header">
-            <h2>Communications</h2>
-            <div class="communications-actions">
+          <div class="adm-head">
+            <div class="adm-head__title">
+              <span class="adm-head__icon adm-head__icon--indigo"><i class="material-icons" aria-hidden="true">campaign</i></span>
+              <div>
+                <h2>Communications</h2>
+                <p>Notifications, directives et alertes envoyées aux agences.</p>
+              </div>
+            </div>
+            <div class="adm-head__actions">
               <button class="btn btn-primary" (click)="showCommunicationModal = true">
                 <i class="material-icons">add</i>
                 Nouvelle Communication
@@ -2293,10 +2302,9 @@
                 <h4>{{ comm.title }}</h4>
                 <p>{{ comm.message }}</p>
                 <div class="communication-meta">
-                  <span>Envoyé le
-                    {{ comm.sentAt | date : "dd/MM/yyyy HH:mm" }}</span>
-                  <span>{{ comm.recipients.length }} destinataire(s)</span>
-                  <span>{{ comm.readBy.length }} lu(s)</span>
+                  <span><i class="material-icons" aria-hidden="true">schedule</i>{{ comm.sentAt | date : "dd/MM/yyyy HH:mm" }}</span>
+                  <span><i class="material-icons" aria-hidden="true">group</i>{{ comm.recipients.length }} destinataire{{ comm.recipients.length > 1 ? 's' : '' }}</span>
+                  <span><i class="material-icons" aria-hidden="true">done_all</i>{{ comm.readBy.length }} lu{{ comm.readBy.length > 1 ? 's' : '' }}</span>
                 </div>
               </div>
 
