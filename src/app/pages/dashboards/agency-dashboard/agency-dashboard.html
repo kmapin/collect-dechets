@@ -630,13 +630,76 @@
             </div>
 
             @if (scheduleViewMode === "table") {
+              <!-- KPI par statut (cliquables = filtre) -->
+              <div class="vehicle-kpis">
+                <button
+                  type="button"
+                  class="vkpi"
+                  [class.vkpi--active]="schedulesStatusFilter === 'all'"
+                  style="--sc: #475569"
+                  (click)="schedulesStatusFilter = 'all'; onSchedulesFilterChange()"
+                  title="Afficher tous les plannings"
+                >
+                  <span class="vkpi-icon"><i class="material-icons">calendar_month</i></span>
+                  <span class="vkpi-body">
+                    <span class="vkpi-value">{{ scheduleStats?.totalPlannings ?? "—" }}</span>
+                    <span class="vkpi-label">Total plannings</span>
+                  </span>
+                </button>
+                @for (s of scheduleStatuses; track s.value) {
+                  <button
+                    type="button"
+                    class="vkpi"
+                    [class.vkpi--active]="schedulesStatusFilter === s.value"
+                    [style.--sc]="s.color"
+                    (click)="toggleScheduleStatusFilter(s.value)"
+                    [title]="'Filtrer : ' + s.label"
+                  >
+                    <span class="vkpi-icon"><i class="material-icons">{{ s.icon }}</i></span>
+                    <span class="vkpi-body">
+                      <span class="vkpi-value">{{ countSchedulesByStatus(s.value) }}</span>
+                      <span class="vkpi-label">{{ s.label }}</span>
+                    </span>
+                  </button>
+                }
+              </div>
+
+              <!-- Recherche + filtre -->
+              <div class="vehicle-filters">
+                <div class="search-input-wrapper">
+                  <i class="material-icons search-icon">search</i>
+                  <input
+                    type="text"
+                    class="search-input"
+                    placeholder="Rechercher par référence ou libellé..."
+                    [(ngModel)]="schedulesSearch"
+                    (input)="onSchedulesSearchInput()"
+                  />
+                  @if (isLoadingSchedulesTable) {
+                    <i class="material-icons search-loading spin">sync</i>
+                  }
+                  @if (schedulesSearch) {
+                    <button class="clear-search-btn" (click)="schedulesSearch = ''; onSchedulesFilterChange()">
+                      <i class="material-icons">clear</i>
+                    </button>
+                  }
+                </div>
+                <select class="filter-select" [(ngModel)]="schedulesStatusFilter" (change)="onSchedulesFilterChange()">
+                  <option value="all">Tous les statuts</option>
+                  <option value="brouillon">Brouillon</option>
+                  <option value="planifie">Planifié</option>
+                  <option value="en_cours">En cours</option>
+                  <option value="termine">Terminé</option>
+                  <option value="annule">Annulé</option>
+                </select>
+              </div>
+
               <div class="employees-table-wrapper">
-                <table class="employees-table">
+                <table class="employees-table vehicles-table schedules-table">
                   <thead>
                     <tr>
                       <th>Référence</th>
-                      <th>Libellé</th>
-                      <th>Zone</th>
+                      <th>Planning</th>
                       <th>Date</th>
                       <th>Horaire</th>
                       <th>Équipe</th>
@@ -645,29 +708,53 @@
                     </tr>
                   </thead>
                   <tbody>
-                    @for (schedule of schedules; track schedule._id) {
+                    @for (schedule of pagedSchedules; track schedule._id) {
                       <tr>
-                        <td class="cell-name">{{ schedule.reference || "—" }}</td>
-                        <td>{{ schedule.libelle || "—" }}</td>
-                        <td>{{ getZoneName(schedule) }}</td>
-                        <td>{{ schedule.date ? (schedule.date | date: "dd/MM/yyyy") : "—" }}</td>
-                        <td>{{ schedule.startTime }}{{ schedule.endTime ? " – " + schedule.endTime : "" }}</td>
-                        <td>{{ schedule.teamName || (schedule.teamIds?.length ? "Équipe assignée" : "—") }}</td>
                         <td>
-                          <span class="sched-status-badge sched-status-{{ schedule.status }}">
-                            {{
-                              schedule.status === "brouillon"
-                                ? "Brouillon"
-                                : schedule.status === "planifie"
-                                  ? "Planifié"
-                                  : schedule.status === "en_cours"
-                                    ? "En cours"
-                                    : schedule.status === "termine"
-                                      ? "Terminé"
-                                      : schedule.status === "annule"
-                                        ? "Annulé"
-                                        : schedule.status
-                            }}
+                          @if (schedule.reference) {
+                            <span class="plate-chip">{{ schedule.reference }}</span>
+                          } @else {
+                            <span class="express-chip"><i class="material-icons">bolt</i>Express</span>
+                          }
+                        </td>
+                        <td>
+                          <div class="sched-cell-title">
+                            <span class="sched-cell-libelle">{{ schedule.libelle || "Sans libellé" }}</span>
+                            @if (getScheduleSubtitle(schedule)) {
+                              <span class="sched-cell-sub">
+                                <i class="material-icons">location_on</i>{{ getScheduleSubtitle(schedule) }}
+                              </span>
+                            }
+                          </div>
+                        </td>
+                        <td class="cell-nowrap">
+                          @if (schedule.date) {
+                            <div class="sched-cell-date">
+                              <span>{{ schedule.date | date: "dd/MM/yyyy" }}</span>
+                              <small>{{ schedule.date | date: "EEEE" }}</small>
+                            </div>
+                          } @else {
+                            <span class="muted-text">—</span>
+                          }
+                        </td>
+                        <td class="cell-nowrap">
+                          <span class="sched-cell-time">
+                            <i class="material-icons">schedule</i>
+                            {{ schedule.startTime }}{{ schedule.endTime ? " – " + schedule.endTime : "" }}
+                          </span>
+                        </td>
+                        <td>
+                          @if (schedule.teamName) {
+                            <span class="team-chip"><i class="material-icons">groups</i>{{ schedule.teamName }}</span>
+                          } @else if (schedule.teamIds?.length) {
+                            <span class="team-chip"><i class="material-icons">groups</i>Équipe assignée</span>
+                          } @else {
+                            <span class="muted-text">Non assignée</span>
+                          }
+                        </td>
+                        <td>
+                          <span class="sched-pill sched-status-{{ schedule.status }}">
+                            <span class="sched-pill-dot"></span>{{ getScheduleStatusText(schedule.status) }}
                           </span>
                         </td>
                         <td class="col-actions">
@@ -693,11 +780,73 @@
                   </tbody>
                 </table>
               </div>
-              @if (!schedules.length) {
+              @if (!schedulesTotal && !isLoadingSchedulesTable) {
                 <div class="empty-state">
                   <i class="material-icons">event_busy</i>
                   <h3>Aucun planning</h3>
-                  <p>Aucun planning de collecte pour l'instant</p>
+                  <p>
+                    {{
+                      schedulesSearch || schedulesStatusFilter !== "all"
+                        ? "Aucun planning ne correspond à vos filtres."
+                        : "Aucun planning de collecte pour l'instant"
+                    }}
+                  </p>
+                </div>
+              } @else if (schedulesTotal) {
+                <div class="pagination-section">
+                  <div class="pagination-left">
+                    <span class="pagination-details">
+                      {{ (schedulesPage - 1) * schedulesPerPage + 1 }}–{{ getSchedulesEndItem() }} sur <strong>{{ schedulesTotal }}</strong> planning(s)
+                    </span>
+                    <div class="per-page-group">
+                      <label class="per-page-label">Afficher</label>
+                      <select
+                        class="per-page-select"
+                        (change)="schedulesPerPage = +$any($event.target).value; onSchedulesFilterChange()"
+                      >
+                        <option [value]="10" [selected]="schedulesPerPage === 10">10</option>
+                        <option [value]="20" [selected]="schedulesPerPage === 20">20</option>
+                        <option [value]="50" [selected]="schedulesPerPage === 50">50</option>
+                      </select>
+                      <span class="per-page-label">par page</span>
+                    </div>
+                  </div>
+                  @if (schedulesTotalPages > 1) {
+                    <div class="pagination-controls">
+                      <button class="pagination-btn" [disabled]="schedulesPage === 1" (click)="goToSchedulesPage(1)" title="Première page">
+                        <i class="material-icons">first_page</i>
+                      </button>
+                      <button class="pagination-btn" [disabled]="schedulesPage === 1" (click)="goToSchedulesPage(schedulesPage - 1)">
+                        <i class="material-icons">chevron_left</i>
+                      </button>
+                      <div class="pagination-numbers">
+                        @for (page of getSchedulesPageNumbers(); track page) {
+                          <button
+                            class="pagination-btn page-number"
+                            [class.active]="page === schedulesPage"
+                            (click)="goToSchedulesPage(page)"
+                          >
+                            {{ page }}
+                          </button>
+                        }
+                      </div>
+                      <button
+                        class="pagination-btn"
+                        [disabled]="schedulesPage === schedulesTotalPages"
+                        (click)="goToSchedulesPage(schedulesPage + 1)"
+                      >
+                        <i class="material-icons">chevron_right</i>
+                      </button>
+                      <button
+                        class="pagination-btn"
+                        [disabled]="schedulesPage === schedulesTotalPages"
+                        (click)="goToSchedulesPage(schedulesTotalPages)"
+                        title="Dernière page"
+                      >
+                        <i class="material-icons">last_page</i>
+                      </button>
+                    </div>
+                  }
                 </div>
               }
             }

@@ -737,6 +737,35 @@ export class AgencyService {
     );
   }
 
+  /** Page de plannings V2 filtrée côté serveur (vue tableau). L'agence est imposée
+   *  par le backend (scopePlanningQueryToAgency), on la passe quand même par cohérence. */
+  getPlanningsPage$(
+    agencyId: string,
+    opts: { page: number; pageSize: number; planningStatus?: string; search?: string },
+  ): Observable<{ data: any[]; total: number; totalPages: number }> {
+    let params = new HttpParams()
+      .set('agencyId', agencyId)
+      .set('page', String(opts.page))
+      .set('pageSize', String(opts.pageSize));
+    if (opts.planningStatus && opts.planningStatus !== 'all') params = params.set('planningStatus', opts.planningStatus);
+    if (opts.search?.trim()) params = params.set('search', opts.search.trim());
+    return this.http.get<any>(`${environment.apiUrl}/planning`, { params }).pipe(
+      map(res => ({
+        data: res?.data ?? [],
+        total: res?.meta?.total ?? 0,
+        totalPages: res?.meta?.totalPages ?? 1,
+      })),
+    );
+  }
+
+  /** Statistiques des plannings V2 de l'agence (dont `byStatus`). */
+  getPlanningStats$(agencyId: string): Observable<any> {
+    const params = new HttpParams().set('agencyId', agencyId);
+    return this.http.get<any>(`${environment.apiUrl}/planning/stats`, { params }).pipe(
+      map(res => res?.data ?? null),
+    );
+  }
+
   // Récupère les équipes V2 d'une agence
   getTeamsV2$(agencyId: string): Observable<any[]> {
     return this.http.get<any>(`${environment.apiUrl}/v2/teams/agency/${agencyId}`).pipe(

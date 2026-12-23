@@ -3299,6 +3299,129 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   schedules: any[] = [];
   schedulesTeams: any[] = []; // équipes V2 pour résolution des noms
 
+  // ── Vue tableau des plannings : KPI, recherche, filtre statut et pagination
+  //    faits par le backend (GET /planning/stats → byStatus, GET /planning?page&search&planningStatus).
+  readonly scheduleStatuses = [
+    { value: 'planifie', label: 'Planifiés', icon: 'event', color: '#2563eb' },
+    { value: 'en_cours', label: 'En cours', icon: 'autorenew', color: '#d97706' },
+    { value: 'termine', label: 'Terminés', icon: 'task_alt', color: '#16a34a' },
+    { value: 'annule', label: 'Annulés', icon: 'event_busy', color: '#dc2626' },
+  ];
+  schedulesSearch = '';
+  schedulesStatusFilter = 'all';
+  schedulesPage = 1;
+  schedulesPerPage = 10;
+  pagedSchedules: any[] = [];
+  schedulesTotal = 0;
+  schedulesTotalPages = 1;
+  isLoadingSchedulesTable = false;
+  scheduleStats: { totalPlannings: number; byStatus: Record<string, number> } | null = null;
+  private _schedulesTableSub?: Subscription;
+  private _schedulesSearchTimer?: ReturnType<typeof setTimeout>;
+
+  getScheduleStatusText(status: string): string {
+    const map: Record<string, string> = {
+      brouillon: 'Brouillon', planifie: 'Planifié', en_cours: 'En cours', termine: 'Terminé', annule: 'Annulé',
+    };
+    return map[status] || status;
+  }
+
+  countSchedulesByStatus(status: string): number {
+    return this.scheduleStats?.byStatus?.[status] ?? 0;
+  }
+
+  /** KPI par statut (agence entière, indépendants des filtres du tableau). */
+  loadScheduleStats(): void {
+    const agencyId = this.currentUser?.agencyId;
+    if (!agencyId) return;
+    this.agencyService.getPlanningStats$(agencyId).subscribe({
+      next: (stats) => {
+        this.scheduleStats = stats
+          ? { totalPlannings: stats.totalPlannings ?? 0, byStatus: stats.byStatus ?? {} }
+          : null;
+        this.cdr.detectChanges();
+      },
+      error: () => { this.scheduleStats = null; },
+    });
+  }
+
+  /** Page courante du tableau, filtrée et paginée par le backend. Une requête plus
+   *  récente annule la précédente (pas de réponse obsolète affichée). */
+  loadSchedulesTable(): void {
+    const agencyId = this.currentUser?.agencyId;
+    if (!agencyId) return;
+    this._schedulesTableSub?.unsubscribe();
+    this.isLoadingSchedulesTable = true;
+    this._schedulesTableSub = this.agencyService.getPlanningsPage$(agencyId, {
+      page: this.schedulesPage,
+      pageSize: this.schedulesPerPage,
+      planningStatus: this.schedulesStatusFilter,
+      search: this.schedulesSearch,
+    }).subscribe({
+      next: ({ data, total, totalPages }) => {
+        this.pagedSchedules = data.map((p: any) => this._mapPlanning(p, this.schedulesTeams));
+        this.schedulesTotal = total;
+        this.schedulesTotalPages = Math.max(1, totalPages);
+        // Page devenue vide (ex. suppression de la dernière ligne) → page précédente.
+        if (!data.length && this.schedulesPage > 1) {
+          this.schedulesPage = this.schedulesTotalPages;
+          this.loadSchedulesTable();
+          return;
+        }
+        this.isLoadingSchedulesTable = false;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.isLoadingSchedulesTable = false;
+        this.notificationService.showError('Erreur', 'Impossible de charger les plannings.');
+      },
+    });
+  }
+
+  getSchedulesPageNumbers(): number[] {
+    const total = this.schedulesTotalPages;
+    const max = 5;
+    let start = Math.max(1, this.schedulesPage - Math.floor(max / 2));
+    const end = Math.min(total, start + max - 1);
+    if (end - start + 1 < max) start = Math.max(1, end - max + 1);
+    const pages: number[] = [];
+    for (let i = start; i <= end; i++) pages.push(i);
+    return pages;
+  }
+
+  getSchedulesEndItem(): number {
+    return Math.min(this.schedulesPage * this.schedulesPerPage, this.schedulesTotal);
+  }
+
+  goToSchedulesPage(page: number): void {
+    if (page < 1 || page > this.schedulesTotalPages || page === this.schedulesPage) return;
+    this.schedulesPage = page;
+    this.loadSchedulesTable();
+  }
+
+  /** Filtre statut / taille de page : retour en page 1 et rechargement immédiat. */
+  onSchedulesFilterChange(): void {
+    this.schedulesPage = 1;
+    this.loadSchedulesTable();
+  }
+
+  /** Saisie de recherche : rechargement après 300 ms sans frappe. */
+  onSchedulesSearchInput(): void {
+    clearTimeout(this._schedulesSearchTimer);
+    this._schedulesSearchTimer = setTimeout(() => this.onSchedulesFilterChange(), 300);
+  }
+
+  toggleScheduleStatusFilter(status: string): void {
+    this.schedulesStatusFilter = this.schedulesStatusFilter === status ? 'all' : status;
+    this.onSchedulesFilterChange();
+  }
+
+  /** Zone affichée sous le libellé seulement si elle apporte une info distincte. */
+  getScheduleSubtitle(schedule: any): string {
+    const zone = (schedule?.zone || '').trim();
+    return zone && zone !== (schedule?.libelle || '').trim() ? zone : '';
+  }
+
   loadPlannings(): void {
     this.isLoadingSchedules = true;
     const agencyId = this.currentUser?.agencyId;
@@ -3318,30 +3441,41 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       next: ([plannings, teams]) => {
         if (teams.length) this.schedulesTeams = teams;
 
-        this.schedules = plannings.map((p: any) => ({
-          _id: p._id,
-          libelle: p.libelle || "",
-          reference: p.reference || "",
-          date: p.date || "",
-          startTime: p.startTime || "08:00",
-          endTime: p.endTime || "",
-          status: p.planningStatus || p.status || "brouillon",
-          type: p.type || "",
-          zone: p.zone || p.quartier || p.secteur || p.ville || "",
-          teamId: p.teamId || null,
-          teamIds: Array.isArray(p.equipeIds) ? p.equipeIds : [],
-          teamName: this._resolveTeamName(p, teams),
-          collectors: [],
-          createdAt: p.createdAt,
-        }));
+        this.schedules = plannings.map((p: any) => this._mapPlanning(p, teams));
 
         const schedulesTab = this.tabs.find(t => t.id === "schedules");
         if (schedulesTab) schedulesTab.badge = this.schedules.length;
         this.isLoadingSchedules = false;
         this.cdr.detectChanges();
+
+        // Vue tableau + KPI : rechargés à chaque rafraîchissement des plannings
+        // (ouverture d'onglet, création, modification, suppression…).
+        this.loadSchedulesTable();
+        this.loadScheduleStats();
       },
       error: () => { this.isLoadingSchedules = false; },
     });
+  }
+
+  /** Planning V2 brut (API) → forme affichée par le calendrier et le tableau. */
+  private _mapPlanning(p: any, teams: any[]): any {
+    return {
+      _id: p._id,
+      libelle: p.libelle || "",
+      reference: p.reference || "",
+      date: p.date || "",
+      startTime: p.startTime || "08:00",
+      endTime: p.endTime || "",
+      status: p.planningStatus || p.status || "brouillon",
+      type: p.type || "",
+      zone: p.zone || p.quartier || p.secteur || p.ville
+        || p.quartierId?.name || p.secteurId?.name || "",
+      teamId: p.teamId || null,
+      teamIds: Array.isArray(p.equipeIds) ? p.equipeIds : [],
+      teamName: this._resolveTeamName(p, teams),
+      collectors: [],
+      createdAt: p.createdAt,
+    };
   }
 
   private _resolveTeamName(p: any, teams: any[]): string {
