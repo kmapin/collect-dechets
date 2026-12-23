@@ -12,6 +12,7 @@ import { ServiceLocation } from '../../../../../models/service-location.model';
 import { ContractChangeRequest, ContractChangeRequestType, Contrat, FrequenceCollecte } from '../../../../../models/contrat.model';
 import { Tarif } from '../../../../../models/agency.model';
 import { formatFrDate } from '../../../../../shared/format.util';
+import { SearchSelectComponent, SearchSelectOption } from '../../../../../shared/search-select/search-select';
 import { Client, Page } from '../../models';
 import { CLIENT_DATA_SERVICE } from '../../data-access/tokens/client-data.token';
 import { SESSION_SERVICE } from '../../data-access/tokens/session.token';
@@ -36,7 +37,7 @@ const FILTERS_DEFAULTS: ContractsFilters = { statut: 'Tous', search: '' };
 @Component({
   selector: 'app-contracts',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, LoadingSpinnerComponent, StatusBadgeComponent, SearchFilterComponent, ResetFiltersButtonComponent, ScrollLockDirective],
+  imports: [CommonModule, FormsModule, RouterModule, LoadingSpinnerComponent, StatusBadgeComponent, SearchFilterComponent, ResetFiltersButtonComponent, ScrollLockDirective, SearchSelectComponent],
   templateUrl: './contracts.component.html',
   styleUrl: './contracts.component.scss',
 })
@@ -104,6 +105,9 @@ export class ContractsComponent {
   readonly showCreateModal = signal(false);
   readonly clients = signal<Client[]>([]);
   readonly tariffs = signal<Tarif[]>([]);
+  readonly tariffOptions = computed<SearchSelectOption[]>(() =>
+    this.tariffs().map((t) => ({ value: t._id!, label: `${t.planType} — ${t.price} FCFA` })),
+  );
   // frequenceCollecte : champ requis par le backend (controllers/contrat.js) mais la
   // facturation est TOUJOURS mensuelle quel que soit le contrat (voir
   // services/contratScheduler.js::calculerProchaineDateEcheance, qui ignore ce paramètre

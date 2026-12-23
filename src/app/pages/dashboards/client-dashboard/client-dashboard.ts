@@ -4,6 +4,7 @@ import { AfterViewChecked, Component, ElementRef, HostListener, OnDestroy, OnIni
 import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router, RouterModule, TitleStrategy } from "@angular/router";
 import { FormsModule } from "@angular/forms";
+import { SearchSelectComponent, toSearchOptions } from "../../../shared/search-select/search-select";
 import { AuthService } from "../../../services/auth.service";
 import { CollectionService } from "../../../services/collection.service";
 import { NotificationService } from "../../../services/notification.service";
@@ -61,7 +62,7 @@ interface Subscription {
 
 @Component({
   selector: 'app-client-dashboard',
-  imports: [CommonModule, RouterModule, FormsModule, MatIcon, Signalement, ScrollLockDirective],
+  imports: [CommonModule, RouterModule, FormsModule, MatIcon, Signalement, ScrollLockDirective, SearchSelectComponent],
   providers: [ExportClientService],
   templateUrl: './client-dashboard.html',
   styleUrl: './client-dashboard.scss'
@@ -146,6 +147,7 @@ export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
   /** Phase 6 — lieux actifs proposés au choix ; un sélecteur n'est affiché que
    * s'il y en a 2+ (voir openSpontaneousRequestModal(), principe "1 lieu = invisible"). */
   spontaneousLocations: ServiceLocation[] = [];
+  readonly toSearchOptions = toSearchOptions;
   readonly spontaneousWasteTypeOptions = [
     { value: "menagers", label: "Déchets ménagers" },
     { value: "recyclables", label: "Recyclables" },

@@ -537,18 +537,16 @@
                                               </div>
                                               <div class="form-group">
                                                 <label class="required">Collection concernée *</label>
-                                                <select
+                                                <app-search-select
+                                                  appearance="form"
                                                   [(ngModel)]="incidentData.collectionId"
                                                   name="collectionId"
                                                   required
-                                                  >
-                                                  <option value="">Sélectionnez une collecte</option>
-                                                  @for (point of collectionPoints; track point) {
-                                                    <option [value]="point.id">
-                                                      {{ point.clientName }} - {{ point.address }}
-                                                    </option>
-                                                  }
-                                                </select>
+                                                  [options]="toSearchOptions(collectionPoints, 'id', 'clientName', 'address')"
+                                                  placeholder="Sélectionnez une collecte"
+                                                  searchPlaceholder="Rechercher un client ou une adresse…"
+                                                  ariaLabel="Collection concernée"
+                                                />
                                               </div>
                                             </div>
                                             <div class="drawer-section">

@@ -1,0 +1,275 @@
+// Liste déroulante avec recherche — alignée sur les selects de l'appli
+// (bordure #e2e8f0, rayon 10px, focus bleu #3b82f6).
+
+:host {
+  // Défauts internes : les pages ajustent via --ss-height / --ss-radius / --ss-font-size
+  // (jamais définies ici, pour qu'une valeur posée par le parent l'emporte toujours).
+  --_ss-h: 42px;
+  --_ss-r: 10px;
+  --_ss-fs: 0.88rem;
+  position: relative;
+  display: inline-block;
+  min-width: 160px;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.ss-trigger {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--ss-height, var(--_ss-h));
+  padding: 0 10px 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: var(--ss-radius, var(--_ss-r));
+  background: #fff;
+  color: #334155;
+  font: inherit;
+  font-size: var(--ss-font-size, var(--_ss-fs));
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover:not(:disabled) {
+    border-color: #cbd5e1;
+  }
+
+  &:focus-visible,
+  :host(.ss-host--open) & {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  }
+
+  &:disabled {
+    background: #f8fafc;
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+
+  &--placeholder .ss-label {
+    color: #94a3b8;
+  }
+}
+
+// Champs de formulaire (même gabarit que .form-group select / territory-select « form »).
+:host(.ss-host--form) {
+  --_ss-h: 56px;
+  --_ss-r: 12px;
+  --_ss-fs: 1rem;
+  display: block;
+  width: 100%;
+
+  .ss-trigger {
+    padding: 0 12px 0 16px;
+    border: 2px solid var(--medium-gray, #e2e8f0);
+    font-family: 'Inter', sans-serif;
+  }
+
+  .ss-trigger:focus-visible {
+    border-color: var(--primary-color, #3b82f6);
+    box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.1);
+  }
+}
+
+:host(.ss-host--form.ss-host--open) .ss-trigger {
+  border-color: var(--primary-color, #3b82f6);
+  box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.1);
+}
+
+:host(.ng-invalid.ng-touched) .ss-trigger {
+  border-color: var(--error-color, #ef4444);
+}
+
+.ss-icon {
+  font-size: 18px;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.ss-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ss-chevron {
+  font-size: 20px;
+  color: #94a3b8;
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+
+  :host(.ss-host--open) & {
+    transform: rotate(180deg);
+  }
+}
+
+.ss-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+// ── Panneau ──────────────────────────────────────────────
+.ss-panel {
+  position: fixed;
+  z-index: 1300; // au-dessus des drawers et dialogs de l'appli
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+  animation: ss-in 0.12s ease-out;
+}
+
+@keyframes ss-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.ss-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 8px;
+  border-bottom: 1px solid #f1f5f9;
+  flex-shrink: 0;
+
+  > .material-icons {
+    position: absolute;
+    left: 18px;
+    font-size: 18px;
+    color: #94a3b8;
+    pointer-events: none;
+  }
+
+}
+
+// Sélecteur renforcé : certaines pages (ViewEncapsulation.None) stylent globalement
+// `.form-group input:not(...)` — le champ de recherche ne doit pas en hériter.
+.ss-panel .ss-search input.ss-search-input {
+  width: 100%;
+  height: 36px;
+  margin: 0;
+  padding: 0 32px 0 34px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  color: #0f172a;
+  font: inherit;
+  font-size: 0.86rem;
+  box-shadow: none;
+  box-sizing: border-box;
+
+  &:focus {
+    outline: none;
+    border-color: #3b82f6;
+    background: #fff;
+    box-shadow: none;
+  }
+}
+
+.ss-search-clear {
+  position: absolute;
+  right: 14px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+
+  .material-icons { font-size: 16px; }
+  &:hover { background: #e2e8f0; color: #334155; }
+}
+
+.ss-list {
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.ss-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #1e293b;
+  font-size: 0.86rem;
+  cursor: pointer;
+
+  &--active {
+    background: #f1f5f9;
+  }
+
+  &--selected {
+    color: #2563eb;
+    font-weight: 600;
+  }
+
+  &--all {
+    color: #475569;
+  }
+
+  &--disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+.ss-option-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+
+  small {
+    color: #64748b;
+    font-size: 0.74rem;
+    font-weight: 400;
+  }
+}
+
+.ss-option-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ss-check {
+  font-size: 18px;
+  color: #2563eb;
+  flex-shrink: 0;
+}
+
+.ss-empty,
+.ss-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 10px;
+  color: #94a3b8;
+  font-size: 0.82rem;
+
+  .material-icons { font-size: 18px; }
+}
+
+.ss-more {
+  padding: 8px 10px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 0.76rem;
+}

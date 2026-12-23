@@ -2018,12 +2018,17 @@
                 <option [value]="WithdrawalStatus.PAID">Payé</option>
                 <option [value]="WithdrawalStatus.FAILED">Échoué</option>
               </select>
-              <select [(ngModel)]="withdrawalAgencyFilter" (change)="filterWithdrawalRequests()" class="filter-select">
-                <option value="all">Toutes les agences</option>
-                @for (agency of withdrawalAgencyOptions; track agency.id) {
-                <option [value]="agency.id">{{ agency.name }}</option>
-                }
-              </select>
+              <app-search-select
+                class="filter-ss"
+                [options]="withdrawalAgencySelectOptions"
+                [ngModel]="withdrawalAgencyFilter"
+                (ngModelChange)="withdrawalAgencyFilter = $any($event); filterWithdrawalRequests()"
+                allLabel="Toutes les agences"
+                allValue="all"
+                placeholder="Toutes les agences"
+                searchPlaceholder="Rechercher une agence…"
+                ariaLabel="Agence"
+              />
               <input type="date" class="filter-select" [(ngModel)]="withdrawalDateFrom"
                 (change)="filterWithdrawalRequests()" title="Du" />
               <input type="date" class="filter-select" [(ngModel)]="withdrawalDateTo"

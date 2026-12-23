@@ -1,0 +1,253 @@
+<section class="cl">
+  <!-- En-tête -->
+  <header class="cl-head">
+    <div class="cl-title">
+      <span class="cl-title-icon"><i class="material-icons">groups</i></span>
+      <div>
+        <h2>Clients</h2>
+        <p>
+          @if (totalItems) {
+            {{ totalItems }} client{{ totalItems > 1 ? "s" : "" }}{{ hasFilters ? " correspondant aux filtres" : " rattachés à l'agence" }}
+          } @else {
+            Clients rattachés à l'agence
+          }
+        </p>
+      </div>
+    </div>
+    <div class="cl-head-actions">
+      <div class="cl-views" role="group" aria-label="Affichage">
+        <button type="button" class="cl-view" [class.active]="view() === 'table'" [attr.aria-pressed]="view() === 'table'" (click)="setView('table')" title="Vue tableau" aria-label="Vue tableau">
+          <i class="material-icons">table_rows</i>
+        </button>
+        <button type="button" class="cl-view" [class.active]="view() === 'cards'" [attr.aria-pressed]="view() === 'cards'" (click)="setView('cards')" title="Vue cartes" aria-label="Vue cartes">
+          <i class="material-icons">grid_view</i>
+        </button>
+      </div>
+      <button type="button" class="cl-btn cl-btn-ghost" (click)="downloadTemplate.emit()" title="Modèle Excel pour l'import">
+        <i class="material-icons">download</i>Modèle
+      </button>
+      <button type="button" class="cl-btn cl-btn-primary" (click)="importExcel.emit()">
+        <i class="material-icons">upload_file</i>Importer Excel
+      </button>
+    </div>
+  </header>
+
+  <!-- Recherche et filtres, toujours visibles -->
+  <div class="cl-toolbar">
+    <label class="cl-search">
+      <i class="material-icons">search</i>
+      <input
+        #searchInput
+        type="search"
+        placeholder="Nom, email ou téléphone…"
+        [value]="search"
+        (input)="onSearchInput(searchInput.value)"
+        aria-label="Rechercher un client"
+      />
+      @if (search) {
+        <button type="button" class="cl-clear" (click)="clearSearch(searchInput)" aria-label="Effacer la recherche">
+          <i class="material-icons">close</i>
+        </button>
+      }
+    </label>
+    <div class="cl-filter">
+      <app-territory-select
+        [options]="cityOptions"
+        [value]="city === 'all' ? null : city"
+        allLabel="Toutes les villes"
+        placeholder="Ville"
+        ariaLabel="Filtrer par ville"
+        (valueChange)="cityChange.emit($any($event) ?? 'all')"
+      />
+    </div>
+    <div class="cl-filter">
+      <app-territory-select
+        [options]="neighborhoodOptions"
+        [value]="neighborhood === 'all' ? null : neighborhood"
+        allLabel="Tous les quartiers"
+        placeholder="Quartier"
+        ariaLabel="Filtrer par quartier"
+        (valueChange)="neighborhoodChange.emit($any($event) ?? 'all')"
+      />
+    </div>
+    @if (hasFilters) {
+      <button type="button" class="cl-reset" (click)="resetFilters.emit()">
+        <i class="material-icons">filter_alt_off</i>Réinitialiser
+      </button>
+    }
+  </div>
+
+  <!-- Contenu -->
+  @if (loading && !clients.length) {
+    <div class="cl-skeleton">
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="cl-skeleton-row"></div>
+      }
+    </div>
+  } @else if (!clients.length) {
+    <div class="cl-empty">
+      <span class="cl-empty-icon"><i class="material-icons">{{ hasFilters ? "search_off" : "person_add" }}</i></span>
+      @if (hasFilters) {
+        <h3>Aucun client trouvé</h3>
+        <p>Aucun client ne correspond à ces critères.</p>
+        <button type="button" class="cl-btn cl-btn-ghost" (click)="resetFilters.emit()">Réinitialiser les filtres</button>
+      } @else {
+        <h3>Aucun client pour l'instant</h3>
+        <p>Les clients qui souscrivent chez vous apparaîtront ici. Vous pouvez aussi importer une liste depuis Excel.</p>
+        <button type="button" class="cl-btn cl-btn-primary" (click)="importExcel.emit()">
+          <i class="material-icons">upload_file</i>Importer Excel
+        </button>
+      }
+    </div>
+  } @else {
+    <div class="cl-content" [class.is-refreshing]="loading">
+      @if (view() === "table") {
+        <div class="cl-table-wrap">
+          <table class="cl-table">
+            <thead>
+              <tr>
+                <th>Client</th>
+                <th>Téléphone</th>
+                <th>Adresse</th>
+                <th>Abonnement</th>
+                <th class="col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (client of clients; track client._id) {
+                @let contract = shownContract(client);
+                <tr (click)="openClient.emit(client._id)">
+                  <td>
+                    <div class="cl-person">
+                      <span class="cl-avatar" [style.background]="avatarColor(client)">{{ initials(client) }}</span>
+                      <div class="cl-person-info">
+                        <strong>{{ fullName(client) }}</strong>
+                        <span [title]="client.email || ''">{{ client.email || "Pas d'email" }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="cl-nowrap">
+                    @if (client.phone) {
+                      <a class="cl-phone" [href]="'tel:' + client.phone" (click)="$event.stopPropagation()">{{ client.phone }}</a>
+                    } @else {
+                      <span class="cl-muted">—</span>
+                    }
+                  </td>
+                  <td>
+                    @if (address(client)) {
+                      <span class="cl-address"><i class="material-icons">place</i>{{ address(client) }}</span>
+                    } @else {
+                      <span class="cl-muted">—</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="cl-state" [class]="'cl-state st-' + subscriptionState(client)">
+                      <span class="dot"></span>{{ stateLabel(client) }}
+                    </span>
+                    @if (contract) {
+                      <span class="cl-state-sub">
+                        {{ frequencyLabel(contract) }}
+                        @if (contract.startDate) {
+                          {{ frequencyLabel(contract) ? "·" : "" }} depuis le {{ contract.startDate | date: "dd/MM/yyyy" }}
+                        }
+                      </span>
+                    }
+                  </td>
+                  <td class="col-actions">
+                    <div class="cl-actions">
+                      <button type="button" class="cl-icon-btn" title="Voir la fiche" aria-label="Voir la fiche" (click)="$event.stopPropagation(); openClient.emit(client._id)">
+                        <i class="material-icons">visibility</i>
+                      </button>
+                      <button type="button" class="cl-icon-btn" title="Historique des collectes" aria-label="Historique des collectes" (click)="$event.stopPropagation(); openHistory.emit(client._id)">
+                        <i class="material-icons">history</i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <div class="cl-grid">
+          @for (client of clients; track client._id) {
+            @let contract = shownContract(client);
+            <article class="cl-card">
+              <div class="cl-card-head">
+                <span class="cl-avatar lg" [style.background]="avatarColor(client)">{{ initials(client) }}</span>
+                <div class="cl-person-info">
+                  <strong>{{ fullName(client) }}</strong>
+                  <span class="cl-state" [class]="'cl-state st-' + subscriptionState(client)">
+                    <span class="dot"></span>{{ stateLabel(client) }}
+                  </span>
+                </div>
+              </div>
+              <ul class="cl-card-lines">
+                <li><i class="material-icons">mail_outline</i><span [title]="client.email || ''">{{ client.email || "Pas d'email" }}</span></li>
+                <li>
+                  <i class="material-icons">call</i>
+                  @if (client.phone) {
+                    <a class="cl-phone" [href]="'tel:' + client.phone">{{ client.phone }}</a>
+                  } @else {
+                    <span class="cl-muted">—</span>
+                  }
+                </li>
+                <li><i class="material-icons">place</i><span>{{ address(client) || "—" }}</span></li>
+                @if (contract) {
+                  <li>
+                    <i class="material-icons">event_repeat</i>
+                    <span>
+                      {{ frequencyLabel(contract) || "Contrat" }}
+                      @if (contract.startDate) {
+                        · depuis le {{ contract.startDate | date: "dd/MM/yyyy" }}
+                      }
+                    </span>
+                  </li>
+                }
+              </ul>
+              <div class="cl-card-foot">
+                <button type="button" class="cl-btn cl-btn-ghost sm" (click)="openHistory.emit(client._id)">
+                  <i class="material-icons">history</i>Historique
+                </button>
+                <button type="button" class="cl-btn cl-btn-soft sm" (click)="openClient.emit(client._id)">
+                  Voir la fiche<i class="material-icons">chevron_right</i>
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+
+      <!-- Pagination -->
+      <footer class="cl-pager">
+        <div class="cl-pager-info">
+          <span>{{ rangeStart }}–{{ rangeEnd }} sur <strong>{{ totalItems }}</strong></span>
+          <label class="cl-per-page">
+            <select (change)="perPageChange.emit(+$any($event.target).value)" aria-label="Clients par page">
+              @for (n of perPageOptions; track n) {
+                <option [value]="n" [selected]="perPage === n">{{ n }} par page</option>
+              }
+            </select>
+          </label>
+        </div>
+        @if (totalPages > 1) {
+          <nav class="cl-pages" aria-label="Pagination">
+            <button type="button" class="cl-page" [disabled]="page === 1" (click)="goTo(page - 1)" aria-label="Page précédente">
+              <i class="material-icons">chevron_left</i>
+            </button>
+            @for (p of pages; track $index) {
+              @if (p === null) {
+                <span class="cl-ellipsis">…</span>
+              } @else {
+                <button type="button" class="cl-page" [class.active]="p === page" [attr.aria-current]="p === page ? 'page' : null" (click)="goTo(p)">{{ p }}</button>
+              }
+            }
+            <button type="button" class="cl-page" [disabled]="page === totalPages" (click)="goTo(page + 1)" aria-label="Page suivante">
+              <i class="material-icons">chevron_right</i>
+            </button>
+          </nav>
+        }
+      </footer>
+    </div>
+  }
+</section>

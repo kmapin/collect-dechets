@@ -1,4 +1,4 @@
-import { Component, OnInit, signal, computed, inject, OnDestroy, effect } from '@angular/core';
+import { Component, OnInit, signal, computed, inject, OnDestroy, effect, untracked } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
@@ -61,9 +61,30 @@ export class PlanningDashboard implements OnInit, OnDestroy {
   private websocketService = inject(Webstockets);
   private planningUpdateSub?: Subscription;
 
-  isLoading = signal(true);
+  /** Squelette tant que le premier chargement des plannings n'a pas abouti (succès ou erreur).
+   * Dérivé de l'état réel du service : plus de délai fixe qui affichait des graphiques vides
+   * quand l'API répondait après 1,2 s. */
+  isLoading = computed(() => this.planningService.loading() && !this.planningService.plannings().length);
+
+  /** Totaux affichés au centre/à la place des donuts quand il n'y a rien à tracer. */
+  typeTotal = computed(() => Object.values(this.planningService.planningsByType()).reduce((s, n) => s + n, 0));
+  statusTotal = computed(() => Object.values(this.planningService.planningsByStatus()).reduce((s, n) => s + n, 0));
 
   constructor() {
+    // Graphiques et derniers plannings recalculés dès que les données du service changent
+    // (chargement initial, rechargement temps réel, changement d'agence…).
+    effect(() => {
+      this.planningService.planningsByType();
+      this.planningService.planningsByStatus();
+      this.planningService.teamWorkload();
+      untracked(() => this._initCharts());
+    });
+
+    effect(() => {
+      const recent = this.planningService.getRecentPlannings(6);
+      untracked(() => this.recentPlannings.set(recent));
+    });
+
     effect(() => {
       const err = this.planningService.error();
       if (err) {
@@ -179,13 +200,6 @@ export class PlanningDashboard implements OnInit, OnDestroy {
     this.teamService.loadTeams();
     this.planningService.loadPlannings();
 
-
-    setTimeout(() => {
-      this.recentPlannings.set(this.planningService.getRecentPlannings(6));
-      this.isLoading.set(false);
-      this._initCharts();
-    }, 1200);
-
     // TEMPS-REEL-WEBSOCKET.md §5 — remplace le `setInterval` 30s (aveugle,
     // pollait même sans aucun changement) par un rechargement déclenché par
     // le même type 'Planning' que les autres écrans (demandeCollecte.js,
@@ -193,11 +207,9 @@ export class PlanningDashboard implements OnInit, OnDestroy {
     // d'un planning/collecte).
     this.planningUpdateSub = this.websocketService.onNewNotification().subscribe((notification: SocketNotification) => {
       if (notification?.type === 'Planning') {
+        // Les effets du constructeur rafraîchissent graphiques et liste à l'arrivée des données.
         this.planningService.loadPlannings();
-        setTimeout(() => {
-          this.recentPlannings.set(this.planningService.getRecentPlannings(6));
-          this._initCharts();
-        }, 800);
+        this.planningService.loadStats();
       }
     });
   }

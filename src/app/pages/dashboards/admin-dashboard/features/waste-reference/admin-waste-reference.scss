@@ -1,3 +1,5 @@
+@use '../../../../../shared/styles/list-actions' as la;
+
 // .page-header / .page-title / .page-subtitle / .container sont globales (src/styles.scss).
 
 .header-content {
@@ -169,15 +171,4 @@
   &.on { background: #e8f5e9; color: #2e7d32; }
 }
 
-.icon-btn {
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  color: #546e7a;
-  padding: 6px;
-  border-radius: 6px;
-
-  &:hover:not(:disabled) { background: #eceff1; }
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
-  &.danger { color: #c62828; }
-}
+.icon-btn { @include la.list-action-btn; }

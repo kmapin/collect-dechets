@@ -1,3 +1,5 @@
+@use '../../../../../shared/styles/list-actions' as la;
+
 
 .fin-contracts {
   &__header {
@@ -176,33 +178,7 @@
   }
 
   &__action-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border: none;
-    background: #f1f5f9;
-    border-radius: 8px;
-    color: #475569;
-    cursor: pointer;
-    text-decoration: none;
-
-    i {
-      font-size: 1.1rem;
-    }
-
-    &:hover {
-      background: #e2e8f0;
-    }
-
-    &--danger {
-      color: #dc2626;
-
-      &:hover {
-        background: #fee2e2;
-      }
-    }
+    @include la.list-action-btn;
   }
 
   &__empty {
@@ -313,6 +289,13 @@
       font-weight: 600;
       color: #64748b;
       margin-bottom: 0.3rem;
+    }
+
+    // Plan tarifaire : liste avec recherche, même gabarit que les champs voisins.
+    .fin-contracts__ss {
+      --ss-height: 38px;
+      --ss-radius: 10px;
+      --ss-font-size: 0.85rem;
     }
 
     select,

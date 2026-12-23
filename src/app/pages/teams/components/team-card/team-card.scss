@@ -1,3 +1,5 @@
+@use '../../../../shared/styles/list-actions' as la;
+
 
 .tc-root {
   background: #fff;
@@ -108,18 +110,12 @@
   border-top: 1px solid #f8fafc;
   margin-top: 12px;
 }
+// Pied de carte : boutons répartis sur la largeur, même modèle que les actions de liste.
 .tca-btn {
-  flex: 1;
-  height: 32px;
-  border-radius: 6px;
-  background: #f8fafc;
-  color: #64748b;
-  border: 1px solid #e2e8f0;
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer;
-  transition: all .15s;
-  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  @include la.list-action-btn;
 
-  &:hover { background: #3b82f6; color: #fff; border-color: #3b82f6; }
-  &--danger:hover { background: #ef4444; color: #fff; border-color: #ef4444; }
+  & {
+    flex: 1;
+    width: auto;
+  }
 }

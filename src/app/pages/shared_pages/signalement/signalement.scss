@@ -1,3 +1,5 @@
+@use '../../../shared/styles/list-actions' as la;
+
 
 .sig-container {
   background: #ffffff;
@@ -200,38 +202,17 @@
 
 /* ---- Action icon buttons ---- */
 .sig-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  justify-content: flex-end;
+  @include la.list-actions(flex-end);
 }
 
+// Modèle unique des boutons d'action de liste ; la variante ne colore que le survol.
 .sig-action-btn {
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 7px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.12s ease;
-  flex-shrink: 0;
+  @include la.list-action-btn;
+
+  &--orange {
+    @include la.list-action-hover(#ea580c, #fff7ed, #fed7aa);
+  }
 }
-
-.sig-action-btn .material-icons { font-size: 15px; }
-
-.sig-action-btn--blue  { background: #eff6ff; color: #2563eb; }
-.sig-action-btn--blue:hover  { background: #dbeafe; }
-
-.sig-action-btn--orange { background: #fff7ed; color: #ea580c; }
-.sig-action-btn--orange:hover { background: #ffedd5; }
-
-.sig-action-btn--green { background: #f0fdf4; color: #16a34a; }
-.sig-action-btn--green:hover { background: #dcfce7; }
-
-.sig-action-btn--gray  { background: #f9fafb; color: #6b7280; border: 1px solid #e5e7eb; }
-.sig-action-btn--gray:hover  { background: #f3f4f6; color: #374151; }
 
 .sig-cards {
   display: grid;

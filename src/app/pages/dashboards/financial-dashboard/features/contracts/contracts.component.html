@@ -258,10 +258,16 @@
         <div class="fin-contracts__form-row">
           <div class="fin-contracts__form-group">
             <label for="contract-pricing">Plan tarifaire</label>
-            <select id="contract-pricing" [ngModel]="newContrat().pricingId" (ngModelChange)="setPricingId($event)">
-              <option value="">Sélectionner un plan</option>
-              <option *ngFor="let tarif of tariffs()" [value]="tarif._id">{{ tarif.planType }} — {{ tarif.price }} FCFA</option>
-            </select>
+            <app-search-select
+              class="fin-contracts__ss"
+              appearance="form"
+              inputId="contract-pricing"
+              [options]="tariffOptions()"
+              [ngModel]="newContrat().pricingId"
+              (ngModelChange)="setPricingId($any($event) ?? '')"
+              placeholder="Sélectionner un plan"
+              searchPlaceholder="Rechercher un plan tarifaire…"
+            />
           </div>
 
           <div class="fin-contracts__form-group">

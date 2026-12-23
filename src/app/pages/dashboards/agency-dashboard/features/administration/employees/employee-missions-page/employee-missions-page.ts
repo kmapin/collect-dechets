@@ -22,6 +22,7 @@ import { ScrollLockDirective } from '../../../../../../../shared/scroll-lock.dir
 import { dashboardLabelForRole, dashboardRouteForRole } from '../../../../../../../shared/notification-route.util';
 import { withBreadcrumbTrail } from '../../../../../../../shared/breadcrumb-trail.util';
 import { aLaPermissionAdministration } from '../../models/administration-permission';
+import { SearchSelectComponent, SearchSelectOption } from '../../../../../../../shared/search-select/search-select';
 
 export type MissionsPeriode = '7' | '30' | '90' | 'all' | 'custom';
 
@@ -50,7 +51,7 @@ export function jourLocal(d: Date): string {
 @Component({
   selector: 'app-employee-missions-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, Breadcrumb, ScrollLockDirective, EmployeeForm],
+  imports: [CommonModule, FormsModule, Breadcrumb, ScrollLockDirective, EmployeeForm, SearchSelectComponent],
   templateUrl: './employee-missions-page.html',
   styleUrl: './employee-missions-page.scss',
 })
@@ -125,6 +126,16 @@ export class EmployeeMissionsPage implements OnInit, OnDestroy {
   readonly total = computed(() => this.result()?.pagination.total ?? 0);
   readonly totalPages = computed(() => Math.max(1, this.result()?.pagination.pages ?? 1));
   readonly teams = computed(() => this.summary()?.teams ?? []);
+  readonly teamOptions = computed<SearchSelectOption[]>(() =>
+    this.teams().map((t) => ({ value: t._id, label: t.name, color: t.color || undefined })),
+  );
+  readonly agentOptions = computed<SearchSelectOption[]>(() =>
+    this.agents().map((a) => ({
+      value: a._id,
+      label: `${a.lastName} ${a.firstName}`,
+      sublabel: [a.role === 'manager' ? 'Manager' : 'Collecteur', a.phone].filter(Boolean).join(' · '),
+    })),
+  );
 
   readonly tauxRealisation = computed(() => {
     const c = this.summary()?.collectes;

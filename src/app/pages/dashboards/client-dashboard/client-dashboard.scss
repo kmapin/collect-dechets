@@ -1,3 +1,5 @@
+@use '../../../shared/styles/list-actions' as la;
+
 .client-dashboard {
   min-height: 100vh;
   background: var(--light-gray);
@@ -405,22 +407,11 @@
 }
 
 .action-btn {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
-  background: var(--white);
-  border: 1px solid var(--medium-gray);
-  border-radius: 6px;
-  color: var(--text-primary);
-  font-size: 0.8rem;
-  cursor: pointer;
-  transition: all 0.3s ease;
+  @include la.list-action-btn;
 }
 
-.action-btn:hover {
-  border-color: var(--primary-color);
-  color: var(--primary-color);
+.col-actions .action-btn + .action-btn {
+  margin-left: 4px;
 }
 
 .filter-controls {

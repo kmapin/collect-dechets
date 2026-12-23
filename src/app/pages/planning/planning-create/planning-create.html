@@ -127,12 +127,17 @@
                     </div>
                     <div class="gcs-field-group">
                       <label>Quartier / Zone</label>
-                      <select (change)="onIcsNeighborhoodChange($any($event.target).value)">
-                        <option value="all" [selected]="icsNeighborhood() === 'all'">Tous les quartiers</option>
-                        @for (n of icsNeighborhoodOptions(); track n) {
-                          <option [value]="n" [selected]="icsNeighborhood() === n">{{ n }}</option>
-                        }
-                      </select>
+                      <app-search-select
+                        class="gcs-ss"
+                        [options]="toSearchOptions(icsNeighborhoodOptions())"
+                        [value]="icsNeighborhood()"
+                        (valueChange)="onIcsNeighborhoodChange($any($event) ?? 'all')"
+                        allLabel="Tous les quartiers"
+                        allValue="all"
+                        placeholder="Tous les quartiers"
+                        searchPlaceholder="Rechercher un quartier…"
+                        ariaLabel="Quartier / Zone"
+                      />
                     </div>
                     <button type="button" class="gcs-reset-btn" (click)="resetIcsFilters()">
                       <mat-icon>restart_alt</mat-icon>Réinitialiser les filtres
@@ -286,14 +291,17 @@
                       @if (clientServiceLocations().length > 1) {
                         <div class="form-group">
                           <label>Pour quel lieu de ce client ?</label>
-                          <select class="form-control"
-                                  [value]="selectedServiceLocationId() ?? ''"
-                                  (change)="selectServiceLocation($any($event.target).value)">
-                            <option value="">Lieu principal (par défaut)</option>
-                            @for (lieu of clientServiceLocations(); track lieu._id) {
-                              <option [value]="lieu._id">{{ lieu.name }} — {{ lieu.address.neighborhood }}</option>
-                            }
-                          </select>
+                          <app-search-select
+                            class="pc-ss-form"
+                            appearance="form"
+                            [options]="serviceLocationOptions()"
+                            [value]="selectedServiceLocationId() ?? ''"
+                            (valueChange)="selectServiceLocation($any($event) ?? '')"
+                            allLabel="Lieu principal (par défaut)"
+                            placeholder="Lieu principal (par défaut)"
+                            searchPlaceholder="Rechercher un lieu (nom, quartier)…"
+                            ariaLabel="Lieu du client"
+                          />
                         </div>
                       }
                     } @else {
@@ -414,12 +422,17 @@
                       </div>
                       <div class="gcs-field-group">
                         <label>Quartier / Zone</label>
-                        <select (change)="onGcsNeighborhoodChange($any($event.target).value)">
-                          <option value="all" [selected]="gcsNeighborhood() === 'all'">Tous les quartiers</option>
-                          @for (n of gcsNeighborhoodOptions(); track n) {
-                            <option [value]="n" [selected]="gcsNeighborhood() === n">{{ n }}</option>
-                          }
-                        </select>
+                        <app-search-select
+                          class="gcs-ss"
+                          [options]="toSearchOptions(gcsNeighborhoodOptions())"
+                          [value]="gcsNeighborhood()"
+                          (valueChange)="onGcsNeighborhoodChange($any($event) ?? 'all')"
+                          allLabel="Tous les quartiers"
+                          allValue="all"
+                          placeholder="Tous les quartiers"
+                          searchPlaceholder="Rechercher un quartier…"
+                          ariaLabel="Quartier / Zone"
+                        />
                       </div>
                       <button type="button" class="gcs-reset-btn" (click)="resetGcsFilters()">
                         <mat-icon>restart_alt</mat-icon>Réinitialiser les filtres
@@ -916,14 +929,17 @@
               <!-- Sélecteur : assigner ou changer l'équipe -->
               <div class="team-add-row">
                 <mat-icon>{{ selectedTeamId() && !multiTeamAllowed() ? 'swap_horiz' : 'add_circle_outline' }}</mat-icon>
-                <select class="form-inp team-add-select" #addSel
-                        [disabled]="teamSaving()"
-                        (change)="addTeamChip(addSel.value); addSel.value = ''">
-                  <option value="">— {{ !selectedTeamId() ? 'Sélectionner une équipe' : (multiTeamAllowed() ? 'Ajouter une équipe' : 'Changer l\'équipe') }} —</option>
-                  @for (t of availableTeamsToAdd(); track t._id) {
-                    <option [value]="t._id">{{ t.name }} ({{ t.members?.length ?? 0 }} membres)</option>
-                  }
-                </select>
+                <app-search-select
+                  class="team-add-select"
+                  [options]="teamAddOptions()"
+                  [keepSelection]="false"
+                  [disabled]="teamSaving()"
+                  (valueChange)="addTeamChip($any($event))"
+                  [placeholder]="!selectedTeamId() ? 'Sélectionner une équipe' : (multiTeamAllowed() ? 'Ajouter une équipe' : 'Changer l\'équipe')"
+                  searchPlaceholder="Rechercher une équipe…"
+                  emptyText="Aucune autre équipe disponible"
+                  ariaLabel="Équipe"
+                />
                 @if (teamSaving()) {
                   <mat-icon class="spin" style="color:#8b5cf6">sync</mat-icon>
                 }

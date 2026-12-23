@@ -2,6 +2,7 @@ import { Component, OnInit, ViewChild, ElementRef } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
+import { SearchSelectComponent, toSearchOptions } from "../../../shared/search-select/search-select";
 import { CollectionService } from "../../../services/collection.service";
 import { NotificationService } from "../../../services/notification.service";
 import { AuthService } from "../../../services/auth.service";
@@ -76,7 +77,7 @@ const INCIDENT_TYPE_TO_SIGNALEMENT_TYPE: Record<string, CreateSignalementPayload
 
 @Component({
   selector: 'app-collector-dashboard',
-  imports: [CommonModule, FormsModule, RouterModule, ZXingScannerModule, ScrollLockDirective],
+  imports: [CommonModule, FormsModule, RouterModule, ZXingScannerModule, ScrollLockDirective, SearchSelectComponent],
   templateUrl: './collector-dashboard.html',
   styleUrl: './collector-dashboard.css'
 })
@@ -113,6 +114,7 @@ export class CollectorDashboard  implements OnInit {
 
   // Collections data
   collectionPoints: CollectionPoint[] = [];
+  readonly toSearchOptions = toSearchOptions;
   currentCollectionIndex = 0;
   currentCollection: CollectionPoint | null = null;
   currentDestination: any = null;

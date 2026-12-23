@@ -1,3 +1,5 @@
+@use '../../../shared/styles/list-actions' as la;
+
 :host {
   display: block;
 }
@@ -47,6 +49,20 @@
     &::placeholder {
       color: var(--territorial-text-muted);
     }
+  }
+}
+
+// Filtre pays : liste avec recherche (app-search-select), même gabarit que .filter-select.
+.filter-ss {
+  --ss-height: 44px;
+  --ss-radius: 8px;
+  --ss-font-size: 13px;
+  width: 220px;
+  max-width: 100%;
+
+  @media (max-width: 768px) {
+    flex: 1 1 180px;
+    width: auto;
   }
 }
 
@@ -208,9 +224,15 @@
   stroke: #cbd5e1;
 }
 
+// Actions de ligne : modèle unique des boutons d'action de liste (prime sur le
+// .icon-btn générique de decoupage-layout, qui sert aussi aux barres d'outils).
 .actions-cell {
   .icon-btn {
-    text-decoration: none;
+    @include la.list-action-btn;
+  }
+
+  .icon-btn + .icon-btn {
+    margin-left: 4px;
   }
 }
 

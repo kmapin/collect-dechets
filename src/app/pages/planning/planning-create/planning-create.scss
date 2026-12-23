@@ -1,3 +1,5 @@
+@use '../../../shared/styles/list-actions' as la;
+
 
 $green:    #16a34a;
 $green-l:  #22c55e;
@@ -512,15 +514,8 @@ $tr: .2s ease;
   &:hover:not(.selected) { border-color: $text-3; background: $surface; }
 }
 
-.eg-actions { display: flex; gap: 4px; flex-shrink: 0; }
-.eg-action-btn {
-  width: 30px; height: 30px; border-radius: 8px; border: none; background: transparent;
-  display: flex; align-items: center; justify-content: center; cursor: pointer;
-  color: $text-3; transition: background .15s, color .15s;
-  mat-icon { font-size: 18px; width: 18px; height: 18px; }
-  &:hover { background: #eff6ff; color: #3b82f6; }
-  &--danger:hover { background: #fee2e2; color: #dc2626; }
-}
+.eg-actions { @include la.list-actions; flex-shrink: 0; }
+.eg-action-btn { @include la.list-action-btn; }
 
 /* Panneau de gestion des membres — ajout/retrait de clients d'un groupe existant */
 .eg-manage-panel {
@@ -1379,7 +1374,24 @@ $tr: .2s ease;
 }
 .team-add-select {
   flex: 1; max-width: 360px;
-  &:disabled { opacity: .55; cursor: not-allowed; }
+  --ss-height: 48px;
+  --ss-font-size: 13.5px;
+}
+
+// Lieu du client : même gabarit que .form-inp (13.5px, rayon 10px).
+.pc-ss-form {
+  --ss-height: 50px;
+  --ss-radius: 10px;
+  --ss-font-size: 13.5px;
+}
+
+// Filtre quartier de la grille de sélection des clients.
+.gcs-ss {
+  --ss-height: 36px;
+  --ss-radius: 8px;
+  --ss-font-size: 13px;
+  width: 100%;
+  min-width: 0;
 }
 
 /* ── Conflict banner (step 6) ───────────────────────────────── */

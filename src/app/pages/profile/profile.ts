@@ -18,6 +18,7 @@ import { TerritoryHttpService } from "../../services/territory-http.service";
 import { SharedService } from "../../services/shared-service";
 import { PhoneInputDirective } from "../../shared/phone-input.directive";
 import { TerritorySelectComponent, toTerritoryOptions } from "../../shared/territory-select/territory-select";
+import { toSearchOptions } from "../../shared/search-select/search-select";
 import { forkJoin } from "rxjs";
 import { PersonalDataPanel } from "../../shared/personal-data-panel/personal-data-panel";
 
@@ -29,6 +30,8 @@ import { PersonalDataPanel } from "../../shared/personal-data-panel/personal-dat
 })
 export class Profile implements OnInit, OnDestroy {
   readonly toTerritoryOptions = toTerritoryOptions;
+  /** Options mises en cache, valeurs en chaîne (comme selectedCountryId). */
+  readonly toSearchOptions = toSearchOptions;
 
   userData: RegisterUserData = {
     _id: "",

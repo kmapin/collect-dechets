@@ -7,6 +7,7 @@ import { TypeBadgeComponent } from '../../../shared/decoupage-territorial/type-b
 import { formatDate } from '../services/territorial-utils';
 import { Search, Plus, Eye, Pencil, ChevronLeft, ChevronRight, RefreshCw, Map as MapIcon } from 'lucide-angular';
 import { IconComponent } from '../../../shared/decoupage-territorial//icon.component';
+import { SearchSelectComponent, toSearchOptions } from '../../../shared/search-select/search-select';
 
 @Component({
   selector: 'app-units-list',
@@ -16,6 +17,7 @@ import { IconComponent } from '../../../shared/decoupage-territorial//icon.compo
     PageHeaderComponent,
     TypeBadgeComponent,
     IconComponent,
+    SearchSelectComponent,
   ],
   templateUrl: './units-list.component.html',
   styleUrl: './units-list.component.scss',
@@ -27,6 +29,7 @@ export class UnitsListComponent {
   error = signal<string | null>(null);
 
   countries: TerritorialUnit[] = [];
+  readonly toSearchOptions = toSearchOptions;
   selectedCountry = signal('');
   searchText = signal('');
   selectedType = signal('');

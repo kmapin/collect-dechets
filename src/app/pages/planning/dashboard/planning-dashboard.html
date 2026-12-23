@@ -92,7 +92,14 @@
           </div>
         </div>
         <div class="chart-body donut-chart">
-          <p-chart type="doughnut" [data]="typeChartData" [options]="typeChartOptions" />
+          @if (typeTotal()) {
+            <p-chart type="doughnut" [data]="typeChartData" [options]="typeChartOptions" />
+          } @else {
+            <div class="chart-empty">
+              <mat-icon aria-hidden="true">donut_large</mat-icon>
+              <span>Aucun planning à répartir</span>
+            </div>
+          }
         </div>
       </div>
 
@@ -141,7 +148,14 @@
           <span class="chart-title">Plannings par statut</span>
         </div>
         <div class="chart-body donut-chart">
-          <p-chart type="doughnut" [data]="statusChartData" [options]="statusChartOptions" />
+          @if (statusTotal()) {
+            <p-chart type="doughnut" [data]="statusChartData" [options]="statusChartOptions" />
+          } @else {
+            <div class="chart-empty">
+              <mat-icon aria-hidden="true">donut_large</mat-icon>
+              <span>Aucun planning à répartir</span>
+            </div>
+          }
         </div>
       </div>
 

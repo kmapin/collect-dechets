@@ -1,3 +1,5 @@
+@use '../../../../../../../shared/styles/list-actions' as la;
+
 $blue: #2563eb;
 $border: #e2e8f0;
 $text: #0f172a;
@@ -236,37 +238,14 @@ $muted: #64748b;
   margin-left: auto;
 }
 
+// Sélecteur d'agent / d'équipe : app-search-select (liste avec recherche).
 .mp-agent-switch {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
+  --ss-height: 40px;
+  width: 240px;
+}
 
-  .material-icons {
-    position: absolute;
-    left: 10px;
-    font-size: 18px;
-    color: #94a3b8;
-    pointer-events: none;
-  }
-
-  select {
-    height: 40px;
-    max-width: 240px;
-    padding: 0 12px 0 34px;
-    border: 1px solid $border;
-    border-radius: 10px;
-    background: #fff;
-    color: #334155;
-    font: inherit;
-    font-size: 0.88rem;
-    cursor: pointer;
-
-    &:focus {
-      outline: none;
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
-    }
-  }
+.mp-ss {
+  min-width: 190px;
 }
 
 // ── Indicateurs ─────────────────────────────────────────────────────────────────────
@@ -803,37 +782,11 @@ $muted: #64748b;
 }
 
 .mp-actions {
-  display: inline-flex;
-  gap: 4px;
+  @include la.list-actions;
 }
 
 .mp-action {
-  width: 34px;
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid $border;
-  border-radius: 8px;
-  background: #fff;
-  color: #475569;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-
-  .material-icons {
-    font-size: 18px;
-  }
-
-  &:hover:not(:disabled) {
-    background: #eff6ff;
-    border-color: #bfdbfe;
-    color: $blue;
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+  @include la.list-action-btn;
 }
 
 .mp-empty {

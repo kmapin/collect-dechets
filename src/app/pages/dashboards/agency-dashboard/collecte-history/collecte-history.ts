@@ -15,6 +15,7 @@ import { ScrollLockDirective } from '../../../../shared/scroll-lock.directive';
 import { dashboardLabelForRole, dashboardRouteForRole } from '../../../../shared/notification-route.util';
 import { withBreadcrumbTrail } from '../../../../shared/breadcrumb-trail.util';
 import { resolvePhotoUrl } from '../../../../shared/photo-url.util';
+import { SearchSelectComponent, SearchSelectOption } from '../../../../shared/search-select/search-select';
 
 type Periode = '7' | '30' | '90' | 'all' | 'custom';
 type StatusFilter = NonNullable<CollecteHistoryFilters['status']>;
@@ -55,7 +56,7 @@ const isoDay = (d: Date) => {
 @Component({
   selector: 'app-collecte-history',
   standalone: true,
-  imports: [CommonModule, FormsModule, Breadcrumb, ScrollLockDirective],
+  imports: [CommonModule, FormsModule, Breadcrumb, ScrollLockDirective, SearchSelectComponent],
   templateUrl: './collecte-history.html',
   styleUrl: './collecte-history.scss',
 })
@@ -100,6 +101,9 @@ export class CollecteHistory implements OnInit, OnDestroy {
   totalPages = signal(1);
   stats = signal<CollecteHistoryStats | null>(null);
   teams = signal<any[]>([]);
+  teamOptions = computed<SearchSelectOption[]>(() =>
+    this.teams().map((t) => ({ value: t._id, label: t.name, color: t.color || undefined })),
+  );
   loading = signal(false);
   exporting = signal(false);
   error = signal<string | null>(null);

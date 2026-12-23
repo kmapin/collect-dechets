@@ -27,6 +27,7 @@ import { dashboardRouteForRole, dashboardLabelForRole } from '../../../shared/no
 import { ConfirmDialogService } from '../../../services/confirm-dialog.service';
 import { ServiceLocationService } from '../../../services/service-location.service';
 import { ServiceLocation } from '../../../models/service-location.model';
+import { SearchSelectComponent, SearchSelectOption, toSearchOptions } from '../../../shared/search-select/search-select';
 
 // ── Local interfaces ────────────────────────────────────────────
 interface StepDef {
@@ -68,6 +69,7 @@ interface ClientOpt {
     ZoneSelectorComponent,
     TeamConflictDetectorComponent,
     Breadcrumb,
+    SearchSelectComponent,
   ],
   templateUrl: './planning-create.html',
   styleUrl: './planning-create.scss',
@@ -394,6 +396,21 @@ export class PlanningCreate implements OnInit {
 
   availableTeamsToAdd = computed<TeamApi[]>(() =>
     this.apiTeams().filter(t => !this.selectedTeamIds().includes(t._id))
+  );
+  readonly toSearchOptions = toSearchOptions;
+  /** Sélecteurs avec recherche (app-search-select). */
+  teamAddOptions = computed<SearchSelectOption[]>(() =>
+    this.availableTeamsToAdd().map(t => {
+      const n = t.members?.length ?? 0;
+      return { value: t._id, label: t.name, sublabel: `${n} membre${n > 1 ? 's' : ''}` };
+    })
+  );
+  serviceLocationOptions = computed<SearchSelectOption[]>(() =>
+    this.clientServiceLocations().map(l => ({
+      value: l._id,
+      label: l.name,
+      sublabel: l.address?.neighborhood || undefined,
+    }))
   );
 
   isTeamConflicting(id: string): boolean { return this.conflictingTeamIds().includes(id); }

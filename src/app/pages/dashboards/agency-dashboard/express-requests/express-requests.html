@@ -1,0 +1,419 @@
+<section class="xp">
+  <!-- En-tête -->
+  <header class="xp-head">
+    <div class="xp-title">
+      <span class="xp-title-icon"><i class="material-icons">bolt</i></span>
+      <div>
+        <h2>Demandes de collecte express</h2>
+        <p>Passages ponctuels demandés par vos clients, en dehors de leur planning habituel.</p>
+      </div>
+    </div>
+    <div class="xp-head-actions">
+      <div class="xp-views" role="group" aria-label="Affichage">
+        <button type="button" class="xp-view" [class.active]="view() === 'table'" [attr.aria-pressed]="view() === 'table'" (click)="setView('table')" title="Vue tableau" aria-label="Vue tableau">
+          <i class="material-icons">table_rows</i>
+        </button>
+        <button type="button" class="xp-view" [class.active]="view() === 'cards'" [attr.aria-pressed]="view() === 'cards'" (click)="setView('cards')" title="Vue cartes" aria-label="Vue cartes">
+          <i class="material-icons">view_agenda</i>
+        </button>
+      </div>
+      <button type="button" class="xp-refresh" (click)="reload()" [disabled]="loading()" title="Actualiser">
+        <i class="material-icons" [class.spin]="loading()">refresh</i>
+        Actualiser
+      </button>
+    </div>
+  </header>
+
+  <!-- Indicateurs : ce qui attend une action -->
+  <div class="xp-kpis">
+    <button type="button" class="xp-kpi k-pending" [class.active]="filter() === 'pending'" (click)="setFilter('pending')">
+      <span class="xp-kpi-icon"><i class="material-icons">hourglass_top</i></span>
+      <span class="xp-kpi-body">
+        <strong>{{ counts().pending }}</strong>
+        <span>À traiter</span>
+      </span>
+    </button>
+    <button type="button" class="xp-kpi k-assign" (click)="setFilter('accepted')">
+      <span class="xp-kpi-icon"><i class="material-icons">groups</i></span>
+      <span class="xp-kpi-body">
+        <strong>{{ counts().to_assign }}</strong>
+        <span>Équipe à affecter</span>
+      </span>
+    </button>
+    <button type="button" class="xp-kpi k-plan" (click)="setFilter('accepted')">
+      <span class="xp-kpi-icon"><i class="material-icons">event_available</i></span>
+      <span class="xp-kpi-body">
+        <strong>{{ counts().to_plan }}</strong>
+        <span>Planning à créer</span>
+      </span>
+    </button>
+    <button type="button" class="xp-kpi k-done" (click)="setFilter('accepted')">
+      <span class="xp-kpi-icon"><i class="material-icons">task_alt</i></span>
+      <span class="xp-kpi-body">
+        <strong>{{ counts().done }}</strong>
+        <span>Suivi complet</span>
+      </span>
+    </button>
+  </div>
+
+  <!-- Barre d'outils : statuts + recherche -->
+  <div class="xp-toolbar">
+    <div class="xp-tabs" role="tablist" aria-label="Filtrer par statut">
+      @for (f of filters; track f.id) {
+        <button
+          type="button"
+          role="tab"
+          class="xp-tab"
+          [class.active]="filter() === f.id"
+          [attr.aria-selected]="filter() === f.id"
+          (click)="setFilter(f.id)"
+        >
+          {{ f.label }}
+          <span class="xp-tab-count">{{ counts()[f.id] }}</span>
+        </button>
+      }
+    </div>
+    <div class="xp-toolbar-right">
+      <label class="xp-search">
+        <i class="material-icons">search</i>
+        <input
+          type="search"
+          placeholder="Client, téléphone, quartier, déchet…"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+          aria-label="Rechercher une demande"
+        />
+      </label>
+    </div>
+  </div>
+
+  <!-- Liste -->
+  @if (loading() && !loaded()) {
+    <app-loading-spinner message="Chargement des demandes..." size="medium"></app-loading-spinner>
+  } @else if (visible().length === 0) {
+    <div class="xp-empty">
+      <span class="xp-empty-icon"><i class="material-icons">{{ search() ? "search_off" : "local_shipping" }}</i></span>
+      @if (search()) {
+        <h3>Aucun résultat</h3>
+        <p>Aucune demande ne correspond à « {{ search() }} ».</p>
+        <button type="button" class="xp-btn xp-btn-ghost" (click)="search.set('')">Effacer la recherche</button>
+      } @else if (filter() === "pending") {
+        <h3>Tout est traité</h3>
+        <p>Aucune demande en attente. Les nouvelles demandes apparaîtront ici automatiquement.</p>
+      } @else {
+        <h3>Aucune demande</h3>
+        <p>Aucune demande dans cette catégorie pour l'instant.</p>
+      }
+    </div>
+  } @else if (view() === "table") {
+    <div class="xp-table-wrap" [class.is-refreshing]="loading()">
+      <table class="xp-table">
+        <thead>
+          <tr>
+            <th>Client</th>
+            <th>Déchets</th>
+            <th>Lieu</th>
+            <th>Date souhaitée</th>
+            <th>Reçue</th>
+            <th>Statut</th>
+            <th class="col-actions">Suivi / actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of visible(); track d._id) {
+            @let st = step(d);
+            @let loc = location(d);
+            @let urgency = dateUrgency(d);
+            <tr [class]="'s-' + st">
+              <td>
+                <div class="xp-client">
+                  <span class="xp-avatar sm">{{ initials(d) }}</span>
+                  <div class="xp-client-info">
+                    <strong>{{ clientName(d) }}</strong>
+                    @if (d.clientId?.phone) {
+                      <a class="xp-phone" [href]="'tel:' + d.clientId.phone">{{ d.clientId.phone }}</a>
+                    }
+                  </div>
+                </div>
+              </td>
+              <td>
+                <div class="xp-wastes">
+                  @for (w of wasteLabels(d); track w) {
+                    <span class="xp-waste">{{ w }}</span>
+                  } @empty {
+                    <span class="xp-muted">—</span>
+                  }
+                </div>
+                @if (d.notes) {
+                  <span class="xp-cell-note" [title]="d.notes">« {{ d.notes }} »</span>
+                }
+              </td>
+              <td class="xp-cell-place">
+                @if (loc) {
+                  <strong>{{ loc.name }}</strong>
+                }
+                <span [title]="addressLine(d)">{{ addressLine(d) || (loc ? "" : "—") }}</span>
+              </td>
+              <td class="xp-nowrap">
+                <span class="xp-date-value">{{ d.requestedDate ? (d.requestedDate | date: "dd/MM/yyyy") : "Dès que possible" }}</span>
+                @if (urgency === "late") {
+                  <span class="xp-flag late"><i class="material-icons">schedule</i>Dépassée</span>
+                } @else if (urgency === "today") {
+                  <span class="xp-flag today"><i class="material-icons">today</i>Aujourd'hui</span>
+                }
+              </td>
+              <td class="xp-nowrap xp-received" [title]="(d.createdAt | date: 'dd/MM/yyyy HH:mm') || ''">{{ ago(d.createdAt) }}</td>
+              <td>
+                <span class="xp-status" [class]="'xp-status st-' + d.status">{{ statusLabel(d) }}</span>
+                @if (d.status === "rejected" && d.rejectionReason) {
+                  <span class="xp-cell-note" [title]="d.rejectionReason">{{ d.rejectionReason }}</span>
+                }
+              </td>
+              <td class="col-actions">
+                <div class="xp-actions">
+                  @switch (st) {
+                    @case ("pending") {
+                      <button type="button" class="xp-icon-btn danger" title="Refuser" [disabled]="processingId() === d._id" (click)="reject(d)">
+                        <i class="material-icons">close</i>
+                      </button>
+                      <button type="button" class="xp-btn xp-btn-success sm" [disabled]="processingId() === d._id" (click)="accept(d)">
+                        <i class="material-icons">check</i>Accepter
+                      </button>
+                    }
+                    @case ("to_assign") {
+                      <button type="button" class="xp-btn xp-btn-primary sm" [disabled]="processingId() === d._id" (click)="openTeamPicker(d)">
+                        <i class="material-icons">groups</i>Affecter une équipe
+                      </button>
+                    }
+                    @case ("to_plan") {
+                      <button type="button" class="xp-team-chip" title="Changer d'équipe" (click)="openTeamPicker(d)">
+                        {{ d.collecteId?.executedByTeamId?.name }}<i class="material-icons">edit</i>
+                      </button>
+                      <button type="button" class="xp-btn xp-btn-primary sm" [disabled]="processingId() === d._id" (click)="createPlanning(d)">
+                        <i class="material-icons">event_available</i>Créer le planning
+                      </button>
+                    }
+                    @case ("done") {
+                      <span class="xp-done-label" title="Suivi complet">
+                        <i class="material-icons">task_alt</i>{{ d.collecteId?.executedByTeamId?.name }}
+                      </span>
+                      <button type="button" class="xp-btn xp-btn-ghost sm" (click)="openPlanning(d)" title="Voir le détail du planning">
+                        <i class="material-icons">open_in_new</i>Planning
+                      </button>
+                    }
+                    @default {
+                      <span class="xp-muted">—</span>
+                    }
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <ul class="xp-list" [class.is-refreshing]="loading()">
+      @for (d of visible(); track d._id) {
+        @let st = step(d);
+        @let loc = location(d);
+        @let urgency = dateUrgency(d);
+        <li class="xp-card" [class]="'xp-card s-' + st">
+          <div class="xp-card-main">
+            <!-- Client -->
+            <div class="xp-client">
+              <span class="xp-avatar">{{ initials(d) }}</span>
+              <div class="xp-client-info">
+                <strong>{{ clientName(d) }}</strong>
+                @if (d.clientId?.phone) {
+                  <a class="xp-phone" [href]="'tel:' + d.clientId.phone">
+                    <i class="material-icons">call</i>{{ d.clientId.phone }}
+                  </a>
+                }
+              </div>
+            </div>
+
+            <!-- Détails -->
+            <div class="xp-details">
+              <div class="xp-wastes">
+                @for (w of wasteLabels(d); track w) {
+                  <span class="xp-waste">{{ w }}</span>
+                } @empty {
+                  <span class="xp-muted">Type de déchet non précisé</span>
+                }
+              </div>
+              @if (loc || addressLine(d)) {
+                <div class="xp-line">
+                  <i class="material-icons">place</i>
+                  <span>
+                    @if (loc) {
+                      <strong>{{ loc.name }}</strong>
+                      @if (addressLine(d)) {
+                        &nbsp;·&nbsp;
+                      }
+                    }
+                    {{ addressLine(d) }}
+                  </span>
+                </div>
+              }
+              @if (loc?.onSiteContactName || loc?.onSiteContactPhone) {
+                <div class="xp-line">
+                  <i class="material-icons">person_pin</i>
+                  <span>Sur place : {{ loc?.onSiteContactName }} {{ loc?.onSiteContactPhone }}</span>
+                </div>
+              }
+              @if (loc?.accessInstructions) {
+                <div class="xp-line">
+                  <i class="material-icons">vpn_key</i>
+                  <span>{{ loc?.accessInstructions }}</span>
+                </div>
+              }
+              @if (d.notes) {
+                <p class="xp-notes"><i class="material-icons">format_quote</i>{{ d.notes }}</p>
+              }
+              @if (d.status === "rejected" && d.rejectionReason) {
+                <p class="xp-reason"><i class="material-icons">info</i>Motif du refus : {{ d.rejectionReason }}</p>
+              }
+            </div>
+
+            <!-- Dates et statut -->
+            <div class="xp-meta">
+              <span class="xp-status" [class]="'xp-status st-' + d.status">{{ statusLabel(d) }}</span>
+              <div class="xp-date">
+                <span class="xp-date-label">Date souhaitée</span>
+                <span class="xp-date-value">
+                  {{ d.requestedDate ? (d.requestedDate | date: "EEE d MMM yyyy") : "Dès que possible" }}
+                </span>
+                @if (urgency === "late") {
+                  <span class="xp-flag late"><i class="material-icons">schedule</i>Date dépassée</span>
+                } @else if (urgency === "today") {
+                  <span class="xp-flag today"><i class="material-icons">today</i>Aujourd'hui</span>
+                }
+              </div>
+              <span class="xp-received" [title]="(d.createdAt | date: 'dd/MM/yyyy HH:mm') || ''">
+                Reçue {{ ago(d.createdAt) }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Pied : action attendue -->
+          @if (st === "pending") {
+            <div class="xp-card-foot">
+              <span class="xp-foot-hint">Acceptez pour créer la collecte, puis affectez une équipe.</span>
+              <div class="xp-actions">
+                <button type="button" class="xp-btn xp-btn-danger" [disabled]="processingId() === d._id" (click)="reject(d)">
+                  <i class="material-icons">close</i>Refuser
+                </button>
+                <button type="button" class="xp-btn xp-btn-success" [disabled]="processingId() === d._id" (click)="accept(d)">
+                  <i class="material-icons">check</i>Accepter
+                </button>
+              </div>
+            </div>
+          } @else if (d.status === "accepted") {
+            <div class="xp-card-foot">
+              <ol class="xp-steps">
+                <li class="done"><span class="dot"><i class="material-icons">check</i></span>Acceptée</li>
+                <li [class.done]="st !== 'to_assign'" [class.current]="st === 'to_assign'">
+                  <span class="dot">
+                    @if (st === "to_assign") { 2 } @else { <i class="material-icons">check</i> }
+                  </span>
+                  {{ d.collecteId?.executedByTeamId?.name || "Équipe" }}
+                </li>
+                <li [class.done]="st === 'done'" [class.current]="st === 'to_plan'">
+                  <span class="dot">
+                    @if (st === "done") { <i class="material-icons">check</i> } @else { 3 }
+                  </span>
+                  Planning
+                </li>
+              </ol>
+              <div class="xp-actions">
+                @if (st === "to_assign") {
+                  <button type="button" class="xp-btn xp-btn-primary" [disabled]="processingId() === d._id" (click)="openTeamPicker(d)">
+                    <i class="material-icons">groups</i>Affecter une équipe
+                  </button>
+                } @else if (st === "to_plan") {
+                  <button type="button" class="xp-btn xp-btn-ghost" [disabled]="processingId() === d._id" (click)="openTeamPicker(d)">
+                    Changer d'équipe
+                  </button>
+                  <button type="button" class="xp-btn xp-btn-primary" [disabled]="processingId() === d._id" (click)="createPlanning(d)">
+                    <i class="material-icons">event_available</i>Créer le planning
+                  </button>
+                } @else {
+                  <span class="xp-done-label"><i class="material-icons">task_alt</i>Suivi complet</span>
+                  <button type="button" class="xp-btn xp-btn-ghost" (click)="openPlanning(d)">
+                    <i class="material-icons">open_in_new</i>Voir le planning
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<!-- Choix de l'équipe -->
+@if (pickerTarget(); as target) {
+  <div class="xp-drawer-overlay" appScrollLock>
+    <aside class="xp-drawer" role="dialog" aria-modal="true" aria-labelledby="xp-drawer-title">
+      <header class="xp-drawer-head">
+        <div>
+          <h3 id="xp-drawer-title">Affecter une équipe</h3>
+          <p>Collecte express de {{ clientName(target) }}</p>
+        </div>
+        <button type="button" class="xp-icon-btn" (click)="closeTeamPicker()" aria-label="Fermer">
+          <i class="material-icons">close</i>
+        </button>
+      </header>
+      <div class="xp-drawer-body">
+        @if (loadingTeams()) {
+          <p class="xp-muted xp-center">Chargement des équipes…</p>
+        } @else if (teams().length === 0) {
+          <p class="xp-muted xp-center">Aucune équipe disponible pour cette agence.</p>
+        } @else {
+          <div class="xp-teams">
+            @for (team of teams(); track team._id) {
+              <label
+                class="xp-team"
+                [class.selected]="selectedTeamId === team._id"
+                [class.disabled]="!isTeamAvailable(team)"
+              >
+                <input
+                  type="radio"
+                  name="xpTeamPicker"
+                  [value]="team._id"
+                  [(ngModel)]="selectedTeamId"
+                  [disabled]="!isTeamAvailable(team)"
+                />
+                <span class="xp-team-swatch" [style.background]="team.color || '#3b82f6'"></span>
+                <span class="xp-team-info">
+                  <strong>{{ team.name }}</strong>
+                  @if (team.collectors?.length) {
+                    <span>{{ team.collectors.length }} collecteur(s)</span>
+                  }
+                </span>
+                @if (!isTeamAvailable(team)) {
+                  <span class="xp-team-off">{{ teamStatusLabel(team) }}</span>
+                } @else if (selectedTeamId === team._id) {
+                  <i class="material-icons xp-team-check">check_circle</i>
+                }
+              </label>
+            }
+          </div>
+        }
+      </div>
+      <footer class="xp-drawer-foot">
+        <button type="button" class="xp-btn xp-btn-ghost" (click)="closeTeamPicker()">Annuler</button>
+        <button
+          type="button"
+          class="xp-btn xp-btn-primary"
+          [disabled]="!selectedTeamId || processingId() === target._id"
+          (click)="confirmAssignTeam()"
+        >
+          Confirmer l'affectation
+        </button>
+      </footer>
+    </aside>
+  </div>
+}

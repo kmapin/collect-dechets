@@ -4,31 +4,27 @@
 
   <!-- ══════════════════════════ HEADER ══════════════════════════ -->
   <header class="tm-header">
-    <div class="tmh-left">
-      <button class="tmh-back" (click)="router.navigate(['/teams/list'])" pTooltip="Retour aux équipes" tooltipPosition="right">
-        <mat-icon>arrow_back_ios_new</mat-icon>
-      </button>
-      @if (team()) {
-        <div class="tmh-avatar" [style.background]="team()!.color + '22'" [style.color]="team()!.color">
-          {{ team()!.name.charAt(0) }}
+    <button class="tmh-back" (click)="router.navigate(['/teams/list'])" pTooltip="Retour aux équipes" tooltipPosition="right" aria-label="Retour aux équipes">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    @if (team()) {
+      <div class="tmh-avatar" [style.background-color]="team()!.color">
+        {{ team()!.name.charAt(0) }}
+      </div>
+      <div class="tmh-info">
+        <span class="tmh-eyebrow">Membres de l'équipe</span>
+        <h1>{{ team()!.name }}</h1>
+        <div class="tmh-meta">
+          <span class="tmh-status" [style.color]="teamStatusColor(team()!.status)" [style.background]="teamStatusColor(team()!.status) + '18'">
+            {{ teamStatusLabel(team()!.status) }}
+          </span>
+          <span class="tmh-item"><mat-icon>group</mat-icon>{{ members().length }} membre{{ members().length !== 1 ? 's' : '' }}</span>
+          @if (stats().avgRate > 0) {
+            <span class="tmh-item"><mat-icon>trending_up</mat-icon>Taux moyen&nbsp;<strong [style.color]="perfColor(stats().avgRate)">{{ stats().avgRate }}%</strong></span>
+          }
         </div>
-        <div class="tmh-info">
-          <h1>{{ team()!.name }}</h1>
-          <div class="tmh-meta">
-            <span class="tmh-status-dot" [style.background]="teamStatusColor(team()!.status)"></span>
-            <span [style.color]="teamStatusColor(team()!.status)" style="font-weight:600">
-              {{ teamStatusLabel(team()!.status) }}
-            </span>
-            <span class="tmh-sep">·</span>
-            <span>{{ members().length }} membre{{ members().length !== 1 ? 's' : '' }}</span>
-            @if (stats().avgRate > 0) {
-              <span class="tmh-sep">·</span>
-              <span>Taux moyen&nbsp;<strong [style.color]="perfColor(stats().avgRate)">{{ stats().avgRate }}%</strong></span>
-            }
-          </div>
-        </div>
-      }
-    </div>
+      </div>
+    }
     <div class="tmh-right">
       <button class="tm-add-btn" (click)="openAdd()">
         <mat-icon>person_add</mat-icon>

@@ -109,19 +109,15 @@
                 <i class="material-icons">public</i>
                 Pays <span class="required">*</span>
               </label>
-              <select
-                id="country"
-                name="country"
-                class="form-control"
+              <app-territory-select
+                inputId="country"
+                ariaLabel="Pays"
+                [options]="toSearchOptions(countries)"
                 [value]="selectedCountryId"
                 [disabled]="isLoadingCities || !countries.length"
-                (change)="onCountryChange($any($event.target).value || null)"
-              >
-                <option value="">Sélectionner un pays</option>
-                @for (country of countries; track country.id) {
-                  <option [value]="country.id">{{ country.name }}</option>
-                }
-              </select>
+                placeholder="Sélectionner un pays"
+                (valueChange)="onCountryChange($event)"
+                />
             </div>
             <div class="form-group">
               <label class="form-label" for="city">
@@ -354,19 +350,15 @@
                 <i class="material-icons">public</i>
                 Pays <span class="required">*</span>
               </label>
-              <select
-                id="country"
-                name="country"
-                class="form-control"
+              <app-territory-select
+                inputId="country"
+                ariaLabel="Pays"
+                [options]="toSearchOptions(countries)"
                 [value]="selectedCountryId"
                 [disabled]="isLoadingCities || !countries.length"
-                (change)="onCountryChange($any($event.target).value || null)"
-              >
-                <option value="">Sélectionner un pays</option>
-                @for (country of countries; track country.id) {
-                  <option [value]="country.id">{{ country.name }}</option>
-                }
-              </select>
+                placeholder="Sélectionner un pays"
+                (valueChange)="onCountryChange($event)"
+                />
             </div>
             <div class="form-group">
               <label class="form-label" for="city">
@@ -521,19 +513,15 @@
                 <i class="material-icons">public</i>
                 Pays <span class="required">*</span>
               </label>
-              <select
-                id="country"
-                name="country"
-                class="form-control"
+              <app-territory-select
+                inputId="country"
+                ariaLabel="Pays"
+                [options]="toSearchOptions(countries)"
                 [value]="selectedCountryId"
                 [disabled]="isLoadingCities || !countries.length"
-                (change)="onCountryChange($any($event.target).value || null)"
-              >
-                <option value="">Sélectionner un pays</option>
-                @for (country of countries; track country.id) {
-                  <option [value]="country.id">{{ country.name }}</option>
-                }
-              </select>
+                placeholder="Sélectionner un pays"
+                (valueChange)="onCountryChange($event)"
+                />
             </div>
             <div class="form-group">
               <label class="form-label" for="city">
@@ -688,19 +676,15 @@
                 <i class="material-icons">public</i>
                 Pays <span class="required">*</span>
               </label>
-              <select
-                id="country"
-                name="country"
-                class="form-control"
+              <app-territory-select
+                inputId="country"
+                ariaLabel="Pays"
+                [options]="toSearchOptions(countries)"
                 [value]="selectedCountryId"
                 [disabled]="isLoadingCities || !countries.length"
-                (change)="onCountryChange($any($event.target).value || null)"
-              >
-                <option value="">Sélectionner un pays</option>
-                @for (country of countries; track country.id) {
-                  <option [value]="country.id">{{ country.name }}</option>
-                }
-              </select>
+                placeholder="Sélectionner un pays"
+                (valueChange)="onCountryChange($event)"
+                />
             </div>
             <div class="form-group">
               <label class="form-label" for="city">

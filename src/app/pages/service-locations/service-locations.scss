@@ -1,3 +1,5 @@
+@use '../../shared/styles/list-actions' as la;
+
 .sl-page {
   &__body {
     padding: 1.5rem;
@@ -194,30 +196,20 @@
   &--primary { background: #eff6ff; color: var(--primary-color, #2563eb); }
 }
 
+// Même modèle que les boutons d'action des listes, en version avec libellé.
 .sl-action-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  padding: 0.4rem 0.7rem;
-  border: none;
-  background: #f1f5f9;
-  border-radius: 8px;
-  color: #475569;
-  cursor: pointer;
-  font-size: 0.78rem;
+  @include la.list-action-btn;
 
-  i { font-size: 1rem; }
-
-  &:hover { background: #e2e8f0; }
-
-  &--danger {
-    color: #dc2626;
-    &:hover { background: #fee2e2; }
+  & {
+    width: auto;
+    padding: 0 10px;
+    gap: 5px;
+    font-size: 0.78rem;
+    font-weight: 600;
   }
 
-  &:disabled {
-    opacity: 0.6;
-    cursor: not-allowed;
+  i {
+    font-size: 16px;
   }
 }
 

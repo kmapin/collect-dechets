@@ -1,3 +1,5 @@
+@use '../../shared/styles/list-actions' as la;
+
 .qm-page {
   &__body {
     padding: 1.5rem;
@@ -151,32 +153,10 @@
 }
 
 .qm-action-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border: none;
-  background: #f1f5f9;
-  border-radius: 8px;
-  color: #475569;
-  cursor: pointer;
-  margin-right: 0.35rem;
+  @include la.list-action-btn;
 
-  i {
-    font-size: 1.1rem;
-  }
-
-  &:hover {
-    background: #e2e8f0;
-  }
-
-  &--danger {
-    color: #dc2626;
-
-    &:hover {
-      background: #fee2e2;
-    }
+  & {
+    margin-right: 4px;
   }
 }
 

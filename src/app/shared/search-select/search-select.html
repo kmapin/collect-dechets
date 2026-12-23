@@ -1,0 +1,100 @@
+<button
+  #trigger
+  type="button"
+  class="ss-trigger"
+  [id]="inputId || null"
+  [class.ss-trigger--placeholder]="!displayLabel"
+  [disabled]="disabled"
+  [attr.aria-label]="ariaLabel || null"
+  aria-haspopup="listbox"
+  [attr.aria-expanded]="open"
+  [attr.aria-controls]="open ? listId : null"
+  [title]="displayLabel || placeholder"
+  (click)="toggle()"
+  (keydown)="onTriggerKeydown($event)"
+>
+  @if (icon) {
+    <i class="material-icons ss-icon" aria-hidden="true">{{ icon }}</i>
+  } @else if (selected?.color) {
+    <span class="ss-dot" [style.background]="selected!.color"></span>
+  }
+  <span class="ss-label">{{ displayLabel || placeholder }}</span>
+  <i class="material-icons ss-chevron" aria-hidden="true">expand_more</i>
+</button>
+
+@if (open) {
+  <div class="ss-panel" [ngStyle]="panelStyle">
+    <div class="ss-search">
+      <i class="material-icons" aria-hidden="true">search</i>
+      <input
+        #searchInput
+        type="text"
+        class="ss-search-input"
+        [ngModel]="search"
+        (ngModelChange)="onSearchChange($event)"
+        [placeholder]="searchPlaceholder"
+        [attr.aria-label]="searchPlaceholder"
+        [attr.aria-controls]="listId"
+        autocomplete="off"
+        (keydown)="onSearchKeydown($event)"
+      />
+      @if (search) {
+        <button type="button" class="ss-search-clear" (click)="onSearchChange(''); searchInput.focus()" title="Effacer la recherche" aria-label="Effacer la recherche">
+          <i class="material-icons">close</i>
+        </button>
+      }
+    </div>
+
+    <ul #list class="ss-list" role="listbox" [id]="listId">
+      @if (showAll) {
+        <li
+          role="option"
+          class="ss-option ss-option--all"
+          [class.ss-option--active]="isActive(null)"
+          [class.ss-option--selected]="isSelected(null)"
+          [attr.aria-selected]="isSelected(null)"
+          (mousedown)="$event.preventDefault(); choose(null)"
+        >
+          <span class="ss-option-text">{{ allLabel }}</span>
+          @if (isSelected(null)) {
+            <i class="material-icons ss-check">check</i>
+          }
+        </li>
+      }
+      @for (opt of rendered; track opt.value) {
+        <li
+          role="option"
+          class="ss-option"
+          [class.ss-option--active]="isActive(opt)"
+          [class.ss-option--selected]="isSelected(opt)"
+          [class.ss-option--disabled]="opt.disabled"
+          [attr.aria-selected]="isSelected(opt)"
+          [attr.aria-disabled]="opt.disabled || null"
+          (mousedown)="$event.preventDefault(); choose(opt)"
+        >
+          @if (opt.color) {
+            <span class="ss-dot" [style.background]="opt.color"></span>
+          }
+          <span class="ss-option-text">
+            <span class="ss-option-label">{{ opt.label }}</span>
+            @if (opt.sublabel) {
+              <small>{{ opt.sublabel }}</small>
+            }
+          </span>
+          @if (isSelected(opt)) {
+            <i class="material-icons ss-check">check</i>
+          }
+        </li>
+      }
+      @if (!rendered.length) {
+        <li class="ss-empty">
+          <i class="material-icons">search_off</i>
+          {{ emptyText }}
+        </li>
+      }
+      @if (truncated) {
+        <li class="ss-more">+ {{ truncated }} autres — affinez la recherche</li>
+      }
+    </ul>
+  </div>
+}

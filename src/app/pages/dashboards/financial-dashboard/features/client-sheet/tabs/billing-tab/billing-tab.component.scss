@@ -1,3 +1,5 @@
+@use '../../../../../../../shared/styles/list-actions' as la;
+
 @use '../../../../styles/responsive' as resp;
 
 .billing-tab {
@@ -65,26 +67,21 @@
     @include resp.table-to-cards;
   }
 
+  // Même modèle que les boutons d'action de liste, en version avec libellé.
   &__action-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.35rem 0.7rem;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: #2563eb;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
-    border-radius: 8px;
-    cursor: pointer;
-    white-space: nowrap;
+    @include la.list-action-btn;
 
-    i {
-      font-size: 1rem;
+    & {
+      width: auto;
+      padding: 0 10px;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      white-space: nowrap;
     }
 
-    &:hover {
-      background: #dbeafe;
+    i {
+      font-size: 16px;
     }
   }
 

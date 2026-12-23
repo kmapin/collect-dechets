@@ -2,14 +2,16 @@
   <app-breadcrumb [items]="breadcrumbItems()"></app-breadcrumb>
 
   <!-- En-tête -->
-  <div class="hc-header">
-    <div class="hc-header-left">
-      <button type="button" class="hc-back" (click)="backToCollectes()" title="Retour au suivi des collectes">
-        <i class="material-icons">arrow_back</i>
-      </button>
-      <div>
-        <h1>Historique des collectes</h1>
-        <p class="hc-sub">
+  <section class="hc-header">
+    <button type="button" class="hc-back" (click)="backToCollectes()" title="Retour au suivi des collectes" aria-label="Retour">
+      <i class="material-icons">arrow_back</i>
+    </button>
+    <span class="hc-avatar"><i class="material-icons">history</i></span>
+    <div class="hc-identity">
+      <span class="hc-eyebrow">Suivi des collectes</span>
+      <h1>Historique des collectes</h1>
+      <p class="hc-sub">
+        <span class="hc-sub-item">
           <i class="material-icons">date_range</i>
           @if (from() && to()) {
             Du {{ from() | date: "dd/MM/yyyy" }} au {{ to() | date: "dd/MM/yyyy" }}
@@ -18,9 +20,9 @@
           } @else {
             Toutes les collectes jusqu'à aujourd'hui
           }
-          <span class="hc-sub-count">{{ total() }} collecte(s)</span>
-        </p>
-      </div>
+        </span>
+        <span class="hc-sub-count">{{ total() }} collecte(s)</span>
+      </p>
     </div>
     <div class="hc-header-actions">
       <button type="button" class="hc-btn hc-btn--ghost" (click)="load()" [disabled]="loading()" title="Actualiser">
@@ -31,7 +33,7 @@
         {{ exporting() ? "Export…" : "Exporter (CSV)" }}
       </button>
     </div>
-  </div>
+  </section>
 
   <!-- KPI (calculés par le serveur sur les filtres hors statut) -->
   <div class="hc-kpis">
@@ -108,12 +110,16 @@
         <option value="scheduled">Non clôturées</option>
         <option value="reported">Signalées</option>
       </select>
-      <select class="hc-select" [ngModel]="teamId()" (ngModelChange)="teamId.set($event); applyFilters()">
-        <option value="">Toutes les équipes</option>
-        @for (t of teams(); track t._id) {
-          <option [value]="t._id">{{ t.name }}</option>
-        }
-      </select>
+      <app-search-select
+        class="hc-ss"
+        [options]="teamOptions()"
+        [ngModel]="teamId()"
+        (ngModelChange)="teamId.set($any($event) ?? ''); applyFilters()"
+        allLabel="Toutes les équipes"
+        placeholder="Toutes les équipes"
+        searchPlaceholder="Rechercher une équipe…"
+        ariaLabel="Équipe"
+      />
       <select class="hc-select" [ngModel]="wasteType()" (ngModelChange)="wasteType.set($event); applyFilters()">
         <option value="">Tous les déchets</option>
         @for (w of wasteTypes; track w) {

@@ -327,20 +327,16 @@
                     <i class="material-icons" aria-hidden="true">public</i>
                     Pays <span class="required">*</span>
                   </label>
-                  <select
-                    id="country"
-                    name="country"
-                    class="form-control"
-                    [ngModel]="selectedCountryId"
-                    (ngModelChange)="onCountryChange($event)"
+                  <app-territory-select
+                    inputId="country"
+                    ariaLabel="Pays"
+                    [options]="toSearchOptions(countries)"
+                    [value]="selectedCountryId"
                     [disabled]="isLoadingCities || !countries.length"
-                    required
-                  >
-                    <option value="">Sélectionner un pays</option>
-                    @for (country of countries; track country.id) {
-                      <option [value]="country.id">{{ country.name }}</option>
-                    }
-                  </select>
+                    appearance="form"
+                    placeholder="Sélectionner un pays"
+                    (valueChange)="onCountryChange($event)"
+                  />
                   @if (stepFieldErrors['country']) {
                     <div class="form-error" role="alert">{{ stepFieldErrors['country'] }}</div>
                   }

@@ -42,14 +42,16 @@
 
     <div class="mp-hero-actions">
       @if (agents().length > 1) {
-        <label class="mp-agent-switch" title="Changer d'agent">
-          <i class="material-icons">swap_horiz</i>
-          <select [ngModel]="employeeId()" (ngModelChange)="changerAgent($event)" aria-label="Changer d'agent">
-            @for (a of agents(); track a._id) {
-              <option [value]="a._id">{{ a.lastName }} {{ a.firstName }}{{ a.role === 'manager' ? ' (manager)' : '' }}</option>
-            }
-          </select>
-        </label>
+        <app-search-select
+          class="mp-agent-switch"
+          icon="swap_horiz"
+          [options]="agentOptions()"
+          [ngModel]="employeeId()"
+          (ngModelChange)="changerAgent($any($event))"
+          placeholder="Changer d'agent"
+          searchPlaceholder="Rechercher un agent (nom, téléphone)…"
+          ariaLabel="Changer d'agent"
+        />
       }
       <button type="button" class="mp-btn mp-btn--ghost" (click)="voirCollectesAgent()" [disabled]="!employee()">
         <i class="material-icons">history</i> Collectes de l'agent
@@ -147,12 +149,17 @@
           <option [value]="k">{{ statusMeta[k].label }}</option>
         }
       </select>
-      <select class="mp-select" [ngModel]="teamId()" (ngModelChange)="teamId.set($event); applyFilters()" aria-label="Équipe" [disabled]="!teams().length">
-        <option value="">Toutes les équipes</option>
-        @for (t of teams(); track t._id) {
-          <option [value]="t._id">{{ t.name }}</option>
-        }
-      </select>
+      <app-search-select
+        class="mp-ss"
+        [options]="teamOptions()"
+        [ngModel]="teamId()"
+        (ngModelChange)="teamId.set($any($event) ?? ''); applyFilters()"
+        allLabel="Toutes les équipes"
+        placeholder="Toutes les équipes"
+        searchPlaceholder="Rechercher une équipe…"
+        ariaLabel="Équipe"
+        [disabled]="!teams().length"
+      />
       <button type="button" class="mp-btn mp-btn--ghost" (click)="toggleSort()" [title]="sort() === 'recent' ? 'Plus récentes d\'abord' : 'Plus anciennes d\'abord'">
         <i class="material-icons">{{ sort() === 'recent' ? 'south' : 'north' }}</i>
         {{ sort() === 'recent' ? 'Plus récentes' : 'Plus anciennes' }}

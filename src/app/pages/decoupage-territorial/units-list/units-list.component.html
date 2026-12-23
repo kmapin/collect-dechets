@@ -19,11 +19,16 @@
         (input)="onSearch($any($event.target).value)"
       />
     </div>
-    <select [value]="selectedCountry()" (change)="onCountryChange($any($event.target).value)" class="filter-select">
-      @for (country of countries; track country.id) {
-        <option [value]="country.country_code">{{ country.name }}</option>
-      }
-    </select>
+    <app-search-select
+      class="filter-ss"
+      [options]="toSearchOptions(countries, 'country_code', 'name')"
+      [value]="selectedCountry()"
+      (valueChange)="onCountryChange($any($event) ?? '')"
+      icon="public"
+      placeholder="Pays"
+      searchPlaceholder="Rechercher un pays…"
+      ariaLabel="Pays"
+    />
     <select [value]="selectedType()" (change)="onTypeChange($any($event.target).value)" class="filter-select">
       <option value="">Tous les types</option>
       @for (t of typeOptions; track t.code) {

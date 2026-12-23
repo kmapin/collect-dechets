@@ -1,0 +1,184 @@
+<section class="cz">
+  <!-- En-tête -->
+  <header class="cz-head">
+    <div class="cz-title">
+      <span class="cz-title-icon"><i class="material-icons">travel_explore</i></span>
+      <div>
+        <h2>Zones de couverture</h2>
+        <p>Territoires où l'agence collecte. Un client situé dans l'un d'eux peut souscrire chez vous.</p>
+      </div>
+    </div>
+    <div class="cz-head-actions">
+      <div class="cz-views" role="group" aria-label="Affichage">
+        <button type="button" class="cz-view" [class.active]="view() === 'table'" [attr.aria-pressed]="view() === 'table'" (click)="setView('table')" title="Vue tableau" aria-label="Vue tableau">
+          <i class="material-icons">table_rows</i>
+        </button>
+        <button type="button" class="cz-view" [class.active]="view() === 'cards'" [attr.aria-pressed]="view() === 'cards'" (click)="setView('cards')" title="Vue cartes" aria-label="Vue cartes">
+          <i class="material-icons">grid_view</i>
+        </button>
+      </div>
+      <button type="button" class="cz-btn cz-btn-primary" (click)="add.emit()">
+        <i class="material-icons">add_location_alt</i>Ajouter des zones
+      </button>
+    </div>
+  </header>
+
+  <!-- Indicateurs -->
+  <div class="cz-kpis">
+    <div class="cz-kpi k-total">
+      <span class="cz-kpi-icon"><i class="material-icons">place</i></span>
+      <span class="cz-kpi-body"><strong>{{ counts().total }}</strong><span>Territoires couverts</span></span>
+    </div>
+    <div class="cz-kpi k-cities">
+      <span class="cz-kpi-icon"><i class="material-icons">location_city</i></span>
+      <span class="cz-kpi-body"><strong>{{ counts().cities }}</strong><span>{{ counts().cities > 1 ? "Villes" : "Ville" }}</span></span>
+    </div>
+    <div class="cz-kpi k-clients">
+      <span class="cz-kpi-icon"><i class="material-icons">groups</i></span>
+      <span class="cz-kpi-body"><strong>{{ clientsCount }}</strong><span>Clients actifs</span></span>
+    </div>
+    <div class="cz-kpi k-levels">
+      <span class="cz-kpi-label">Par niveau</span>
+      <div class="cz-level-bars">
+        @for (lvl of levels; track lvl) {
+          @if (counts().byLevel[lvl]) {
+            <span class="cz-level-pill" [class]="'cz-level-pill lv-' + lvl">
+              {{ counts().byLevel[lvl] }} {{ levelPlural(lvl).toLowerCase() }}
+            </span>
+          }
+        }
+        @if (!counts().total) {
+          <span class="cz-muted">—</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  @if (loading) {
+    <div class="cz-skeleton">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="cz-skeleton-row"></div>
+      }
+    </div>
+  } @else if (counts().total === 0) {
+    <div class="cz-empty">
+      <span class="cz-empty-icon"><i class="material-icons">location_off</i></span>
+      <h3>Aucune zone de couverture</h3>
+      <p>Choisissez les quartiers, secteurs, arrondissements ou villes où vous collectez. Vous pouvez aussi dessiner une zone sur la carte ci-dessous.</p>
+      <button type="button" class="cz-btn cz-btn-primary" (click)="add.emit()">
+        <i class="material-icons">add_location_alt</i>Ajouter des zones
+      </button>
+    </div>
+  } @else {
+    <!-- Barre d'outils -->
+    <div class="cz-toolbar">
+      <div class="cz-chips" role="group" aria-label="Filtrer par niveau">
+        <button type="button" class="cz-chip" [class.active]="level() === 'all'" (click)="level.set('all')">
+          Tous <span class="cz-chip-count">{{ counts().total }}</span>
+        </button>
+        @for (lvl of levels; track lvl) {
+          @if (counts().byLevel[lvl]) {
+            <button type="button" class="cz-chip" [class.active]="level() === lvl" (click)="setLevel(lvl)">
+              {{ levelPlural(lvl) }} <span class="cz-chip-count">{{ counts().byLevel[lvl] }}</span>
+            </button>
+          }
+        }
+      </div>
+      <label class="cz-search">
+        <i class="material-icons">search</i>
+        <input
+          type="search"
+          placeholder="Rechercher un territoire, une ville…"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+          aria-label="Rechercher une zone"
+        />
+      </label>
+    </div>
+
+    @if (visible().length === 0) {
+      <div class="cz-empty small">
+        <h3>Aucun résultat</h3>
+        <p>Aucune zone ne correspond à ces critères.</p>
+        <button type="button" class="cz-btn cz-btn-ghost" (click)="search.set(''); level.set('all')">Réinitialiser</button>
+      </div>
+    } @else if (view() === "table") {
+      <div class="cz-table-wrap">
+        <table class="cz-table">
+          <thead>
+            <tr>
+              <th>Territoire couvert</th>
+              <th>Niveau</th>
+              <th>Rattachement</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (zone of visible(); track trackZone(zone)) {
+              <tr>
+                <td>
+                  <div class="cz-name">
+                    <span class="cz-name-icon" [class]="'cz-name-icon lv-' + levelOf(zone)">
+                      <i class="material-icons">{{ levelIcon(levelOf(zone)) }}</i>
+                    </span>
+                    <strong>{{ name(zone) }}</strong>
+                  </div>
+                </td>
+                <td><span class="cz-level" [class]="'cz-level lv-' + levelOf(zone)">{{ levelLabel(zone) }}</span></td>
+                <td>
+                  <span class="cz-crumbs">
+                    @for (p of parents(zone); track $index; let last = $last) {
+                      <span>{{ p }}</span>
+                      @if (!last) {
+                        <i class="material-icons">chevron_right</i>
+                      }
+                    } @empty {
+                      <span class="cz-muted">—</span>
+                    }
+                  </span>
+                </td>
+                <td class="col-actions">
+                  <button type="button" class="cz-icon-btn danger" title="Retirer cette zone" [disabled]="removing" (click)="remove.emit(zone)">
+                    <i class="material-icons">delete_outline</i>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <div class="cz-groups">
+        @for (group of groups(); track group.city) {
+          <div class="cz-group">
+            <h3 class="cz-group-title">
+              <i class="material-icons">location_city</i>{{ group.city }}
+              <span class="cz-chip-count">{{ group.zones.length }}</span>
+            </h3>
+            <div class="cz-grid">
+              @for (zone of group.zones; track trackZone(zone)) {
+                <article class="cz-card" [class]="'cz-card lv-' + levelOf(zone)">
+                  <span class="cz-name-icon" [class]="'cz-name-icon lv-' + levelOf(zone)">
+                    <i class="material-icons">{{ levelIcon(levelOf(zone)) }}</i>
+                  </span>
+                  <div class="cz-card-body">
+                    <strong>{{ name(zone) }}</strong>
+                    <span class="cz-card-sub">
+                      {{ levelLabel(zone) }}
+                      @if (parents(zone).length > 1) {
+                        · {{ parents(zone).slice(1).join(" › ") }}
+                      }
+                    </span>
+                  </div>
+                  <button type="button" class="cz-icon-btn danger" title="Retirer cette zone" [disabled]="removing" (click)="remove.emit(zone)">
+                    <i class="material-icons">delete_outline</i>
+                  </button>
+                </article>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    }
+  }
+</section>

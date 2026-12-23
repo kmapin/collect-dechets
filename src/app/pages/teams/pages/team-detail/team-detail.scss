@@ -1,3 +1,5 @@
+@use '../../../../shared/styles/list-actions' as la;
+
 
 $radius: 12px;
 $shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
@@ -177,13 +179,13 @@ $shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
   &:hover { box-shadow:0 4px 24px rgba(0,0,0,.1); }
 }
 .mc-action-btn {
-  position:absolute; bottom:12px; right:12px;
-  width:30px; height:30px; border-radius:8px;
-  display:flex; align-items:center; justify-content:center;
-  background:#f8fafc; border:1px solid #e2e8f0; color:#94a3b8;
-  text-decoration:none; transition:all .15s;
-  mat-icon { font-size:16px; width:16px; height:16px; }
-  &:hover { background:#eff6ff; border-color:#3b82f6; color:#3b82f6; }
+  @include la.list-action-btn;
+
+  & {
+    position: absolute;
+    bottom: 12px;
+    right: 12px;
+  }
 }
 .mc-avatar {
   width:44px; height:44px; border-radius:50%;
@@ -400,20 +402,7 @@ $shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
   .col-actions { width: 1%; white-space: nowrap; }
   .cell-truncate { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
-.action-btn {
-  width: 36px; height: 36px;
-  border: none;
-  background: rgba(107,114,128,.1);
-  border-radius: 10px;
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer;
-  color: #6b7280;
-  text-decoration: none;
-  transition: all .2s ease;
-  mat-icon { font-size: 18px; width: 18px; height: 18px; }
-  &:hover:not(:disabled) { background: rgba(107,114,128,.18); color: #3b82f6; }
-  &:disabled { opacity: .5; cursor: not-allowed; }
-}
+.action-btn { @include la.list-action-btn; }
 
 // ── Tab empty ────────────────────────────────────────────────
 .tab-empty {

@@ -30,7 +30,7 @@ import type {
 } from "./mocks/municipality-mock.types";
 import { buildWasteBreakdownConfig } from "./charts/waste-breakdown.chart";
 import { buildCollectionEvolutionConfig } from "./charts/collection-evolution.chart";
-import { TerritorySelectComponent, toTerritoryOptions } from "../../../shared/territory-select/territory-select";
+import { TerritorySelectComponent, toTerritoryOptions, toTerritoryOptionsById } from "../../../shared/territory-select/territory-select";
 import { buildPerformanceIndicatorsConfig } from "./charts/performance-indicators.chart";
 import { comparePerformance, aggregatePerformanceRecords } from "./utils/performance.util";
 import { aggregateZoneFrequencyRecords } from "./utils/zone-frequency.util";
@@ -170,6 +170,7 @@ export interface GroupedZoneStatistics {
 })
 export class MunicipalityDashboard  implements OnInit, OnDestroy {
   readonly toTerritoryOptions = toTerritoryOptions;
+  readonly toTerritoryOptionsById = toTerritoryOptionsById;
   currentUser: RegisterUserData | null = null;
   activeTab = "overview";
 

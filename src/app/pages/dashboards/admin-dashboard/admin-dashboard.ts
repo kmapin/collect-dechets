@@ -5,6 +5,7 @@ Chart.register(...registerables);
 import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
+import { SearchSelectComponent, SearchSelectOption } from "../../../shared/search-select/search-select";
 import { AuthService } from "../../../services/auth.service";
 import { AgencyService } from "../../../services/agency.service";
 import { CollectionService } from "../../../services/collection.service";
@@ -224,6 +225,7 @@ interface User {
     PhoneInputDirective,
     TerritorySelectComponent,
     ScrollLockDirective,
+    SearchSelectComponent,
   ],
   providers: [ExportClientService],
   templateUrl: "./admin-dashboard.html",
@@ -536,6 +538,8 @@ export class AdminDashboard implements OnInit, OnDestroy {
   withdrawalDateFrom         = this._persistedWithdrawalFilters.dateFrom;
   withdrawalDateTo           = this._persistedWithdrawalFilters.dateTo;
   withdrawalAgencyOptions:   { id: string; name: string }[] = [];
+  /** Mêmes agences, au format de app-search-select (filtre avec recherche). */
+  withdrawalAgencySelectOptions: SearchSelectOption[] = [];
   readonly WithdrawalStatus  = WithdrawalStatus; // exposé au template pour les comparaisons de statut
 
   // Pagination Retraits
@@ -903,6 +907,7 @@ export class AdminDashboard implements OnInit, OnDestroy {
       for (const r of all) seen.set(r.agencyId, r.agencyName);
       this.withdrawalAgencyOptions = Array.from(seen, ([id, name]) => ({ id, name }))
         .sort((a, b) => a.name.localeCompare(b.name));
+      this.withdrawalAgencySelectOptions = this.withdrawalAgencyOptions.map((a) => ({ value: a.id, label: a.name }));
     });
   }
 

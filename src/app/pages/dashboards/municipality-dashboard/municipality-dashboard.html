@@ -517,13 +517,14 @@
                   </select>
 
                   <label for="perf-team">Équipe</label>
-                  <select id="perf-team" class="filter-select" [(ngModel)]="performanceTeamFilter"
-                    (change)="applyPerformanceFilters()">
-                    <option value="all">Toutes les équipes</option>
-                    @for (team of performanceTeamOptions; track team.id) {
-                    <option [value]="team.id">{{ team.name }}</option>
-                    }
-                  </select>
+                  <app-territory-select
+                    inputId="perf-team"
+                    [options]="toTerritoryOptionsById(performanceTeamOptions)"
+                    [value]="performanceTeamFilter === 'all' ? null : performanceTeamFilter"
+                    allLabel="Toutes les équipes"
+                    placeholder="Toutes les équipes"
+                    (valueChange)="performanceTeamFilter = $any($event) ?? 'all'; applyPerformanceFilters()"
+                    />
                 </div>
               </div>
 

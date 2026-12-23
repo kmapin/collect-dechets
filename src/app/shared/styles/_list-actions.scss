@@ -1,0 +1,113 @@
+// Boutons d'action des listes (colonne « Actions » d'un tableau, pied d'une carte) —
+// modèle unique de l'application : carré blanc 32 px, bordure claire, icône ardoise,
+// survol bleu. Les variantes (danger, success, warning) ne changent que la couleur
+// au survol, pour garder des lignes calmes et lisibles.
+//
+// Usage dans un composant :
+//   @use '<chemin>/shared/styles/list-actions' as la;
+//   .table-actions { @include la.list-actions; }
+//   .action-btn { @include la.list-action-btn; }
+
+$la-border: #e2e8f0;
+$la-icon: #475569;
+$la-blue: #2563eb;
+
+@mixin list-actions($justify: flex-start) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: $justify;
+  gap: 4px;
+}
+
+@mixin list-action-hover($color, $bg, $border) {
+  &:hover:not(:disabled) {
+    background: $bg;
+    border-color: $border;
+    color: $color;
+  }
+}
+
+@mixin list-action-btn {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid $la-border;
+  border-radius: 8px;
+  background: #fff;
+  color: $la-icon;
+  font-size: 0;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: none;
+  transform: none;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+
+  .material-icons,
+  i {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+  }
+
+  @include list-action-hover($la-blue, #eff6ff, #bfdbfe);
+
+  &:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 1px;
+  }
+
+  &:disabled,
+  &.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  // Variantes sémantiques : même repos, couleur au survol seulement.
+  &.danger,
+  &.delete,
+  &--danger,
+  &--red {
+    @include list-action-hover(#dc2626, #fef2f2, #fecaca);
+  }
+
+  &.success,
+  &--success,
+  &--green {
+    @include list-action-hover(#16a34a, #f0fdf4, #bbf7d0);
+  }
+
+  &.warning,
+  &--warning {
+    @include list-action-hover(#d97706, #fffbeb, #fde68a);
+  }
+
+  // Interrupteurs d'état (activer / désactiver) : l'icône garde la couleur de l'état
+  // courant, sinon on ne verrait plus si l'élément est actif.
+  &.toggle-active {
+    color: #16a34a;
+    @include list-action-hover(#15803d, #f0fdf4, #bbf7d0);
+  }
+
+  &.toggle-inactive {
+    color: #dc2626;
+    @include list-action-hover(#b91c1c, #fef2f2, #fecaca);
+  }
+}

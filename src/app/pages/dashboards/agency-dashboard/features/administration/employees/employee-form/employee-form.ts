@@ -99,7 +99,8 @@ export class EmployeeForm implements OnChanges, OnInit {
       quartiers: this.territoryService.getAllNeighborhoods(),
     }).subscribe({
       next: ({ pays, villes, arrondissements, secteurs, quartiers }) => {
-        this.paysOptions = toTerritoryOptionsById(pays);
+        // Valeurs en chaîne : selectedPaysId est une chaîne (comme l'ancien <select> natif).
+        this.paysOptions = toTerritoryOptionsById(pays).map((o) => ({ ...o, value: String(o.value) }));
         this.toutesLesVilles = villes;
         this.tousLesArrondissements = arrondissements;
         this.tousLesSecteurs = secteurs;

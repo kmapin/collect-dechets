@@ -17,7 +17,10 @@ import {
 import { Webstockets, SocketNotification } from "../../../core/services/webstockets";
 import { ConversationService, RealtimeMessage } from "../../../services/conversation.service";
 import { isContratCurrentlyActive } from "../../../services/eligibility.service";
-import { DemandeCollecteService, DemandeCollecte } from "../../../services/demande-collecte.service";
+import { DemandeCollecteService } from "../../../services/demande-collecte.service";
+import { AgencyExpressRequests } from "./express-requests/express-requests";
+import { AgencyCoverageZones } from "./coverage-zones/coverage-zones";
+import { AgencyClients } from "./agency-clients/agency-clients";
 import { ServiceLocationService } from "../../../services/service-location.service";
 import { ServiceLocation } from "../../../models/service-location.model";
 import { CommonModule } from "@angular/common";
@@ -95,8 +98,9 @@ import { RippleModule } from "primeng/ripple";
 import { Signalement } from "../../shared_pages/signalement/signalement";
 import { ExcelImportComponent } from "../../../components/excel-import/excel-import.component";
 import { AgencyImportService } from "../../../services/agency-import.service";
-import { TerritorySelectComponent, TerritoryOption, toTerritoryOptions, toTerritoryOptionsById } from "../../../shared/territory-select/territory-select";
+import { TerritoryOption, toTerritoryOptions, toTerritoryOptionsById } from "../../../shared/territory-select/territory-select";
 import { MultiSelectComponent } from "../../../shared/multi-select/multi-select";
+import { SearchSelectComponent, toSearchOptions } from "../../../shared/search-select/search-select";
 import { AgencyActivityReportComponent } from "./activity-report/activity-report";
 
 interface Client {
@@ -269,6 +273,7 @@ export enum CollectionStatus1 {
     LoadingSpinnerComponent,
 
     MultiSelectComponent,
+    SearchSelectComponent,
     TableModule,
     ButtonModule,
     RatingModule,
@@ -279,9 +284,11 @@ export enum CollectionStatus1 {
 
     Signalement,
     ExcelImportComponent,
-    TerritorySelectComponent,
     ScrollLockDirective,
     AgencyActivityReportComponent,
+    AgencyExpressRequests,
+    AgencyCoverageZones,
+    AgencyClients,
   ],
   templateUrl: "./agency-dashboard.html",
   styleUrl: "./agency-dashboard.scss",
@@ -323,6 +330,7 @@ export enum CollectionStatus1 {
 export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   readonly toTerritoryOptions = toTerritoryOptions;
   readonly toTerritoryOptionsById = toTerritoryOptionsById;
+  readonly toSearchOptions = toSearchOptions;
 
 
   @ViewChild("scrollMe") private myScrollContainer!: ElementRef;
@@ -1227,8 +1235,12 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       // Nouvelle demande de collecte express (services/demandeCollecte.js::
       // createDemandeCollecte, notifyUsers réutilisé — même canal que
       // Signalement/Subscribed/Contrat ci-dessus, pas de canal socket dédié).
-      if (notification?.type === 'Planning' && this.activeTab === 'demandes') {
-        this.loadDemandesCollecte();
+      if (notification?.type === 'Planning') {
+        if (this.activeTab === 'demandes' && this.expressRequests) {
+          this.expressRequests.reload();
+        } else {
+          this.loadDemandesCollecte();
+        }
       }
       // Auto-refresh du KPI "Nombre de collectes" (Priorité Basse) — le même
       // événement 'Planning' est aussi émis par services/qrValidation.js (scan
@@ -1888,6 +1900,25 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     this.filterClients();
   }
 
+  /** Onglet Clients (agency-clients) : chaque filtre relance la recherche serveur en page 1. */
+  onClientSearchChange(term: string): void {
+    this.clientsSearch = term;
+    this.clientsCurrentPage = 1;
+    this.filterClients();
+  }
+
+  onClientCityChange(city: string): void {
+    this.clientsCityFilter = city || "all";
+    this.clientsCurrentPage = 1;
+    this.filterClients();
+  }
+
+  onClientNeighborhoodChange(neighborhood: string): void {
+    this.clientsNeighborhoodFilter = neighborhood || "all";
+    this.clientsCurrentPage = 1;
+    this.filterClients();
+  }
+
   /**
    * Remet à zéro tous les filtres des clients
    */
@@ -2174,187 +2205,25 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   }
 
   // ─── Demandes de collecte express (passage spontané, DemandeCollecte) ──
-  // Modèle/service dédié, distinct des Signalements ci-dessus.
-  demandesCollecte: DemandeCollecte[] = [];
-  isLoadingDemandes = false;
-  demandesFilter: 'pending' | 'accepted' | 'rejected' | 'all' = 'pending';
-  processingDemandeId: string | null = null;
+  // L'onglet vit dans express-requests/ ; ici on ne garde que le badge.
+  @ViewChild(AgencyExpressRequests) expressRequests?: AgencyExpressRequests;
 
+  /** Compte les demandes en attente pour le badge de l'onglet. */
   loadDemandesCollecte(): void {
     const agencyId = this.currentUser?.agencyId;
     if (!agencyId) return;
-    this.isLoadingDemandes = true;
-    this.demandeCollecteService
-      .listForAgency(agencyId, this.demandesFilter !== 'all' ? this.demandesFilter : undefined)
-      .subscribe({
-        next: (response) => {
-          this.demandesCollecte = response?.data || [];
-          const demandesTab = this.tabs.find((tab) => tab.id === 'demandes');
-          if (demandesTab) {
-            demandesTab.badge = this.demandesCollecte.filter((d) => d.status === 'pending').length;
-            this.cdr.detectChanges();
-          }
-          this.isLoadingDemandes = false;
-        },
-        error: (error) => {
-          console.error("Erreur lors du chargement des demandes de collecte express :", error);
-          this.notificationService.showError(
-            "Erreur",
-            "Impossible de charger les demandes de collecte express. Veuillez réessayer.",
-          );
-          this.isLoadingDemandes = false;
-        },
-      });
-  }
-
-  filterDemandesCollecte(): void {
-    this.loadDemandesCollecte();
-  }
-
-  setDemandesFilter(filter: 'pending' | 'accepted' | 'rejected' | 'all'): void {
-    if (this.demandesFilter === filter) return;
-    this.demandesFilter = filter;
-    this.filterDemandesCollecte();
-  }
-
-  acceptDemandeCollecte(demande: DemandeCollecte): void {
-    if (this.processingDemandeId) return;
-    this.processingDemandeId = demande._id;
-    this.demandeCollecteService.accept(demande._id).subscribe({
-      next: () => {
-        this.notificationService.showSuccess("Demande acceptée", "La collecte a été planifiée pour le client");
-        this.processingDemandeId = null;
-        this.loadDemandesCollecte();
-      },
-      error: (error) => {
-        console.error("Erreur lors de l'acceptation de la demande :", error);
-        this.notificationService.showError(
-          "Erreur",
-          error?.error?.error?.message || "Impossible d'accepter cette demande",
-        );
-        this.processingDemandeId = null;
-      },
+    this.demandeCollecteService.listForAgency(agencyId, "pending").subscribe({
+      next: (response) => this.setDemandesBadge((response?.data || []).length),
+      error: () => {},
     });
   }
 
-  async rejectDemandeCollecte(demande: DemandeCollecte): Promise<void> {
-    if (this.processingDemandeId) return;
-    // Motif optionnel côté backend (voir services/demandeCollecte.js::rejectDemande,
-    // `rejectionReason || ''`) — le champ reste confirmable vide.
-    const rejectionReason = await this.confirmDialog.confirmWithInput({
-      title: 'Refuser cette demande ?',
-      message: 'Vous pouvez indiquer un motif de refus, il sera communiqué au client.',
-      variant: 'danger',
-      confirmLabel: 'Refuser',
-      inputField: { placeholder: 'Motif du refus (optionnel)' },
-    });
-    if (rejectionReason === null) return;
-    this.processingDemandeId = demande._id;
-    this.demandeCollecteService.reject(demande._id, rejectionReason).subscribe({
-      next: () => {
-        this.notificationService.showSuccess("Demande refusée", "Le client a été notifié");
-        this.processingDemandeId = null;
-        this.loadDemandesCollecte();
-      },
-      error: (error) => {
-        console.error("Erreur lors du refus de la demande :", error);
-        this.notificationService.showError(
-          "Erreur",
-          error?.error?.error?.message || "Impossible de refuser cette demande",
-        );
-        this.processingDemandeId = null;
-      },
-    });
-  }
-
-  // ─── Demande express acceptée : assigner une équipe, puis créer le planning
-  // de suivi — deux actions séparées (voir services/demandeCollecte.js pour le
-  // détail : la Collecte existe déjà depuis l'acceptation, jamais de doublon).
-  showDemandeTeamPicker = false;
-  demandeTeamPickerTarget: DemandeCollecte | null = null;
-  demandeTeams: any[] = [];
-  selectedDemandeTeamId = '';
-  isLoadingDemandeTeams = false;
-
-  openDemandeTeamPicker(demande: DemandeCollecte): void {
-    this.demandeTeamPickerTarget = demande;
-    this.selectedDemandeTeamId = demande.collecteId?.executedByTeamId?._id ?? '';
-    this.showDemandeTeamPicker = true;
-    this.demandeTeams = [];
-    const agencyId = this.currentUser?.agencyId;
-    if (!agencyId) return;
-    this.isLoadingDemandeTeams = true;
-    this.agencyService.getTeamsV2$(agencyId).subscribe({
-      next: (teams) => {
-        this.demandeTeams = teams || [];
-        this.isLoadingDemandeTeams = false;
-      },
-      error: () => {
-        this.demandeTeams = [];
-        this.isLoadingDemandeTeams = false;
-      },
-    });
-  }
-
-  closeDemandeTeamPicker(): void {
-    this.showDemandeTeamPicker = false;
-    this.demandeTeamPickerTarget = null;
-    this.selectedDemandeTeamId = '';
-  }
-
-  isDemandeTeamAvailable(team: any): boolean {
-    return !team?.status || team.status === 'active';
-  }
-
-  getDemandeTeamStatusLabel(team: any): string {
-    const labels: Record<string, string> = {
-      inactive: 'Inactive',
-      on_mission: 'En mission',
-      maintenance: 'En maintenance',
-    };
-    return labels[team?.status] || 'Indisponible';
-  }
-
-  confirmAssignDemandeTeam(): void {
-    if (!this.demandeTeamPickerTarget || !this.selectedDemandeTeamId) return;
-    const demandeId = this.demandeTeamPickerTarget._id;
-    this.processingDemandeId = demandeId;
-    this.demandeCollecteService.assignTeam(demandeId, this.selectedDemandeTeamId).subscribe({
-      next: () => {
-        this.notificationService.showSuccess("Équipe assignée", "L'équipe a été notifiée");
-        this.processingDemandeId = null;
-        this.closeDemandeTeamPicker();
-        this.loadDemandesCollecte();
-      },
-      error: (error) => {
-        console.error("Erreur lors de l'assignation de l'équipe :", error);
-        this.notificationService.showError(
-          "Erreur",
-          error?.error?.error?.message || "Impossible d'assigner cette équipe",
-        );
-        this.processingDemandeId = null;
-      },
-    });
-  }
-
-  createFollowUpPlanning(demande: DemandeCollecte): void {
-    if (this.processingDemandeId) return;
-    this.processingDemandeId = demande._id;
-    this.demandeCollecteService.createPlanning(demande._id).subscribe({
-      next: () => {
-        this.notificationService.showSuccess("Planning créé", "Le planning de suivi a été créé et le client notifié");
-        this.processingDemandeId = null;
-        this.loadDemandesCollecte();
-      },
-      error: (error) => {
-        console.error("Erreur lors de la création du planning de suivi :", error);
-        this.notificationService.showError(
-          "Erreur",
-          error?.error?.error?.message || "Impossible de créer le planning de suivi",
-        );
-        this.processingDemandeId = null;
-      },
-    });
+  setDemandesBadge(count: number): void {
+    const demandesTab = this.tabs.find((tab) => tab.id === "demandes");
+    if (demandesTab) {
+      demandesTab.badge = count;
+      this.cdr.detectChanges();
+    }
   }
 
   //recuperations des statistiques de l'agence

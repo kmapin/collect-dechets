@@ -1,95 +1,193 @@
 <div class="ch-page">
   <app-breadcrumb [items]="breadcrumbItems()"></app-breadcrumb>
 
-  <div class="ch-header">
-    <button type="button" class="ch-back" (click)="goBackToClients()" title="Retour à la liste des clients">
+  <!-- En-tête : le client -->
+  <header class="ch-header">
+    <button type="button" class="ch-back" (click)="goBackToClients()" title="Retour à la liste des clients" aria-label="Retour à la liste des clients">
       <i class="material-icons">arrow_back</i>
     </button>
+    <span class="ch-avatar" [style.background-color]="avatarColor(client())">{{ initials(client()) }}</span>
     <div class="ch-header-info">
+      <span class="ch-eyebrow">Historique des collectes</span>
       <h1>
         @if (client(); as c) {
-          Historique des collectes — {{ c.firstName }} {{ c.lastName }}
+          {{ c.firstName }} {{ c.lastName }}
         } @else {
-          Historique des collectes
+          Client
         }
       </h1>
       @if (client(); as c) {
         <p class="ch-subtitle">
-          @if (c.phone) { <span><i class="material-icons">phone</i>{{ c.phone }}</span> }
-          @if (c.address?.neighborhood) { <span><i class="material-icons">location_on</i>{{ c.address.neighborhood }}, {{ c.address.city }}</span> }
+          @if (c.phone) {
+            <a [href]="'tel:' + c.phone"><i class="material-icons">call</i>{{ c.phone }}</a>
+          }
+          @if (c.email) {
+            <a [href]="'mailto:' + c.email"><i class="material-icons">mail_outline</i>{{ c.email }}</a>
+          }
+          @if (c.address?.neighborhood || c.address?.city) {
+            <span><i class="material-icons">place</i>{{ c.address?.neighborhood }}{{ c.address?.neighborhood && c.address?.city ? ", " : "" }}{{ c.address?.city }}</span>
+          }
         </p>
       }
     </div>
-  </div>
+  </header>
+
+  <!-- Indicateurs -->
+  @if (!isLoading() && counts().all) {
+    <div class="ch-kpis">
+      <div class="ch-kpi k-success">
+        <span class="ch-kpi-icon"><i class="material-icons">verified</i></span>
+        <div class="ch-kpi-body">
+          <strong>{{ stats().successRate !== null ? stats().successRate + " %" : "—" }}</strong>
+          <span>Réussite · {{ stats().done }} faite{{ stats().done > 1 ? "s" : "" }}, {{ stats().missed }} manquée{{ stats().missed > 1 ? "s" : "" }}</span>
+          @if (stats().successRate !== null) {
+            <span class="ch-meter"><span [style.width.%]="stats().successRate"></span></span>
+          }
+        </div>
+      </div>
+      <div class="ch-kpi k-last">
+        <span class="ch-kpi-icon"><i class="material-icons">history</i></span>
+        <div class="ch-kpi-body">
+          <strong>{{ stats().last ? (stats().last!.date | date: "d MMM yyyy") : "—" }}</strong>
+          <span>Dernière collecte{{ stats().last ? " · " + relative(stats().last!.date) : "" }}</span>
+        </div>
+      </div>
+      <div class="ch-kpi k-next">
+        <span class="ch-kpi-icon"><i class="material-icons">event_upcoming</i></span>
+        <div class="ch-kpi-body">
+          <strong>{{ stats().next ? (stats().next!.date | date: "d MMM yyyy") : "—" }}</strong>
+          <span>{{ stats().next ? "Prochaine collecte · " + relative(stats().next!.date) : "Aucune collecte prévue" }}</span>
+        </div>
+      </div>
+      <div class="ch-kpi k-rating">
+        <span class="ch-kpi-icon"><i class="material-icons">star</i></span>
+        <div class="ch-kpi-body">
+          <strong>{{ stats().avgRating !== null ? stats().avgRating + " / 5" : "—" }}</strong>
+          <span>{{ stats().ratedCount ? "Note moyenne · " + stats().ratedCount + " avis" : "Aucun avis du client" }}</span>
+        </div>
+      </div>
+    </div>
+  }
 
   <div class="ch-card">
-    <div class="ch-filters">
-      <button type="button" class="ch-pill" [class.active]="statusFilter() === 'all'" (click)="setStatusFilter('all')">
-        Toutes <span class="ch-pill-count">{{ counts().all }}</span>
-      </button>
-      <button type="button" class="ch-pill" [class.active]="statusFilter() === 'a_venir'" (click)="setStatusFilter('a_venir')">
-        À venir <span class="ch-pill-count">{{ counts().a_venir }}</span>
-      </button>
-      <button type="button" class="ch-pill" [class.active]="statusFilter() === 'en_cours'" (click)="setStatusFilter('en_cours')">
-        En cours <span class="ch-pill-count">{{ counts().en_cours }}</span>
-      </button>
-      <button type="button" class="ch-pill" [class.active]="statusFilter() === 'terminee'" (click)="setStatusFilter('terminee')">
-        Terminées <span class="ch-pill-count">{{ counts().terminee }}</span>
-      </button>
-      <button type="button" class="ch-pill" [class.active]="statusFilter() === 'manquee'" (click)="setStatusFilter('manquee')">
-        Manquées <span class="ch-pill-count">{{ counts().manquee }}</span>
-      </button>
+    <div class="ch-filters" role="tablist" aria-label="Filtrer par statut">
+      @for (f of filters; track f.id) {
+        @if (f.id === "all" || counts()[f.id]) {
+          <button
+            type="button"
+            role="tab"
+            class="ch-pill"
+            [class]="'ch-pill b-' + f.id"
+            [class.active]="statusFilter() === f.id"
+            [attr.aria-selected]="statusFilter() === f.id"
+            (click)="setStatusFilter(f.id)"
+          >
+            {{ f.label }} <span class="ch-pill-count">{{ counts()[f.id] }}</span>
+          </button>
+        }
+      }
     </div>
 
     @if (isLoading()) {
-      <div class="ch-empty">
-        <i class="material-icons spin">autorenew</i>
-        <p>Chargement de l'historique…</p>
+      <div class="ch-skeleton">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="ch-skeleton-row"></div>
+        }
       </div>
     } @else if (!filteredRows().length) {
       <div class="ch-empty">
-        <i class="material-icons">event_busy</i>
-        <p>{{ counts().all ? 'Aucune collecte ne correspond à ce filtre.' : "Aucune collecte n'a encore été enregistrée pour ce client." }}</p>
+        <span class="ch-empty-icon"><i class="material-icons">event_busy</i></span>
+        <h3>{{ counts().all ? "Aucune collecte dans cette catégorie" : "Aucune collecte pour l'instant" }}</h3>
+        <p>{{ counts().all ? "Choisissez un autre filtre pour voir les autres collectes." : "Les collectes de ce client apparaîtront ici dès son premier passage planifié." }}</p>
       </div>
     } @else {
-      <div class="employees-table-wrapper">
-        <table class="employees-table">
+      <div class="ch-table-wrap">
+        <table class="ch-table">
           <thead>
             <tr>
               <th>Date</th>
               <th>Statut</th>
               <th>Lieu</th>
-              <th>Note</th>
-              <th class="col-actions">Actions</th>
+              <th>Avis du client</th>
+              <th class="col-actions">Planning</th>
             </tr>
           </thead>
           <tbody>
-            @for (row of filteredRows(); track row.id) {
-              <tr>
-                <td>{{ formatFrDate(row.date) }}</td>
-                <td>
-                  <span class="ch-status-badge" [style.background]="row.statusColor + '18'" [style.color]="row.statusColor">
-                    {{ row.statusLabel }}
-                  </span>
-                </td>
-                <td>{{ row.location ?? '—' }}</td>
-                <td>
-                  @if (row.rating) {
-                    <span class="ch-rating"><i class="material-icons">star</i>{{ row.rating }}/5</span>
-                  } @else {
-                    <span class="ch-hint">—</span>
-                  }
-                </td>
-                <td class="col-actions">
-                  @if (row.planningId) {
-                    <button class="action-btn" (click)="goToPlanning(row.planningId)" title="Voir le planning">
-                      <i class="material-icons">visibility</i>
-                    </button>
-                  } @else {
-                    <span class="ch-hint">—</span>
-                  }
-                </td>
-              </tr>
+            @for (item of items(); track item.kind === "month" ? "m-" + item.key : item.row.id) {
+              @if (item.kind === "month") {
+                <tr class="ch-month">
+                  <td colspan="5">
+                    <span>{{ item.label }}</span>
+                    <span class="ch-month-count">{{ item.count }} collecte{{ item.count > 1 ? "s" : "" }}</span>
+                  </td>
+                </tr>
+              } @else {
+                @let row = item.row;
+                <tr class="ch-row" [class.clickable]="!!row.planningId" (click)="goToPlanning(row.planningId)">
+                  <td>
+                    <div class="ch-date">
+                      <span class="ch-day">
+                        <strong>{{ row.date | date: "d" }}</strong>
+                        <small>{{ row.date | date: "MMM" }}</small>
+                      </span>
+                      <span class="ch-date-info">
+                        <span class="ch-weekday">{{ row.date ? (row.date | date: "EEEE") : "Date inconnue" }}</span>
+                        <small>
+                          {{ relative(row.date) }}
+                          @if (row.doneAt) {
+                            · à {{ row.doneAt | date: "HH:mm" }}
+                          }
+                        </small>
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="ch-status" [class]="'ch-status b-' + row.bucket">
+                      <i class="material-icons">{{ bucketIcons[row.bucket] }}</i>{{ row.statusLabel }}
+                    </span>
+                    @if (row.failure) {
+                      <span class="ch-detail danger"><i class="material-icons">info_outline</i>{{ row.failure }}</span>
+                    } @else if (row.collector) {
+                      <span class="ch-detail">Validée par {{ row.collector }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (row.location) {
+                      <span class="ch-place">
+                        <strong>{{ row.location }}</strong>
+                        @if (row.locationType || row.wasteType) {
+                          <small>{{ row.locationType }}{{ row.locationType && row.wasteType ? " · " : "" }}{{ row.wasteType }}</small>
+                        }
+                      </span>
+                    } @else {
+                      <span class="ch-hint">{{ row.wasteType || "—" }}</span>
+                    }
+                  </td>
+                  <td>
+                    @if (row.rating) {
+                      <span class="ch-stars" [attr.aria-label]="row.rating + ' sur 5'" [title]="row.ratingComment || ''">
+                        @for (s of stars(row.rating); track $index) {
+                          <i class="material-icons" [class.on]="s">star</i>
+                        }
+                      </span>
+                      @if (row.ratingComment) {
+                        <span class="ch-comment" [title]="row.ratingComment">« {{ row.ratingComment }} »</span>
+                      }
+                    } @else {
+                      <span class="ch-hint">—</span>
+                    }
+                  </td>
+                  <td class="col-actions">
+                    @if (row.planningId) {
+                      <button type="button" class="action-btn" (click)="$event.stopPropagation(); goToPlanning(row.planningId)" title="Voir le planning" aria-label="Voir le planning">
+                        <i class="material-icons">open_in_new</i>
+                      </button>
+                    } @else {
+                      <span class="ch-hint">—</span>
+                    }
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>

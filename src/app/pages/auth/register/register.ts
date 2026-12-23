@@ -13,6 +13,7 @@ import { TerritoryHttpService } from '../../../services/territory-http.service';
 import { Arrondissement, City, Country, Quartier, Sector } from '../../../models/countries-org.model';
 import { PhoneInputDirective } from '../../../shared/phone-input.directive';
 import { TerritorySelectComponent, toTerritoryOptions, toTerritoryOptionsById } from '../../../shared/territory-select/territory-select';
+import { toSearchOptions } from '../../../shared/search-select/search-select';
 import { forkJoin } from 'rxjs';
 
 @Component({
@@ -84,6 +85,8 @@ export class Register implements OnInit {
 
   readonly toTerritoryOptions = toTerritoryOptions;
   readonly toTerritoryOptionsById = toTerritoryOptionsById;
+  /** Options mises en cache, valeurs en chaîne (comme selectedCountryId). */
+  readonly toSearchOptions = toSearchOptions;
 
   arrondissementss: Arrondissement[] = [];
   cities: City[] = [];

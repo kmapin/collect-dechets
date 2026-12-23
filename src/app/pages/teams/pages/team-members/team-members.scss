@@ -1,3 +1,6 @@
+@use '../../../../shared/styles/list-actions' as la;
+@use '../../../../shared/styles/page-hero' as ph;
+
 // ── Variables ────────────────────────────────────────────────────
 $bg: #f8fafc;
 $card: #ffffff;
@@ -20,103 +23,26 @@ $ease: cubic-bezier(.4, 0, .2, 1);
   padding-bottom: 80px;
 }
 
-// ── Header ───────────────────────────────────────────────────────
+// ── Header (modèle partagé shared/styles/page-hero) ───────────────
 .tm-header {
-  position: sticky;
-  top: 0;
-  z-index: 100;
-  background: rgba($card, .94);
-  backdrop-filter: blur(14px);
-  border-bottom: 1px solid $border;
-  padding: 0 24px;
-  height: 68px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  margin: 16px 24px 0;
+  @include ph.hero;
 }
 
-.tmh-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-  flex: 1;
+.tmh-back { @include ph.back-btn; }
+.tmh-avatar { @include ph.avatar; font-size: 1.4rem; }
+.tmh-info { @include ph.identity; }
+.tmh-eyebrow { @include ph.eyebrow; }
+.tmh-meta { @include ph.meta; }
+.tmh-status { @include ph.badge($dot: true); }
+.tmh-item {
+  @include ph.contact;
+  strong { margin-left: 2px; }
 }
-
 .tmh-right {
-  flex-shrink: 0;
-}
+  @include ph.actions;
 
-.tmh-back {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  border: 1px solid $border;
-  background: $card;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: $muted;
-  flex-shrink: 0;
-  transition: all .2s $ease;
-
-  mat-icon {
-    font-size: 16px;
-  }
-
-  &:hover {
-    background: #f1f5f9;
-    color: $text;
-    box-shadow: $shadow;
-  }
-}
-
-.tmh-avatar {
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 800;
-  font-size: 19px;
-  flex-shrink: 0;
-}
-
-.tmh-info {
-  min-width: 0;
-
-  h1 {
-    margin: 0;
-    font-size: 16px;
-    font-weight: 700;
-    color: $text;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-.tmh-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: $muted;
-  margin-top: 2px;
-}
-
-.tmh-status-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.tmh-sep {
-  color: $border;
+  .tm-add-btn { @include ph.btn; @include ph.btn-primary; }
 }
 
 .tm-add-btn {
@@ -865,32 +791,10 @@ $ease: cubic-bezier(.4, 0, .2, 1);
 }
 
 .mca-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  border: 1.5px solid $border;
-  background: $card;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: $muted;
-  transition: all .15s $ease;
+  @include la.list-action-btn;
 
-  mat-icon {
-    font-size: 17px;
-  }
-
-  &:hover {
-    border-color: #3b82f6;
-    color: #3b82f6;
-    background: #eff6ff;
-  }
-
-  &--del:hover {
-    border-color: #ef4444;
-    color: #ef4444;
-    background: #fef2f2;
+  &--del {
+    @include la.list-action-hover(#dc2626, #fef2f2, #fecaca);
   }
 }
 
@@ -1772,7 +1676,7 @@ $ease: cubic-bezier(.4, 0, .2, 1);
 
 @media(max-width:700px) {
   .tm-header {
-    padding: 0 14px;
+    margin: 12px 14px 0;
   }
 
   .tm-controls {
@@ -1868,18 +1772,10 @@ $ease: cubic-bezier(.4, 0, .2, 1);
   font-size: 0.75rem; font-weight: 700; color: #fff;
   flex-shrink: 0; text-transform: uppercase;
 }
+// Retirer de l'équipe : action destructive, rouge au survol.
 .action-btn {
-  width: 36px; height: 36px;
-  border: none;
-  background: rgba(107,114,128,.1);
-  border-radius: 10px;
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer;
-  color: #6b7280;
-  transition: all .2s ease;
-  mat-icon { font-size: 18px; width: 18px; height: 18px; }
-  &:hover:not(:disabled) { background: rgba(107,114,128,.18); }
-  &:disabled { opacity: .5; cursor: not-allowed; }
+  @include la.list-action-btn;
+  @include la.list-action-hover(#dc2626, #fef2f2, #fecaca);
 }
 
 .employees-table-wrapper {

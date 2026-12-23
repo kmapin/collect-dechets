@@ -1,3 +1,6 @@
+@use '../../../../shared/styles/list-actions' as la;
+@use '../../../../shared/styles/page-hero' as ph;
+
 // Historique des collectes — même langage visuel que le tableau de bord agence
 // (cartes KPI à icône, barres de filtres 44 px, tableaux #e2e8f0, badges à pastille).
 
@@ -14,93 +17,26 @@ $blue: #2563eb;
   gap: 16px;
 }
 
-/* ─── En-tête ──────────────────────────────────────────────────────────── */
-.hc-header {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  padding: 22px 28px;
-  background: linear-gradient(135deg, #ffffff, #f8fafc);
-  border-radius: 20px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-}
-
-.hc-header-left {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-
-  h1 {
-    position: relative;
-    margin: 0;
-    font-size: 1.6rem;
-    font-weight: 700;
-    color: #1f2937;
-
-    &::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      bottom: -4px;
-      width: 40px;
-      height: 3px;
-      border-radius: 2px;
-      background: linear-gradient(90deg, #3b82f6, #8b5cf6);
-    }
-  }
-}
-
-.hc-back {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid $border;
-  border-radius: 50%;
-  background: #fff;
-  color: $text-2;
-  cursor: pointer;
-  transition: background 0.15s, color 0.15s;
-
-  &:hover {
-    background: $blue;
-    border-color: $blue;
-    color: #fff;
-  }
-}
-
-.hc-sub {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 14px 0 0;
-  font-size: 0.85rem;
-  color: #64748b;
-
-  .material-icons {
-    font-size: 16px;
-    color: $text-3;
-  }
-}
-
-.hc-sub-count {
-  padding: 1px 8px;
-  border-radius: 999px;
+/* ─── En-tête (modèle partagé shared/styles/page-hero) ─────────────────── */
+.hc-header { @include ph.hero; }
+.hc-back { @include ph.back-btn; }
+.hc-avatar {
+  @include ph.avatar;
   background: #eff6ff;
-  color: #1d4ed8;
-  font-size: 0.75rem;
-  font-weight: 600;
-}
+  color: $blue;
 
+  .material-icons { font-size: 26px; }
+}
+.hc-identity { @include ph.identity; }
+.hc-eyebrow { @include ph.eyebrow; }
+.hc-sub { @include ph.meta; }
+.hc-sub-item { @include ph.contact; }
+.hc-sub-count { @include ph.badge(#1d4ed8, #eff6ff); }
 .hc-header-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
+  @include ph.actions;
+
+  .hc-btn { @include ph.btn; }
+  .hc-btn:not(.hc-btn--ghost) { @include ph.btn-primary; }
 }
 
 /* ─── Boutons ──────────────────────────────────────────────────────────── */
@@ -155,28 +91,7 @@ $blue: #2563eb;
 }
 
 .hc-icon-btn {
-  width: 32px;
-  height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid $border;
-  border-radius: 8px;
-  background: #fff;
-  color: $text-2;
-  cursor: pointer;
-  text-decoration: none;
-  transition: background 0.15s, color 0.15s, border-color 0.15s;
-
-  .material-icons {
-    font-size: 18px;
-  }
-
-  &:hover {
-    background: #eff6ff;
-    border-color: #bfdbfe;
-    color: $blue;
-  }
+  @include la.list-action-btn;
 }
 
 .hc-link {
@@ -691,8 +606,7 @@ $blue: #2563eb;
 }
 
 .hc-actions {
-  display: flex;
-  gap: 4px;
+  @include la.list-actions;
 }
 
 .hc-empty {
@@ -1037,14 +951,6 @@ $blue: #2563eb;
     padding: 12px 12px 48px;
   }
 
-  .hc-header {
-    padding: 16px 18px;
-  }
-
-  .hc-header-left h1 {
-    font-size: 1.3rem;
-  }
-
   .hc-select {
     flex: 1 1 140px;
     min-width: 0;
@@ -1099,5 +1005,15 @@ $blue: #2563eb;
     .material-icons {
       font-size: 15px;
     }
+  }
+}
+
+// Filtre équipe : liste avec recherche (app-search-select).
+.hc-ss {
+  min-width: 180px;
+
+  @media (max-width: 640px) {
+    flex: 1 1 140px;
+    min-width: 0;
   }
 }

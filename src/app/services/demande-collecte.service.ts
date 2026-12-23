@@ -3,6 +3,25 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 
+export interface DemandeAddress {
+  street?: string;
+  neighborhood?: string;
+  sector?: string;
+  arrondissement?: string;
+  city?: string;
+  doorNumber?: string;
+}
+
+export interface DemandeServiceLocation {
+  _id: string;
+  name: string;
+  type?: string;
+  address?: DemandeAddress;
+  onSiteContactName?: string;
+  onSiteContactPhone?: string;
+  accessInstructions?: string;
+}
+
 export interface DemandeCollecte {
   _id: string;
   clientId: any;
@@ -10,8 +29,11 @@ export interface DemandeCollecte {
   wasteTypes: string[];
   notes: string;
   requestedDate: string | null;
-  /** Phase 6 — optionnel : null si le client n'a pas précisé de lieu (comportement historique). */
-  serviceLocationId?: string | null;
+  /**
+   * Phase 6 — optionnel : null si le client n'a pas précisé de lieu (comportement historique).
+   * Peuplé (objet) dans la liste de l'agence, simple identifiant ailleurs.
+   */
+  serviceLocationId?: string | DemandeServiceLocation | null;
   status: 'pending' | 'accepted' | 'rejected' | 'cancelled';
   collecteId: {
     _id: string;

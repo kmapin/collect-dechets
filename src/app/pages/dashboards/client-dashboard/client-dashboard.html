@@ -1022,12 +1022,15 @@
                 <h4 class="drawer-section-title">
                   <i class="material-icons">place</i> Pour quel lieu souhaitez-vous une collecte ?
                 </h4>
-                <select [(ngModel)]="spontaneousRequestData.serviceLocationId" name="serviceLocationId">
-                  <option value="">Sélectionner un lieu</option>
-                  @for (lieu of spontaneousLocations; track lieu._id) {
-                    <option [value]="lieu._id">{{ lieu.name }} — {{ lieu.address.neighborhood }}</option>
-                  }
-                </select>
+                <app-search-select
+                  appearance="form"
+                  [(ngModel)]="spontaneousRequestData.serviceLocationId"
+                  name="serviceLocationId"
+                  [options]="toSearchOptions(spontaneousLocations, '_id', 'name', 'address.neighborhood')"
+                  placeholder="Sélectionner un lieu"
+                  searchPlaceholder="Rechercher un lieu (nom, quartier)…"
+                  ariaLabel="Lieu de la collecte"
+                />
               </div>
             }
             <div class="drawer-section">

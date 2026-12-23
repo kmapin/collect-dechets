@@ -1,3 +1,5 @@
+@use '../../../shared/styles/list-actions' as la;
+
 // Bandeau "agence en attente d'activation" (statut Agency = 'inactive', valeur
 // par défaut à la création — models/agency.js). Palette alignée sur
 // .status-suspended (ambre) déjà utilisée ailleurs dans l'app pour un état
@@ -1915,205 +1917,19 @@
   font-size: 17px;
 }
 
+/* Boutons d'action des listes — modèle unique (shared/styles/_list-actions.scss) */
 .action-btn {
-  width: 40px;
-  height: 40px;
-  border: none;
-  background: rgba(107, 114, 128, 0.1);
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  color: #6b7280;
-  position: relative;
-  overflow: hidden;
+  @include la.list-action-btn;
 }
 
-.action-btn::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-  transition: left 0.5s;
-}
-
-.action-btn:hover::before {
-  left: 100%;
-}
-
-.action-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
-  background: rgba(107, 114, 128, 0.15);
-}
-
-/* Style moderne pour le bouton de suppression */
-.action-btn.danger {
-  background: linear-gradient(135deg, #fee2e2, #fecaca);
-  color: #dc2626;
-  border: 2px solid #fca5a5;
-  animation: subtle-pulse 3s ease-in-out infinite;
-}
-
-@keyframes subtle-pulse {
-
-  0%,
-  100% {
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.1);
-  }
-
-  50% {
-    box-shadow: 0 0 0 6px rgba(239, 68, 68, 0);
-  }
-}
-
-.action-btn.danger:hover {
-  background: linear-gradient(135deg, #fecaca, #fca5a5);
-  color: #b91c1c;
-  border-color: #f87171;
-  transform: translateY(-3px) scale(1.05);
-  box-shadow: 0 12px 35px rgba(239, 68, 68, 0.3);
-  animation: danger-shake 0.6s ease-in-out;
-}
-
-@keyframes danger-shake {
-
-  0%,
-  100% {
-    transform: translateY(-3px) scale(1.05) rotate(0deg);
-  }
-
-  25% {
-    transform: translateY(-3px) scale(1.05) rotate(-2deg);
-  }
-
-  75% {
-    transform: translateY(-3px) scale(1.05) rotate(2deg);
-  }
-}
-
-.action-btn.danger:active {
-  transform: translateY(-1px) scale(1.02);
-}
-
-/* État disabled pour le bouton de suppression */
-.action-btn.danger:disabled {
-  background: #f3f4f6;
-  color: #9ca3af;
-  border-color: #e5e7eb;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-  animation: none;
-}
-
-/* Animation de chargement pour le bouton de suppression */
-.action-btn.danger.loading {
-  background: linear-gradient(135deg, #f3f4f6, #e5e7eb);
-  color: #9ca3af;
-  animation: loading-spin 1s linear infinite;
+/* Bouton en cours de traitement (ex. suppression) */
+.action-btn.loading {
+  opacity: 0.5;
   pointer-events: none;
 }
 
-@keyframes loading-spin {
-  0% {
-    transform: rotate(0deg);
-  }
-
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-/* Style pour le bouton d'édition */
-.action-btn.edit {
-  background: linear-gradient(135deg, #dbeafe, #bfdbfe);
-  color: #2563eb;
-  border: 2px solid #93c5fd;
-}
-
-.action-btn.edit:hover {
-  background: linear-gradient(135deg, #bfdbfe, #93c5fd);
-  color: #1d4ed8;
-  border-color: #60a5fa;
-  transform: translateY(-2px) scale(1.05);
-  box-shadow: 0 10px 25px rgba(37, 99, 235, 0.2);
-}
-
-/* Style pour le bouton de toggle status */
-.action-btn.active {
-  background: linear-gradient(135deg, #dcfce7, #bbf7d0);
-  color: #16a34a;
-  border: 2px solid #86efac;
-}
-
-.action-btn.active:hover {
-  background: linear-gradient(135deg, #bbf7d0, #86efac);
-  color: #15803d;
-  border-color: #4ade80;
-}
-
-/* Icônes avec animations */
-.action-btn .material-icons {
-  font-size: 20px;
-  transition: all 0.3s ease;
-}
-
-.action-btn.danger .material-icons {
-  animation: danger-icon-pulse 2s ease-in-out infinite;
-}
-
-@keyframes danger-icon-pulse {
-
-  0%,
-  100% {
-    transform: scale(1);
-  }
-
-  50% {
-    transform: scale(1.1);
-  }
-}
-
-.action-btn.danger:hover .material-icons {
-  animation: danger-icon-shake 0.5s ease-in-out;
-}
-
-@keyframes danger-icon-shake {
-
-  0%,
-  100% {
-    transform: translateX(0) scale(1.1);
-  }
-
-  25% {
-    transform: translateX(-2px) scale(1.1);
-  }
-
-  75% {
-    transform: translateX(2px) scale(1.1);
-  }
-}
-
-/* Effet de groupe pour les boutons d'actions */
 .employee-actions {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-}
-
-.employee-actions .action-btn {
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.employee-actions:hover .action-btn:not(:hover) {
-  opacity: 0.6;
-  transform: scale(0.95);
+  @include la.list-actions;
 }
 
 .collection-info h4 {
@@ -3117,40 +2933,16 @@
   opacity: 1;
 }
 
+// Mini-boutons des cartes du calendrier : même modèle, taille réduite.
 .schedule-actions .action-btn {
-  width: 24px;
-  height: 24px;
-  border: none;
-  border-radius: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.12s ease;
-}
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  border-radius: 6px;
 
-.schedule-actions .action-btn .material-icons {
-  font-size: 13px;
-}
-
-.schedule-actions .action-btn.edit {
-  background: #eff6ff;
-  color: #3b82f6;
-}
-
-.schedule-actions .action-btn.edit:hover {
-  background: #dbeafe;
-  color: #1d4ed8;
-}
-
-.schedule-actions .action-btn.danger {
-  background: #fef2f2;
-  color: #ef4444;
-}
-
-.schedule-actions .action-btn.danger:hover {
-  background: #fee2e2;
-  color: #dc2626;
+  .material-icons {
+    font-size: 15px;
+  }
 }
 
 /* Empty day placeholder */
@@ -3587,8 +3379,7 @@
 }
 
 .table-actions {
-  display: flex;
-  gap: 8px;
+  @include la.list-actions;
 }
 
 .reports-list {
@@ -5304,33 +5095,7 @@ button:disabled {
   border-top: 1px solid #e9ecef;
 }
 
-.zone-actions .action-btn {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #f8f9fa;
-  border: 1px solid #dee2e6;
-  color: #6c757d;
-  transition: all 0.2s ease;
-}
-
-.zone-actions .action-btn:hover {
-  background: #e9ecef;
-  color: #495057;
-}
-
-.zone-actions .action-btn.warning {
-  background: rgba(255, 193, 7, 0.1);
-  border-color: #ffc107;
-  color: #ffc107;
-}
-
-.zone-actions .action-btn.warning:hover {
-  background: rgba(255, 193, 7, 0.2);
-}
+// .zone-actions .action-btn : style commun (.action-btn, plus haut).
 
 /* Recommendations Section */
 .recommendations-section {
@@ -5893,36 +5658,17 @@ select[disabled]:focus {
 }
 
 .compact-action-btn {
-  width: 28px;
-  height: 28px;
-  border: none;
-  background: rgba(59, 130, 246, 0.1);
-  color: #3b82f6;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
+  @include la.list-action-btn;
 
-.compact-action-btn:hover {
-  background: rgba(59, 130, 246, 0.2);
-  transform: scale(1.1);
-}
+  & {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+  }
 
-.compact-action-btn .material-icons {
-  font-size: 16px;
-}
-
-.compact-action-btn.danger {
-  background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
-}
-
-.compact-action-btn.danger:hover {
-  background: rgba(239, 68, 68, 0.2);
-  transform: scale(1.1);
+  .material-icons {
+    font-size: 16px;
+  }
 }
 
 /* Panneau de détails latéral */
@@ -6810,25 +6556,7 @@ select[disabled]:focus {
 }
 
 // ─── Toggle active / inactive buttons ────────────────────────────────────────
-.action-btn.toggle-active {
-  background-color: #dcfce7 !important;
-  color: #15803d !important;
-  border-color: #86efac !important;
-
-  &:hover {
-    background-color: #bbf7d0 !important;
-  }
-}
-
-.action-btn.toggle-inactive {
-  background-color: #fee2e2 !important;
-  color: #b91c1c !important;
-  border-color: #fca5a5 !important;
-
-  &:hover {
-    background-color: #fecaca !important;
-  }
-}
+// .action-btn.toggle-active / .toggle-inactive : gérés par le mixin commun.
 
 // ─── Pagination left (info + per-page) ───────────────────────────────────────
 .pagination-section {
