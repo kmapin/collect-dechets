@@ -6,7 +6,9 @@ import { NotificationService } from '../../../../../../services/notification.ser
 import { AuthService } from '../../../../../../services/auth.service';
 import { AdministrationUsersService, UtilisateurAdministration } from '../services/administration-users.service';
 import {
+  ADMINISTRATION_PERMISSIONS,
   AdministrationPermission,
+  GroupeDroitsAdministration,
   GROUPES_DROITS_ADMINISTRATION,
   PERMISSIONS_GOUVERNANCE,
   aLaPermissionAdministration,
@@ -60,14 +62,11 @@ export class AdministrationPermissions {
   private readonly brouillon = signal<Set<AdministrationPermission>>(new Set());
   readonly enregistrementEnCours = signal(false);
 
-  /** Même principe que roles-access.ts : les groupes de droits (Employés / Gouvernance)
-   * s'affichent en onglets (mobile first) plutôt qu'empilés. Index plutôt que des valeurs
-   * fixes 1/2/3/4 ici, le nombre de groupes pouvant évoluer (GROUPES_DROITS_ADMINISTRATION). */
-  readonly sectionActiveIndex = signal(0);
+  readonly totalDroits = ADMINISTRATION_PERMISSIONS.length;
 
-  setSectionActiveIndex(index: number): void {
-    this.sectionActiveIndex.set(index);
-  }
+  /** Passe à vrai un instant quand un clic sur un autre utilisateur est bloqué par des
+   * modifications non enregistrées : fait vibrer le bandeau d'avertissement. */
+  readonly selectionBloquee = signal(false);
 
   // Calculé une fois à la construction (snapshot du token courant) — après l'affectation
   // des propriétés de paramètres du constructeur, jamais en initialiseur de champ (piège
@@ -110,11 +109,59 @@ export class AdministrationPermissions {
     return actuel.some((cle) => !projet.has(cle));
   });
 
+  /** Nombre de droits ajoutés ou retirés par rapport à l'enregistrement. */
+  readonly nbModifications = computed(() => {
+    const u = this.utilisateurSelectionne();
+    if (!u) return 0;
+    const actuel = new Set(u.permissions as AdministrationPermission[]);
+    const projet = this.brouillon();
+    let n = 0;
+    projet.forEach((cle) => { if (!actuel.has(cle)) n++; });
+    actuel.forEach((cle) => { if (!projet.has(cle)) n++; });
+    return n;
+  });
+
+  /** Membres disposant d'au moins un droit de gouvernance (roles.view / roles.manage). */
+  readonly nbAvecGouvernance = computed(
+    () => this.utilisateurs().filter((u) => u.role === 'super_admin' || u.permissions.some((p) => PERMISSIONS_GOUVERNANCE.includes(p as AdministrationPermission))).length,
+  );
+
   selectionner(u: UtilisateurAdministration): void {
-    if (this.modifie()) return;
+    if (u.idUtilisateur === this.selectionId()) return;
+    if (this.modifie()) {
+      this.selectionBloquee.set(true);
+      setTimeout(() => this.selectionBloquee.set(false), 450);
+      return;
+    }
     this.selectionId.set(u.idUtilisateur);
     this.brouillon.set(new Set(u.permissions as AdministrationPermission[]));
-    this.sectionActiveIndex.set(0);
+  }
+
+  /** Droits enregistrés d'un utilisateur (un super_admin les a tous). */
+  nbDroits(u: UtilisateurAdministration): number {
+    return u.role === 'super_admin' ? this.totalDroits : u.permissions.filter((p) => (ADMINISTRATION_PERMISSIONS as string[]).includes(p)).length;
+  }
+
+  nbCochesGroupe(groupe: GroupeDroitsAdministration): number {
+    return groupe.droits.filter((d) => this.estCoche(d.cle)).length;
+  }
+
+  /** Coche tout le groupe s'il n'est pas complet, sinon le décoche. */
+  basculerGroupe(groupe: GroupeDroitsAdministration): void {
+    if (!this.peutModifier()) return;
+    const tout = this.nbCochesGroupe(groupe) === groupe.droits.length;
+    const projet = new Set(this.brouillon());
+    groupe.droits.forEach((d) => (tout ? projet.delete(d.cle) : projet.add(d.cle)));
+    this.brouillon.set(projet);
+  }
+
+  /** Raison de la lecture seule, pour le bandeau d'information. */
+  raisonLectureSeule(): string {
+    const u = this.utilisateurSelectionne();
+    if (!u) return '';
+    if (u.role === 'super_admin') return 'Un super administrateur dispose de tous les droits ; ils ne sont pas modifiables.';
+    if (u.idUtilisateur === this.authService.getCurrentUser()?._id) return 'Vous ne pouvez pas modifier vos propres droits. Demandez à un autre administrateur.';
+    return "Lecture seule : le droit « Administrer les droits d'accès des employés » est nécessaire pour modifier.";
   }
 
   initiales(identifiants: string): string {

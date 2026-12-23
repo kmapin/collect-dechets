@@ -14,5 +14,7 @@ import { CommonModule } from '@angular/common';
 })
 export class ResetFiltersButtonComponent {
   @Input() visible = true;
+  /** Icône seule (libellé en infobulle) — pour les panneaux étroits (ex. liste du personnel). */
+  @Input() compact = false;
   @Output() reset = new EventEmitter<void>();
 }

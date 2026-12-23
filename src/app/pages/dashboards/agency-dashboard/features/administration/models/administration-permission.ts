@@ -38,23 +38,37 @@ export const DEFAULT_OWNER_PERMISSIONS: AdministrationPermission[] = [
 export interface DroitAdministration {
   cle: AdministrationPermission;
   label: string;
+  /** Phrase d'aide affichée sous le libellé dans l'écran des permissions. */
+  description?: string;
 }
 
-export const GROUPES_DROITS_ADMINISTRATION: { titre: string; droits: DroitAdministration[] }[] = [
+export interface GroupeDroitsAdministration {
+  titre: string;
+  /** Icône Material du groupe. */
+  icone?: string;
+  description?: string;
+  droits: DroitAdministration[];
+}
+
+export const GROUPES_DROITS_ADMINISTRATION: GroupeDroitsAdministration[] = [
   {
     titre: 'Employés',
+    icone: 'badge',
+    description: "Fiches du personnel de l'agence : managers et collecteurs.",
     droits: [
-      { cle: 'employees.view', label: 'Voir les employés' },
-      { cle: 'employees.create', label: 'Créer un employé' },
-      { cle: 'employees.update', label: 'Modifier un employé' },
-      { cle: 'employees.delete', label: 'Supprimer un employé' },
+      { cle: 'employees.view', label: 'Voir les employés', description: 'Consulter la liste, les fiches et les missions du personnel.' },
+      { cle: 'employees.create', label: 'Créer un employé', description: 'Ajouter un manager ou un collecteur, y compris par import Excel.' },
+      { cle: 'employees.update', label: 'Modifier un employé', description: "Changer les informations, le statut ou le rôle d'un employé." },
+      { cle: 'employees.delete', label: 'Supprimer un employé', description: "Retirer définitivement un employé de l'agence." },
     ],
   },
   {
     titre: 'Gouvernance',
+    icone: 'shield',
+    description: "Droits sensibles : qui peut voir et attribuer les droits d'accès.",
     droits: [
-      { cle: 'roles.view', label: "Consulter les droits d'accès des employés" },
-      { cle: 'roles.manage', label: "Administrer les droits d'accès des employés" },
+      { cle: 'roles.view', label: "Consulter les droits d'accès des employés", description: 'Voir les écrans de gestion des droits, en lecture seule.' },
+      { cle: 'roles.manage', label: "Administrer les droits d'accès des employés", description: 'Accorder ou retirer des droits aux autres employés.' },
     ],
   },
 ];

@@ -1,4 +1,14 @@
-<button *ngIf="visible" type="button" class="reset-filters-btn" (click)="reset.emit()">
+<button
+  *ngIf="visible"
+  type="button"
+  class="reset-filters-btn"
+  [class.reset-filters-btn--compact]="compact"
+  [attr.title]="compact ? 'Réinitialiser les filtres' : null"
+  [attr.aria-label]="compact ? 'Réinitialiser les filtres' : null"
+  (click)="reset.emit()"
+>
   <i class="material-icons" aria-hidden="true">refresh</i>
-  Réinitialiser les filtres
+  @if (!compact) {
+    Réinitialiser les filtres
+  }
 </button>

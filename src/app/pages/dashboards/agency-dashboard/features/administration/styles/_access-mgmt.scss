@@ -1,0 +1,849 @@
+// Mise en page commune des écrans de gestion des droits d'Administration
+// (administration-permissions/ et roles-access/) : liste du personnel à gauche,
+// fiche de droits à droite, barre d'enregistrement collante en bas de la fiche.
+//
+// Usage : @use '../styles/access-mgmt' as am;  @include am.styles;
+
+$blue: #2563eb;
+$blue-soft: #eff6ff;
+$border: #e2e8f0;
+$border-soft: #f1f5f9;
+$text: #0f172a;
+$text-2: #334155;
+$muted: #64748b;
+$faint: #94a3b8;
+$bg-soft: #f8fafc;
+$radius: 14px;
+$shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
+
+@mixin styles {
+  :host {
+    display: block;
+  }
+
+  .material-icons {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+  .access-mgmt {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  // ── En-tête ─────────────────────────────────────────────────────
+  .access-mgmt__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .access-mgmt__title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+
+    h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: $text;
+    }
+
+    p {
+      margin: 2px 0 0;
+      max-width: 640px;
+      font-size: 0.88rem;
+      color: $muted;
+    }
+  }
+
+  .access-mgmt__title-icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: $blue-soft;
+    color: $blue;
+
+    .material-icons {
+      font-size: 22px;
+    }
+  }
+
+  .access-mgmt__stats {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .access-mgmt__stat {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border: 1px solid $border;
+    border-radius: 12px;
+    background: #fff;
+
+    strong {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: $text;
+    }
+
+    span {
+      font-size: 0.8rem;
+      color: $muted;
+      line-height: 1.2;
+    }
+  }
+
+  // ── Corps : liste + fiche ───────────────────────────────────────
+  .access-mgmt__body {
+    display: grid;
+    grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .access-mgmt__list-panel,
+  .access-mgmt__detail {
+    background: #fff;
+    border: 1px solid $border;
+    border-radius: $radius;
+    box-shadow: $shadow;
+  }
+
+  .access-mgmt__list-panel {
+    position: sticky;
+    top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    max-height: calc(100vh - 32px);
+  }
+
+  .access-mgmt__list-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+
+    h3 {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: $muted;
+    }
+  }
+
+  .access-mgmt__count {
+    min-width: 24px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: $border-soft;
+    color: $text-2;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  .access-mgmt__search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: #fff;
+    color: $faint;
+    transition: border-color 0.15s, box-shadow 0.15s;
+
+    &:focus-within {
+      border-color: $blue;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      padding: 9px 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: $text;
+      font: inherit;
+      font-size: 0.88rem;
+    }
+  }
+
+  .access-mgmt__filters {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .access-mgmt__filter {
+    flex: 1;
+    min-width: 0; // ne repousse jamais le bouton de réinitialisation hors du panneau
+    height: 38px;
+    padding: 0 10px;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: #fff;
+    color: $text-2;
+    font: inherit;
+    font-size: 0.86rem;
+    cursor: pointer;
+
+    &:focus {
+      outline: none;
+      border-color: $blue;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+  }
+
+  .access-mgmt__list {
+    list-style: none;
+    margin: 4px -6px 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    overflow-y: auto;
+    min-height: 0;
+
+    li:not(.access-mgmt__empty) {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 10px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+
+      &:hover {
+        background: $bg-soft;
+      }
+
+      &.selected {
+        background: $blue-soft;
+        border-color: #bfdbfe;
+
+        .name {
+          color: #1e3a8a;
+        }
+      }
+
+      &:focus-visible {
+        outline: 2px solid $blue;
+        outline-offset: 1px;
+      }
+    }
+
+    .info {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .name {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: $text;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .access-mgmt__list-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .access-mgmt__score {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: $border-soft;
+    color: $muted;
+    font-size: 0.72rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+
+    &.is-on {
+      background: #dcfce7;
+      color: #15803d;
+    }
+  }
+
+  .access-mgmt__dirty-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #f59e0b;
+    box-shadow: 0 0 0 3px #fef3c7;
+  }
+
+  .access-mgmt__empty {
+    padding: 20px 12px;
+    color: $muted;
+    font-size: 0.86rem;
+    text-align: center;
+
+    a {
+      color: $blue;
+      font-weight: 600;
+    }
+  }
+
+  p.access-mgmt__empty {
+    margin: 0;
+    padding: 18px;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    background: $bg-soft;
+  }
+
+  // ── Avatars et badges ───────────────────────────────────────────
+  .avatar {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #e2e8f0;
+    color: #475569;
+    font-size: 0.78rem;
+    font-weight: 700;
+
+    &.op-manager { background: #ede9fe; color: #6d28d9; }
+    &.op-collector { background: #cffafe; color: #0e7490; }
+    &.op-super_admin { background: #fee2e2; color: #b91c1c; }
+
+    &--lg {
+      width: 56px;
+      height: 56px;
+      font-size: 1.05rem;
+    }
+  }
+
+  .role-badge {
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: $border-soft;
+    color: $muted;
+    font-size: 0.72rem;
+    font-weight: 600;
+
+    &:empty { display: none; }
+    &.op-manager { background: #ede9fe; color: #6d28d9; }
+    &.op-collector { background: #cffafe; color: #0e7490; }
+    &.op-super_admin { background: #fee2e2; color: #b91c1c; }
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    background: $border-soft;
+    color: #475569;
+
+    .material-icons { font-size: 14px; }
+
+    &--success { background: #dcfce7; color: #15803d; }
+    &--warning { background: #fef3c7; color: #b45309; }
+    &--muted { background: $border-soft; color: $muted; }
+    &--info { background: $blue-soft; color: #1d4ed8; }
+  }
+
+  // ── Fiche ───────────────────────────────────────────────────────
+  .access-mgmt__detail {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .detail-header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 20px 22px;
+    border-bottom: 1px solid $border-soft;
+
+    h3 {
+      margin: 0 0 4px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: $text;
+      word-break: break-word;
+    }
+  }
+
+  .detail-header__info {
+    flex: 1 1 200px;
+    min-width: 0;
+  }
+
+  .detail-header__meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .detail-header__summary {
+    font-size: 0.82rem;
+    color: $muted;
+  }
+
+  .detail-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px 22px;
+  }
+
+  .banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    line-height: 1.45;
+
+    .material-icons { font-size: 18px; margin-top: 1px; }
+
+    &--warning { background: #fffbeb; border: 1px solid #fde68a; color: #92400e; }
+    &--info { background: $bg-soft; border: 1px solid $border; color: #475569; }
+
+    &.is-shaking { animation: am-shake 0.4s; }
+  }
+
+  @keyframes am-shake {
+    20%, 60% { transform: translateX(-4px); }
+    40%, 80% { transform: translateX(4px); }
+  }
+
+  // Bloc de droits (une carte par groupe / étape)
+  .perm-card {
+    border: 1px solid $border;
+    border-radius: 12px;
+    background: #fff;
+
+    &.is-inactive {
+      .perm-row, .perm-tiles { opacity: 0.55; }
+    }
+  }
+
+  .perm-card__head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid $border-soft;
+
+    h4 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: $text;
+    }
+
+    p {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: $muted;
+    }
+  }
+
+  .perm-card__icon {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: $border-soft;
+    color: #475569;
+    font-size: 0.85rem;
+    font-weight: 800;
+
+    .material-icons { font-size: 18px; }
+  }
+
+  .perm-card__title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .perm-card__aside {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .perm-card__notice {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 16px 0;
+    padding: 8px 12px;
+    border-radius: 8px;
+    background: #fffbeb;
+    color: #92400e;
+    font-size: 0.8rem;
+
+    .material-icons { font-size: 16px; }
+  }
+
+  .perm-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 16px;
+
+    & + & { border-top: 1px solid $border-soft; }
+  }
+
+  .perm-row__text {
+    flex: 1;
+    min-width: 0;
+
+    strong {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: $text;
+    }
+
+    span.perm-row__desc {
+      display: block;
+      margin-top: 2px;
+      font-size: 0.8rem;
+      color: $muted;
+    }
+  }
+
+  .perm-key {
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: $border-soft;
+    color: $faint;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.7rem;
+    font-weight: 500;
+  }
+
+  .perm-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #fef3c7;
+    color: #b45309;
+    font-size: 0.68rem;
+    font-weight: 700;
+
+    .material-icons { font-size: 12px; }
+
+    &--lock { background: $blue-soft; color: #1d4ed8; }
+  }
+
+  // Interrupteur
+  .switch {
+    position: relative;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: #cbd5e1;
+    cursor: pointer;
+    transition: background 0.18s;
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      transition: transform 0.18s;
+    }
+
+    &.is-on {
+      background: #16a34a;
+
+      &::after { transform: translateX(18px); }
+    }
+
+    &:focus-visible {
+      outline: 2px solid $blue;
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+  }
+
+  // Tuiles à cocher (onglets visibles)
+  .perm-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 8px;
+    padding: 14px 16px 16px;
+  }
+
+  .perm-tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: #fff;
+    color: $text-2;
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, background 0.15s;
+
+    .box {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      border: 2px solid #cbd5e1;
+      border-radius: 5px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+
+      .material-icons { font-size: 14px; }
+    }
+
+    &:hover:not(:disabled) { border-color: #cbd5e1; background: $bg-soft; }
+
+    &.is-on {
+      border-color: #86efac;
+      background: #f0fdf4;
+      color: #14532d;
+
+      .box { background: #16a34a; border-color: #16a34a; }
+    }
+
+    &:disabled { cursor: not-allowed; }
+  }
+
+  .perm-tile__lock {
+    margin-left: auto;
+    font-size: 15px;
+    color: #1d4ed8;
+  }
+
+  // Cartes de choix (rôle financier)
+  .choice-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 10px;
+    padding: 14px 16px 16px;
+  }
+
+  .choice {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px 14px 12px 40px;
+    border: 1px solid $border;
+    border-radius: 12px;
+    background: #fff;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: 16px;
+      height: 16px;
+      border: 2px solid #cbd5e1;
+      border-radius: 50%;
+      background: #fff;
+    }
+
+    strong { font-size: 0.9rem; color: $text; }
+    span { font-size: 0.78rem; color: $muted; line-height: 1.35; }
+
+    &:hover:not(.is-on) { border-color: #cbd5e1; background: $bg-soft; }
+
+    &.is-on {
+      border-color: $blue;
+      background: $blue-soft;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+
+      &::before {
+        border-color: $blue;
+        background: radial-gradient(circle, $blue 0 4px, #fff 5px);
+      }
+    }
+
+    &:focus-visible { outline: 2px solid $blue; outline-offset: 2px; }
+  }
+
+  // ── Barre d'enregistrement ──────────────────────────────────────
+  .detail-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 14px 22px;
+    border-top: 1px solid $border;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(6px);
+
+    &.is-dirty {
+      background: #fffbeb;
+      border-top-color: #fde68a;
+    }
+  }
+
+  .detail-actions__status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.84rem;
+    color: $muted;
+
+    &.is-dirty { color: #92400e; font-weight: 600; }
+
+    .material-icons { font-size: 17px; }
+  }
+
+  .detail-actions__spacer { flex: 1; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 38px;
+    padding: 0 14px;
+    border: 1px solid $border;
+    border-radius: 10px;
+    background: #fff;
+    color: $text-2;
+    font: inherit;
+    font-size: 0.86rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+
+    .material-icons { font-size: 17px; }
+
+    &:hover:not(:disabled) { background: $bg-soft; border-color: #cbd5e1; }
+    &:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    &--primary {
+      background: $blue;
+      border-color: $blue;
+      color: #fff;
+
+      &:hover:not(:disabled) { background: #1d4ed8; border-color: #1d4ed8; }
+    }
+
+    &--link {
+      height: 30px;
+      padding: 0 8px;
+      border-color: transparent;
+      background: transparent;
+      color: $blue;
+      font-size: 0.8rem;
+
+      &:hover:not(:disabled) { background: $blue-soft; border-color: transparent; }
+    }
+  }
+
+  .spin { animation: am-spin 0.9s linear infinite; }
+  @keyframes am-spin { to { transform: rotate(360deg); } }
+
+  // ── Squelette ───────────────────────────────────────────────────
+  .access-mgmt__skeleton-line {
+    height: 44px;
+    border-radius: 10px;
+    background: linear-gradient(90deg, $border-soft 25%, $border 50%, $border-soft 75%);
+    background-size: 200% 100%;
+    animation: am-shimmer 1.2s infinite;
+  }
+
+  .access-mgmt__detail--skeleton {
+    gap: 12px;
+    padding: 22px;
+
+    .access-mgmt__skeleton-line:first-child { height: 64px; }
+  }
+
+  @keyframes am-shimmer { to { background-position: -200% 0; } }
+
+  // ── Responsive ──────────────────────────────────────────────────
+  @media (max-width: 960px) {
+    .access-mgmt__body { grid-template-columns: 1fr; }
+
+    .access-mgmt__list-panel {
+      position: static;
+      max-height: 360px;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .detail-header, .detail-body { padding: 16px; }
+    .detail-actions { padding: 12px 16px; }
+    .detail-actions__spacer { display: none; }
+    .detail-actions .btn { flex: 1; justify-content: center; }
+  }
+}

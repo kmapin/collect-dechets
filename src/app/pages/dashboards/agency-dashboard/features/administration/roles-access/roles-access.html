@@ -1,286 +1,371 @@
-<section class="access-mgmt" aria-label="Gestion des accès">
+<section class="access-mgmt" aria-label="Droits financiers">
   <header class="access-mgmt__header">
-    <h2>Droits financiers</h2>
-    <p>Gérez les droits financiers et les permissions du module Administration des membres de l'agence.</p>
+    <div class="access-mgmt__title">
+      <span class="access-mgmt__title-icon"><i class="material-icons" aria-hidden="true">account_balance_wallet</i></span>
+      <div>
+        <h2>Droits financiers</h2>
+        <p>Attribuez un rôle financier et réglez précisément l'accès de chaque membre au module financier de l'agence.</p>
+      </div>
+    </div>
+    @if (!chargement() && accesFinanceDisponible()) {
+      <div class="access-mgmt__stats">
+        <div class="access-mgmt__stat">
+          <strong>{{ utilisateurs().length }}</strong>
+          <span>membre{{ utilisateurs().length > 1 ? "s" : "" }}<br />du personnel</span>
+        </div>
+        <div class="access-mgmt__stat">
+          <strong>{{ nbAvecAccesFinance() }}</strong>
+          <span>avec accès<br />au module</span>
+        </div>
+      </div>
+    }
   </header>
 
-  <div class="access-mgmt__body" *ngIf="!chargement(); else squelette">
-    <aside class="access-mgmt__list-panel">
-      <div class="access-mgmt__list-header">
-        <h3>Personnel</h3>
-        <span class="access-mgmt__count">{{ utilisateursFiltres().length }}</span>
-      </div>
-
-      <div class="access-mgmt__search">
-        <i class="material-icons" aria-hidden="true">search</i>
-        <input
-          type="text"
-          placeholder="Rechercher..."
-          [ngModel]="recherche()"
-          (ngModelChange)="recherche.set($event)"
-        />
-      </div>
-
-      <!--
-        Le rôle opérationnel (manager/collector) ne vient que du domaine Administration
-        (u.role) — le domaine Finance n'a qu'un rôle financier indépendant (Comptable/
-        Manager terrain/Administrateur), jamais ce rôle-là. Sans accès Administration,
-        roleOperationnel vaut '' pour tout le monde (voir charger()) et ce filtre ne
-        matcherait jamais rien : on le masque plutôt que d'afficher un filtre inopérant.
-      -->
-      <select
-        class="access-mgmt__filter"
-        aria-label="Filtrer par rôle"
-        *ngIf="accesAdministrationDisponible()"
-        [ngModel]="filtreRole()"
-        (ngModelChange)="filtreRole.set($event)"
-      >
-        <option value="">Rôle : Tous</option>
-        <option value="manager">Manager</option>
-        <option value="collector">Collecteur</option>
-      </select>
-
-      <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
-
-      <ul class="access-mgmt__list">
-        <li
-          *ngFor="let u of utilisateursFiltres()"
-          [class.selected]="u.idUtilisateur === utilisateurSelectionne()?.idUtilisateur"
-          (click)="selectionner(u)"
-        >
-          <span class="avatar" [ngClass]="'op-' + u.roleOperationnel">{{ initiales(u.identifiants) }}</span>
-          <span class="info">
-            <span class="name">{{ u.identifiants }}</span>
-            <span class="role-badge" [ngClass]="'op-' + u.roleOperationnel">{{ labelRoleOperationnel[u.roleOperationnel] || u.roleOperationnel }}</span>
-          </span>
-        </li>
-        <li *ngIf="utilisateursFiltres().length === 0" class="access-mgmt__empty">
-          Aucun utilisateur ne correspond à la recherche.
-        </li>
-      </ul>
-    </aside>
-
-    <div class="access-mgmt__detail" *ngIf="utilisateurSelectionne() as u">
-      <div class="detail-header">
-        <span class="avatar avatar--lg" [ngClass]="'op-' + u.roleOperationnel">{{ initiales(u.identifiants) }}</span>
-        <div>
-          <h3>{{ u.identifiants }}</h3>
-          <span class="role-badge" [ngClass]="'op-' + u.roleOperationnel">{{ labelRoleOperationnel[u.roleOperationnel] || u.roleOperationnel }}</span>
+  @if (!chargement()) {
+    <div class="access-mgmt__body">
+      <!-- Liste du personnel -->
+      <aside class="access-mgmt__list-panel" aria-label="Personnel">
+        <div class="access-mgmt__list-header">
+          <h3>Personnel</h3>
+          <span class="access-mgmt__count">{{ utilisateursFiltres().length }}</span>
         </div>
-      </div>
 
-      <p class="dirty-banner" *ngIf="modifieFinance()">
-        <i class="material-icons" aria-hidden="true">warning</i>
-        Modifications non enregistrées — enregistrez ou annulez avant de sélectionner un autre utilisateur.
-      </p>
+        <div class="access-mgmt__search">
+          <i class="material-icons" aria-hidden="true">search</i>
+          <input
+            type="text"
+            placeholder="Rechercher un membre…"
+            aria-label="Rechercher un membre"
+            [ngModel]="recherche()"
+            (ngModelChange)="recherche.set($event)"
+          />
+        </div>
 
-      <!-- ═══════════════ Section Finance (déplacée depuis financial-dashboard) ═══════════════ -->
-      <ng-container *ngIf="accesFinanceDisponible() && u.finance as uf">
-        <!-- Sections affichées en onglets (mobile first) plutôt qu'empilées — même
-             contenu, juste une seule section visible à la fois. -->
-        <nav class="detail-tabs" role="tablist" aria-label="Sections des droits financiers">
-          <button type="button" role="tab" class="detail-tabs__btn" [class.active]="sectionActive() === 1" [attr.aria-selected]="sectionActive() === 1" (click)="setSectionActive(1)">1. Rôle attribué</button>
-          <button type="button" role="tab" class="detail-tabs__btn" [class.active]="sectionActive() === 2" [attr.aria-selected]="sectionActive() === 2" (click)="setSectionActive(2)">2. Accès au module</button>
-          <button type="button" role="tab" class="detail-tabs__btn" [class.active]="sectionActive() === 3" [attr.aria-selected]="sectionActive() === 3" (click)="setSectionActive(3)">3. Onglets</button>
-          <button type="button" role="tab" class="detail-tabs__btn" [class.active]="sectionActive() === 4" [attr.aria-selected]="sectionActive() === 4" (click)="setSectionActive(4)">4. Droits détaillés</button>
-        </nav>
+        <div class="access-mgmt__filters">
+          <!--
+            Le rôle opérationnel (manager/collector) ne vient que du domaine Administration.
+            Sans accès à ce domaine, il est vide pour tout le monde (voir charger()) : le
+            filtre ne trouverait jamais rien, on le masque.
+          -->
+          @if (accesAdministrationDisponible()) {
+            <select
+              class="access-mgmt__filter"
+              aria-label="Filtrer par rôle"
+              [ngModel]="filtreRole()"
+              (ngModelChange)="filtreRole.set($event)"
+            >
+              <option value="">Tous les rôles</option>
+              <option value="manager">Managers</option>
+              <option value="collector">Collecteurs</option>
+            </select>
+          }
+          <app-reset-filters-button [visible]="filtresNonDefaut()" [compact]="true" (reset)="resetFiltres()" />
+        </div>
 
-        <div class="detail-section" *ngIf="sectionActive() === 1">
-          <h4>1. Rôle attribué</h4>
-          <p class="detail-section__hint">Changer de rôle réinitialise les droits détaillés ci-dessous sur le modèle du nouveau rôle.</p>
-          <div class="detail-table-scroll">
-            <table class="detail-table">
-              <tbody>
-                <tr>
-                  <th scope="row">Rôle financier</th>
-                  <td>Aucun</td>
-                  <td *ngFor="let r of rolesFinance">{{ labelRoleFinance[r] }}</td>
-                </tr>
-                <tr>
-                  <th scope="row">Attribution</th>
-                  <td class="detail-table__check-cell">
-                    <button
-                      type="button"
-                      class="check-btn"
-                      [class.checked]="!uf.role"
-                      [attr.aria-pressed]="!uf.role"
-                      aria-label="Retirer le rôle financier"
-                      (click)="changerRoleFinance(u, null)"
-                    >
-                      <i class="material-icons" aria-hidden="true">{{ !uf.role ? 'check_box' : 'check_box_outline_blank' }}</i>
-                    </button>
-                  </td>
-                  <td class="detail-table__check-cell" *ngFor="let r of rolesFinance">
-                    <button
-                      type="button"
-                      class="check-btn"
-                      [class.checked]="uf.role === r"
-                      [attr.aria-pressed]="uf.role === r"
-                      [attr.aria-label]="'Attribuer le rôle ' + labelRoleFinance[r]"
-                      (click)="changerRoleFinance(u, r)"
-                    >
-                      <i class="material-icons" aria-hidden="true">{{ uf.role === r ? 'check_box' : 'check_box_outline_blank' }}</i>
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+        <ul class="access-mgmt__list" role="listbox" aria-label="Membres du personnel">
+          @for (u of utilisateursFiltres(); track u.idUtilisateur) {
+            @let estSelection = u.idUtilisateur === utilisateurSelectionne()?.idUtilisateur;
+            <li
+              role="option"
+              tabindex="0"
+              [attr.aria-selected]="estSelection"
+              [class.selected]="estSelection"
+              (click)="selectionner(u)"
+              (keydown.enter)="selectionner(u)"
+              (keydown.space)="$event.preventDefault(); selectionner(u)"
+            >
+              <span class="avatar" [ngClass]="'op-' + u.roleOperationnel">{{ initiales(u.identifiants) }}</span>
+              <span class="info">
+                <span class="name">{{ u.identifiants }}</span>
+                <span class="role-badge" [ngClass]="'op-' + u.roleOperationnel">{{ labelRoleOperationnel[u.roleOperationnel] || u.roleOperationnel }}</span>
+              </span>
+              <span class="access-mgmt__list-meta">
+                @if (estSelection && modifieFinance()) {
+                  <span class="access-mgmt__dirty-dot" title="Modifications non enregistrées"></span>
+                }
+                @if (u.finance) {
+                  @if (u.finance.droitsFinance) {
+                    <span class="access-mgmt__score is-on" [title]="u.finance.role ? labelRoleFinance[u.finance.role] : 'Accès au module activé'">
+                      {{ u.finance.role ? labelRoleFinance[u.finance.role] : "Actif" }}
+                    </span>
+                  } @else {
+                    <span class="access-mgmt__score" title="Accès au module désactivé">Inactif</span>
+                  }
+                }
+              </span>
+            </li>
+          } @empty {
+            <li class="access-mgmt__empty">Aucun utilisateur ne correspond à la recherche.</li>
+          }
+        </ul>
+      </aside>
+
+      <!-- Fiche de droits -->
+      @if (utilisateurSelectionne(); as u) {
+        <div class="access-mgmt__detail">
+          <div class="detail-header">
+            <span class="avatar avatar--lg" [ngClass]="'op-' + u.roleOperationnel">{{ initiales(u.identifiants) }}</span>
+            <div class="detail-header__info">
+              <h3>{{ u.identifiants }}</h3>
+              <div class="detail-header__meta">
+                <span class="role-badge" [ngClass]="'op-' + u.roleOperationnel">{{ labelRoleOperationnel[u.roleOperationnel] || u.roleOperationnel }}</span>
+                @if (u.finance) {
+                  <span class="detail-header__summary">{{ nbDroitsFinance(u) }} droit{{ nbDroitsFinance(u) > 1 ? "s" : "" }} sur {{ totalDroitsFinance }}</span>
+                }
+              </div>
+            </div>
+            @if (u.finance) {
+              @if (u.finance.droitsFinance) {
+                <span class="chip chip--success"><i class="material-icons" aria-hidden="true">lock_open</i>Module activé</span>
+              } @else {
+                <span class="chip chip--muted"><i class="material-icons" aria-hidden="true">lock</i>Module désactivé</span>
+              }
+            }
           </div>
-        </div>
 
-        <div class="detail-section" *ngIf="sectionActive() === 2">
-          <h4>2. Accès au module financier</h4>
-          <p class="detail-section__hint">
-            Interrupteur général : décoché, l'utilisateur perd l'accès à tout le module
-            quels que soient ses droits détaillés ci-dessous.
-          </p>
-          <div class="detail-table-scroll">
-            <table class="detail-table">
-              <tbody>
-                <tr>
-                  <th scope="row">Droit</th>
-                  <td>Accès aux données financières</td>
-                </tr>
-                <tr>
-                  <th scope="row">Activation</th>
-                  <td class="detail-table__check-cell">
+          <!-- ═══════════════ Droits financiers ═══════════════ -->
+          @if (accesFinanceDisponible() && u.finance; as uf) {
+            <div class="detail-body">
+              @if (modifieFinance()) {
+                <p class="banner banner--warning" [class.is-shaking]="selectionBloquee()" role="status">
+                  <i class="material-icons" aria-hidden="true">warning_amber</i>
+                  Modifications non enregistrées — enregistrez ou annulez avant de sélectionner un autre utilisateur.
+                </p>
+              }
+
+              <!-- 1. Rôle -->
+              <div class="perm-card">
+                <div class="perm-card__head">
+                  <span class="perm-card__icon">1</span>
+                  <div class="perm-card__title">
+                    <h4>Rôle financier</h4>
+                    <p>Appliqué immédiatement. Les droits détaillés sont alors remplacés par ceux du rôle.</p>
+                  </div>
+                </div>
+                <div class="choice-grid" role="radiogroup" aria-label="Rôle financier">
+                  <button
+                    type="button"
+                    role="radio"
+                    class="choice"
+                    [class.is-on]="!uf.role"
+                    [attr.aria-checked]="!uf.role"
+                    (click)="demanderChangementRole(u, null)"
+                  >
+                    <strong>Aucun</strong>
+                    <span>Pas de rôle financier : aucun droit attribué d'office.</span>
+                  </button>
+                  @for (r of rolesFinance; track r) {
                     <button
                       type="button"
-                      class="check-btn"
-                      [class.checked]="uf.droitsFinance"
-                      [attr.aria-pressed]="uf.droitsFinance"
-                      aria-label="Activer les droits financiers"
-                      (click)="basculerDroitsFinance(u)"
+                      role="radio"
+                      class="choice"
+                      [class.is-on]="uf.role === r"
+                      [attr.aria-checked]="uf.role === r"
+                      (click)="demanderChangementRole(u, r)"
                     >
-                      <i class="material-icons" aria-hidden="true">{{ uf.droitsFinance ? 'check_box' : 'check_box_outline_blank' }}</i>
+                      <strong>{{ labelRoleFinance[r] }}</strong>
+                      <span>{{ descriptionRoleFinance[r] }}</span>
                     </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+                  }
+                </div>
+              </div>
 
-        <div class="detail-section" *ngIf="sectionActive() === 3">
-          <h4>3. Accès aux onglets</h4>
-          <p class="detail-section__hint">Onglets du tableau de bord financier visibles pour cet utilisateur.</p>
-          <p class="detail-section__hint detail-section__hint--warning" *ngIf="!uf.droitsFinance">
-            <i class="material-icons" aria-hidden="true">info</i>
-            Sans effet tant que "Accès au module financier" (section 2) n'est pas activé.
-          </p>
-          <div class="detail-table-scroll">
-            <table class="detail-table" [class.detail-table--inactive]="!uf.droitsFinance">
-              <tbody>
-                <tr>
-                  <th scope="row">Onglet</th>
-                  <td *ngFor="let onglet of permissionsOnglets">{{ onglet.label }}</td>
-                </tr>
-                <tr>
-                  <th scope="row">Accès</th>
-                  <td class="detail-table__check-cell" *ngFor="let onglet of permissionsOnglets">
+              <!-- 2. Accès au module -->
+              <div class="perm-card">
+                <div class="perm-card__head">
+                  <span class="perm-card__icon">2</span>
+                  <div class="perm-card__title">
+                    <h4>Accès au module financier</h4>
+                    <p>Interrupteur général, appliqué immédiatement. Désactivé, aucun écran financier n'est accessible.</p>
+                  </div>
+                </div>
+                <div class="perm-row">
+                  <div class="perm-row__text">
+                    <strong>Accès aux données financières</strong>
+                    <span class="perm-row__desc">
+                      {{ uf.droitsFinance ? "Activé : les onglets et droits ci-dessous s'appliquent." : "Désactivé : les réglages ci-dessous sont conservés mais sans effet." }}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    class="switch"
+                    [class.is-on]="uf.droitsFinance"
+                    [attr.aria-checked]="uf.droitsFinance"
+                    aria-label="Activer les droits financiers"
+                    (click)="demanderBasculeDroitsFinance(u)"
+                  ></button>
+                </div>
+              </div>
+
+              <!-- 3. Onglets visibles -->
+              <div class="perm-card" [class.is-inactive]="!uf.droitsFinance">
+                <div class="perm-card__head">
+                  <span class="perm-card__icon">3</span>
+                  <div class="perm-card__title">
+                    <h4>Onglets visibles</h4>
+                    <p>Écrans du tableau de bord financier que ce membre peut ouvrir.</p>
+                  </div>
+                  <div class="perm-card__aside">
+                    <span class="access-mgmt__score" [class.is-on]="nbCochesFinance(clesOnglets) > 0">
+                      {{ nbCochesFinance(clesOnglets) }}/{{ clesOnglets.length }}
+                    </span>
+                    @if (uf.droitsFinance) {
+                      <button type="button" class="btn btn--link" (click)="basculerEnsembleFinance(clesOnglets)">
+                        {{ nbCochesFinance(clesOnglets) === clesOnglets.length ? "Tout retirer" : "Tout autoriser" }}
+                      </button>
+                    }
+                  </div>
+                </div>
+                @if (!uf.droitsFinance) {
+                  <p class="perm-card__notice">
+                    <i class="material-icons" aria-hidden="true">info_outline</i>
+                    Sans effet tant que l'accès au module (étape 2) n'est pas activé.
+                  </p>
+                }
+                <div class="perm-tiles">
+                  @for (onglet of permissionsOnglets; track onglet.cle) {
                     <button
                       type="button"
-                      class="check-btn"
-                      [class.checked]="estCocheFinance(onglet.cle)"
-                      [class.disabled]="estImpliciteFinance(onglet.cle) || !uf.droitsFinance"
+                      class="perm-tile"
+                      [class.is-on]="estCocheFinance(onglet.cle)"
                       [disabled]="estImpliciteFinance(onglet.cle) || !uf.droitsFinance"
                       [attr.aria-pressed]="estCocheFinance(onglet.cle)"
                       [attr.aria-label]="'Autoriser l\'accès à l\'onglet ' + onglet.label"
+                      [title]="estImpliciteFinance(onglet.cle) ? 'Inclus avec le rôle Administrateur' : ''"
                       (click)="basculerPermissionFinance(onglet.cle)"
                     >
-                      <i class="material-icons" aria-hidden="true">{{ estCocheFinance(onglet.cle) ? 'check_box' : 'check_box_outline_blank' }}</i>
+                      <span class="box">
+                        @if (estCocheFinance(onglet.cle)) {
+                          <i class="material-icons" aria-hidden="true">check</i>
+                        }
+                      </span>
+                      {{ onglet.label }}
+                      @if (estImpliciteFinance(onglet.cle)) {
+                        <i class="material-icons perm-tile__lock" aria-hidden="true">lock</i>
+                      }
                     </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+                  }
+                </div>
+              </div>
+
+              <!-- 4. Droits détaillés -->
+              <div class="perm-card" [class.is-inactive]="!uf.droitsFinance">
+                <div class="perm-card__head">
+                  <span class="perm-card__icon">4</span>
+                  <div class="perm-card__title">
+                    <h4>Droits détaillés</h4>
+                    <p>Actions autorisées au-delà de la simple consultation d'un onglet.</p>
+                  </div>
+                </div>
+                @if (!uf.droitsFinance) {
+                  <p class="perm-card__notice">
+                    <i class="material-icons" aria-hidden="true">info_outline</i>
+                    Sans effet tant que l'accès au module (étape 2) n'est pas activé.
+                  </p>
+                }
+                @for (groupe of groupesDroitsFinanciers; track groupe.titre) {
+                  @for (droit of groupe.droits; track droit.cle) {
+                    <div class="perm-row">
+                      <div class="perm-row__text">
+                        <strong>
+                          {{ droit.label }}
+                          @if (estImpliciteFinance(droit.cle)) {
+                            <span class="perm-tag perm-tag--lock"><i class="material-icons" aria-hidden="true">lock</i>Inclus avec le rôle</span>
+                          }
+                        </strong>
+                        <span class="perm-row__desc">{{ groupe.titre }}</span>
+                      </div>
+                      <span class="perm-key">{{ droit.cle }}</span>
+                      <button
+                        type="button"
+                        role="switch"
+                        class="switch"
+                        [class.is-on]="estCocheFinance(droit.cle)"
+                        [disabled]="estImpliciteFinance(droit.cle) || !uf.droitsFinance"
+                        [attr.aria-checked]="estCocheFinance(droit.cle)"
+                        [attr.aria-label]="'Autoriser : ' + droit.label"
+                        (click)="basculerPermissionFinance(droit.cle)"
+                      ></button>
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+
+            <div class="detail-actions" [class.is-dirty]="modifieFinance()">
+              <button
+                type="button"
+                class="btn"
+                [disabled]="!uf.droitsFinance || !uf.role"
+                [title]="!uf.role ? 'Attribuez d\'abord un rôle financier' : 'Remplace les réglages par ceux du rôle (à enregistrer ensuite)'"
+                (click)="appliquerPreregleRoleFinance()"
+              >
+                <i class="material-icons" aria-hidden="true">auto_fix_high</i>
+                Droits par défaut du rôle
+              </button>
+              <span class="detail-actions__spacer"></span>
+              <span class="detail-actions__status" [class.is-dirty]="modifieFinance()">
+                @if (modifieFinance()) {
+                  <i class="material-icons" aria-hidden="true">edit_note</i>
+                  {{ nbModificationsFinance() }} modification{{ nbModificationsFinance() > 1 ? "s" : "" }} non enregistrée{{ nbModificationsFinance() > 1 ? "s" : "" }}
+                } @else {
+                  <i class="material-icons" aria-hidden="true">check_circle_outline</i>
+                  Droits à jour
+                }
+              </span>
+              <button type="button" class="btn" [disabled]="!modifieFinance() || enregistrementFinanceEnCours()" (click)="annulerFinance()">Annuler</button>
+              <button
+                type="button"
+                class="btn btn--primary"
+                [disabled]="!modifieFinance() || enregistrementFinanceEnCours()"
+                (click)="enregistrerFinance()"
+              >
+                <i class="material-icons" aria-hidden="true" [class.spin]="enregistrementFinanceEnCours()">{{ enregistrementFinanceEnCours() ? "autorenew" : "save" }}</i>
+                {{ enregistrementFinanceEnCours() ? "Enregistrement…" : "Enregistrer" }}
+              </button>
+            </div>
+          } @else if (accesFinanceDisponible()) {
+            <div class="detail-body">
+              <p class="access-mgmt__empty">Aucune information financière disponible pour cet utilisateur.</p>
+            </div>
+          }
+
+          <!--
+            Déclenché par l'accès de l'appelant : un détenteur de roles.view Administration sans
+            roles.view Finance peut atteindre cette page (voir rolesAccessGuard) mais n'a rien
+            à y régler. Il est renvoyé vers l'onglet du domaine Administration.
+          -->
+          @if (!accesFinanceDisponible()) {
+            <div class="detail-body">
+              <p class="access-mgmt__empty">
+                Vous n'avez pas accès au module financier. Pour gérer les permissions
+                Administration du personnel, rendez-vous sur l'onglet
+                <a routerLink="../administration-permissions">Permissions Administration</a>.
+              </p>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="access-mgmt__detail">
+          <div class="detail-body">
+            <p class="access-mgmt__empty">Sélectionnez un membre du personnel pour voir ses droits.</p>
           </div>
         </div>
-
-        <div class="detail-section" *ngIf="sectionActive() === 4">
-          <h4>4. Droits financiers détaillés</h4>
-          <p class="detail-section__hint">Actions autorisées au-delà de la simple consultation d'un onglet.</p>
-          <p class="detail-section__hint detail-section__hint--warning" *ngIf="!uf.droitsFinance">
-            <i class="material-icons" aria-hidden="true">info</i>
-            Sans effet tant que "Accès au module financier" (section 2) n'est pas activé.
-          </p>
-          <div class="detail-table-scroll" *ngFor="let groupe of groupesDroitsFinanciers">
-            <table class="detail-table" [class.detail-table--inactive]="!uf.droitsFinance">
-              <tbody>
-                <tr>
-                  <th scope="row">{{ groupe.titre }}</th>
-                  <td *ngFor="let droit of groupe.droits">{{ droit.label }}</td>
-                </tr>
-                <tr>
-                  <th scope="row">Accès</th>
-                  <td class="detail-table__check-cell" *ngFor="let droit of groupe.droits">
-                    <button
-                      type="button"
-                      class="check-btn"
-                      [class.checked]="estCocheFinance(droit.cle)"
-                      [class.disabled]="estImpliciteFinance(droit.cle) || !uf.droitsFinance"
-                      [disabled]="estImpliciteFinance(droit.cle) || !uf.droitsFinance"
-                      [attr.aria-pressed]="estCocheFinance(droit.cle)"
-                      [attr.aria-label]="'Autoriser : ' + droit.label"
-                      (click)="basculerPermissionFinance(droit.cle)"
-                    >
-                      <i class="material-icons" aria-hidden="true">{{ estCocheFinance(droit.cle) ? 'check_box' : 'check_box_outline_blank' }}</i>
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="detail-actions">
-          <button type="button" class="detail-actions__ghost" [disabled]="!uf.droitsFinance" (click)="appliquerPreregleRoleFinance()">
-            Appliquer les droits par défaut du rôle
-          </button>
-          <div class="detail-actions__spacer"></div>
-          <button type="button" class="detail-actions__ghost" [disabled]="!modifieFinance()" (click)="annulerFinance()">Annuler</button>
-          <button
-            type="button"
-            class="detail-actions__primary"
-            [disabled]="!modifieFinance() || enregistrementFinanceEnCours()"
-            (click)="enregistrerFinance()"
-          >
-            <i class="material-icons" aria-hidden="true">save</i>
-            Enregistrer les droits financiers
-          </button>
-        </div>
-      </ng-container>
-
-      <!--
-        Pas de section Administration ici — elle a son propre onglet dédié depuis l'ajout
-        de "Permissions Administration" (voir administration-permissions/). L'afficher
-        aussi ici serait redondant : chaque onglet ne touche plus qu'à son propre domaine.
-      -->
-      <!--
-        Déclenché par l'ACCÈS DE L'APPELANT (pas par les données de la personne
-        sélectionnée) — un détenteur de roles.view Administration sans roles.view Finance
-        peut atteindre cette page (voir rolesAccessGuard) mais n'a ici rien à consulter.
-        Pas de branche "aucun accès du tout" : un utilisateur n'est sélectionnable que si
-        l'un des deux domaines a renvoyé des données (voir utilisateurSelectionne() plus
-        haut, qui englobe ce bloc) — si accesFinanceDisponible() est faux ICI, c'est donc
-        forcément accesAdministrationDisponible() qui est vrai.
-      -->
-      <p class="access-mgmt__empty" *ngIf="!accesFinanceDisponible()">
-        Vous n'avez pas accès au module financier. Pour gérer les permissions
-        Administration du personnel, rendez-vous sur l'onglet
-        <a routerLink="../administration-permissions">Permissions Administration</a>.
-      </p>
+      }
     </div>
-  </div>
-
-  <ng-template #squelette>
-    <div class="access-mgmt__body">
+  } @else {
+    <div class="access-mgmt__body" aria-busy="true">
       <aside class="access-mgmt__list-panel">
-        <div class="access-mgmt__skeleton-line" *ngFor="let i of [0, 1, 2, 3, 4]"></div>
+        @for (i of [0, 1, 2, 3, 4]; track i) {
+          <div class="access-mgmt__skeleton-line"></div>
+        }
       </aside>
       <div class="access-mgmt__detail access-mgmt__detail--skeleton">
-        <div class="access-mgmt__skeleton-line" *ngFor="let i of [0, 1, 2]"></div>
+        @for (i of [0, 1, 2]; track i) {
+          <div class="access-mgmt__skeleton-line"></div>
+        }
       </div>
     </div>
-  </ng-template>
+  }
 </section>

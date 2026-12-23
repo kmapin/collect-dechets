@@ -1,157 +1,216 @@
 <section class="access-mgmt" aria-label="Permissions Administration">
   <header class="access-mgmt__header">
-    <h2>Permissions Administration</h2>
-    <p>Gérez les permissions du module Administration (employés, rôles & accès) des membres de l'agence.</p>
+    <div class="access-mgmt__title">
+      <span class="access-mgmt__title-icon"><i class="material-icons" aria-hidden="true">verified_user</i></span>
+      <div>
+        <h2>Permissions Administration</h2>
+        <p>Choisissez, pour chaque membre de l'agence, ce qu'il peut faire sur les employés et sur les droits d'accès.</p>
+      </div>
+    </div>
+    @if (!chargement()) {
+      <div class="access-mgmt__stats">
+        <div class="access-mgmt__stat">
+          <strong>{{ utilisateurs().length }}</strong>
+          <span>membre{{ utilisateurs().length > 1 ? "s" : "" }}<br />du personnel</span>
+        </div>
+        <div class="access-mgmt__stat">
+          <strong>{{ nbAvecGouvernance() }}</strong>
+          <span>avec un droit<br />de gouvernance</span>
+        </div>
+      </div>
+    }
   </header>
 
-  <div class="access-mgmt__body" *ngIf="!chargement(); else squelette">
-    <aside class="access-mgmt__list-panel">
-      <div class="access-mgmt__list-header">
-        <h3>Personnel</h3>
-        <span class="access-mgmt__count">{{ utilisateursFiltres().length }}</span>
-      </div>
-
-      <div class="access-mgmt__search">
-        <i class="material-icons" aria-hidden="true">search</i>
-        <input
-          type="text"
-          placeholder="Rechercher..."
-          [ngModel]="recherche()"
-          (ngModelChange)="recherche.set($event)"
-        />
-      </div>
-
-      <select
-        class="access-mgmt__filter"
-        aria-label="Filtrer par rôle"
-        [ngModel]="filtreRole()"
-        (ngModelChange)="filtreRole.set($event)"
-      >
-        <option value="">Rôle : Tous</option>
-        <option value="manager">Manager</option>
-        <option value="collector">Collecteur</option>
-      </select>
-
-      <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="resetFiltres()" />
-
-      <ul class="access-mgmt__list">
-        <li
-          *ngFor="let u of utilisateursFiltres()"
-          [class.selected]="u.idUtilisateur === utilisateurSelectionne()?.idUtilisateur"
-          (click)="selectionner(u)"
-        >
-          <span class="avatar" [ngClass]="'op-' + u.role">{{ initiales(u.identifiants) }}</span>
-          <span class="info">
-            <span class="name">{{ u.identifiants }}</span>
-            <span class="role-badge" [ngClass]="'op-' + u.role">{{ labelRoleOperationnel[u.role] || u.role }}</span>
-          </span>
-        </li>
-        <li *ngIf="utilisateursFiltres().length === 0" class="access-mgmt__empty">
-          Aucun utilisateur ne correspond à la recherche.
-        </li>
-      </ul>
-    </aside>
-
-    <div class="access-mgmt__detail" *ngIf="utilisateurSelectionne() as u">
-      <div class="detail-header">
-        <span class="avatar avatar--lg" [ngClass]="'op-' + u.role">{{ initiales(u.identifiants) }}</span>
-        <div>
-          <h3>{{ u.identifiants }}</h3>
-          <span class="role-badge" [ngClass]="'op-' + u.role">{{ labelRoleOperationnel[u.role] || u.role }}</span>
-        </div>
-      </div>
-
-      <p class="dirty-banner" *ngIf="modifie()">
-        <i class="material-icons" aria-hidden="true">warning</i>
-        Modifications non enregistrées — enregistrez ou annulez avant de sélectionner un autre utilisateur.
-      </p>
-
-      <p class="dirty-banner dirty-banner--info" *ngIf="!peutModifier()">
-        <i class="material-icons" aria-hidden="true">visibility</i>
-        <ng-container *ngIf="u.role === 'super_admin'; else pasPermission">
-          Les permissions d'un super_admin ne sont pas modifiables.
-        </ng-container>
-        <ng-template #pasPermission>
-          Lecture seule — permission « roles.manage » requise pour modifier.
-        </ng-template>
-      </p>
-
-      <!-- Groupes de droits affichés en onglets (mobile first) plutôt qu'empilés. -->
-      <nav class="detail-tabs" role="tablist" aria-label="Catégories de permissions">
-        <button
-          type="button"
-          role="tab"
-          *ngFor="let groupe of groupesDroitsAdministration; let i = index"
-          class="detail-tabs__btn"
-          [class.active]="sectionActiveIndex() === i"
-          [attr.aria-selected]="sectionActiveIndex() === i"
-          (click)="setSectionActiveIndex(i)"
-        >{{ groupe.titre }}</button>
-      </nav>
-
-      <div class="detail-section" *ngFor="let groupe of groupesDroitsAdministration; let i = index" [hidden]="sectionActiveIndex() !== i">
-        <h4>{{ groupe.titre }}</h4>
-        <div class="detail-table-scroll">
-          <table class="detail-table">
-            <tbody>
-              <tr>
-                <th scope="row">Droit</th>
-                <td *ngFor="let droit of groupe.droits">
-                  {{ droit.label }}
-                  <i
-                    class="material-icons gouvernance-icon"
-                    *ngIf="estGouvernance(droit.cle)"
-                    title="Clé de gouvernance — réservée à super_admin"
-                    >shield</i
-                  >
-                </td>
-              </tr>
-              <tr>
-                <th scope="row">Accès</th>
-                <td class="detail-table__check-cell" *ngFor="let droit of groupe.droits">
-                  <button
-                    type="button"
-                    class="check-btn"
-                    [class.checked]="estCoche(droit.cle)"
-                    [class.disabled]="!peutModifier()"
-                    [disabled]="!peutModifier()"
-                    [attr.aria-pressed]="estCoche(droit.cle)"
-                    [attr.aria-label]="'Autoriser : ' + droit.label"
-                    (click)="basculerPermission(droit.cle)"
-                  >
-                    <i class="material-icons" aria-hidden="true">{{ estCoche(droit.cle) ? 'check_box' : 'check_box_outline_blank' }}</i>
-                  </button>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="detail-actions" *ngIf="peutModifier()">
-        <div class="detail-actions__spacer"></div>
-        <button type="button" class="detail-actions__ghost" [disabled]="!modifie()" (click)="annuler()">Annuler</button>
-        <button
-          type="button"
-          class="detail-actions__primary"
-          [disabled]="!modifie() || enregistrementEnCours()"
-          (click)="enregistrer()"
-        >
-          <i class="material-icons" aria-hidden="true">save</i>
-          Enregistrer les permissions Administration
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <ng-template #squelette>
+  @if (!chargement()) {
     <div class="access-mgmt__body">
+      <!-- Liste du personnel -->
+      <aside class="access-mgmt__list-panel" aria-label="Personnel">
+        <div class="access-mgmt__list-header">
+          <h3>Personnel</h3>
+          <span class="access-mgmt__count">{{ utilisateursFiltres().length }}</span>
+        </div>
+
+        <div class="access-mgmt__search">
+          <i class="material-icons" aria-hidden="true">search</i>
+          <input
+            type="text"
+            placeholder="Rechercher un membre…"
+            aria-label="Rechercher un membre"
+            [ngModel]="recherche()"
+            (ngModelChange)="recherche.set($event)"
+          />
+        </div>
+
+        <div class="access-mgmt__filters">
+          <select
+            class="access-mgmt__filter"
+            aria-label="Filtrer par rôle"
+            [ngModel]="filtreRole()"
+            (ngModelChange)="filtreRole.set($event)"
+          >
+            <option value="">Tous les rôles</option>
+            <option value="manager">Managers</option>
+            <option value="collector">Collecteurs</option>
+          </select>
+          <app-reset-filters-button [visible]="filtresNonDefaut()" [compact]="true" (reset)="resetFiltres()" />
+        </div>
+
+        <ul class="access-mgmt__list" role="listbox" aria-label="Membres du personnel">
+          @for (u of utilisateursFiltres(); track u.idUtilisateur) {
+            @let estSelection = u.idUtilisateur === utilisateurSelectionne()?.idUtilisateur;
+            <li
+              role="option"
+              tabindex="0"
+              [attr.aria-selected]="estSelection"
+              [class.selected]="estSelection"
+              (click)="selectionner(u)"
+              (keydown.enter)="selectionner(u)"
+              (keydown.space)="$event.preventDefault(); selectionner(u)"
+            >
+              <span class="avatar" [ngClass]="'op-' + u.role">{{ initiales(u.identifiants) }}</span>
+              <span class="info">
+                <span class="name">{{ u.identifiants }}</span>
+                <span class="role-badge" [ngClass]="'op-' + u.role">{{ labelRoleOperationnel[u.role] || u.role }}</span>
+              </span>
+              <span class="access-mgmt__list-meta">
+                @if (estSelection && modifie()) {
+                  <span class="access-mgmt__dirty-dot" title="Modifications non enregistrées"></span>
+                }
+                <span class="access-mgmt__score" [class.is-on]="nbDroits(u) > 0" [title]="nbDroits(u) + ' droit(s) sur ' + totalDroits">
+                  {{ nbDroits(u) }}/{{ totalDroits }}
+                </span>
+              </span>
+            </li>
+          } @empty {
+            <li class="access-mgmt__empty">Aucun utilisateur ne correspond à la recherche.</li>
+          }
+        </ul>
+      </aside>
+
+      <!-- Fiche de droits -->
+      @if (utilisateurSelectionne(); as u) {
+        <div class="access-mgmt__detail">
+          <div class="detail-header">
+            <span class="avatar avatar--lg" [ngClass]="'op-' + u.role">{{ initiales(u.identifiants) }}</span>
+            <div class="detail-header__info">
+              <h3>{{ u.identifiants }}</h3>
+              <div class="detail-header__meta">
+                <span class="role-badge" [ngClass]="'op-' + u.role">{{ labelRoleOperationnel[u.role] || u.role }}</span>
+                <span class="detail-header__summary">{{ nbDroits(u) }} droit{{ nbDroits(u) > 1 ? "s" : "" }} sur {{ totalDroits }} accordé{{ nbDroits(u) > 1 ? "s" : "" }}</span>
+              </div>
+            </div>
+            @if (peutModifier()) {
+              <span class="chip chip--info"><i class="material-icons" aria-hidden="true">edit</i>Modifiable</span>
+            } @else {
+              <span class="chip chip--muted"><i class="material-icons" aria-hidden="true">lock</i>Lecture seule</span>
+            }
+          </div>
+
+          <div class="detail-body">
+            @if (modifie()) {
+              <p class="banner banner--warning" [class.is-shaking]="selectionBloquee()" role="status">
+                <i class="material-icons" aria-hidden="true">warning_amber</i>
+                Modifications non enregistrées — enregistrez ou annulez avant de sélectionner un autre utilisateur.
+              </p>
+            }
+            @if (!peutModifier()) {
+              <p class="banner banner--info">
+                <i class="material-icons" aria-hidden="true">info_outline</i>
+                {{ raisonLectureSeule() }}
+              </p>
+            }
+
+            @for (groupe of groupesDroitsAdministration; track groupe.titre) {
+              <div class="perm-card">
+                <div class="perm-card__head">
+                  <span class="perm-card__icon"><i class="material-icons" aria-hidden="true">{{ groupe.icone || "tune" }}</i></span>
+                  <div class="perm-card__title">
+                    <h4>{{ groupe.titre }}</h4>
+                    @if (groupe.description) {
+                      <p>{{ groupe.description }}</p>
+                    }
+                  </div>
+                  <div class="perm-card__aside">
+                    <span class="access-mgmt__score" [class.is-on]="nbCochesGroupe(groupe) > 0">
+                      {{ nbCochesGroupe(groupe) }}/{{ groupe.droits.length }}
+                    </span>
+                    @if (peutModifier()) {
+                      <button type="button" class="btn btn--link" (click)="basculerGroupe(groupe)">
+                        {{ nbCochesGroupe(groupe) === groupe.droits.length ? "Tout retirer" : "Tout autoriser" }}
+                      </button>
+                    }
+                  </div>
+                </div>
+                @for (droit of groupe.droits; track droit.cle) {
+                  <div class="perm-row">
+                    <div class="perm-row__text">
+                      <strong>
+                        {{ droit.label }}
+                        @if (estGouvernance(droit.cle)) {
+                          <span class="perm-tag" title="Droit sensible : il permet d'agir sur les droits des autres">
+                            <i class="material-icons" aria-hidden="true">shield</i>Gouvernance
+                          </span>
+                        }
+                      </strong>
+                      @if (droit.description) {
+                        <span class="perm-row__desc">{{ droit.description }}</span>
+                      }
+                    </div>
+                    <span class="perm-key">{{ droit.cle }}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      class="switch"
+                      [class.is-on]="estCoche(droit.cle)"
+                      [disabled]="!peutModifier()"
+                      [attr.aria-checked]="estCoche(droit.cle)"
+                      [attr.aria-label]="'Autoriser : ' + droit.label"
+                      (click)="basculerPermission(droit.cle)"
+                    ></button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          @if (peutModifier()) {
+            <div class="detail-actions" [class.is-dirty]="modifie()">
+              <span class="detail-actions__status" [class.is-dirty]="modifie()">
+                @if (modifie()) {
+                  <i class="material-icons" aria-hidden="true">edit_note</i>
+                  {{ nbModifications() }} modification{{ nbModifications() > 1 ? "s" : "" }} non enregistrée{{ nbModifications() > 1 ? "s" : "" }}
+                } @else {
+                  <i class="material-icons" aria-hidden="true">check_circle_outline</i>
+                  Droits à jour
+                }
+              </span>
+              <span class="detail-actions__spacer"></span>
+              <button type="button" class="btn" [disabled]="!modifie() || enregistrementEnCours()" (click)="annuler()">Annuler</button>
+              <button type="button" class="btn btn--primary" [disabled]="!modifie() || enregistrementEnCours()" (click)="enregistrer()">
+                <i class="material-icons" aria-hidden="true" [class.spin]="enregistrementEnCours()">{{ enregistrementEnCours() ? "autorenew" : "save" }}</i>
+                {{ enregistrementEnCours() ? "Enregistrement…" : "Enregistrer" }}
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="access-mgmt__detail">
+          <p class="access-mgmt__empty">Sélectionnez un membre du personnel pour voir ses droits.</p>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="access-mgmt__body" aria-busy="true">
       <aside class="access-mgmt__list-panel">
-        <div class="access-mgmt__skeleton-line" *ngFor="let i of [0, 1, 2, 3, 4]"></div>
+        @for (i of [0, 1, 2, 3, 4]; track i) {
+          <div class="access-mgmt__skeleton-line"></div>
+        }
       </aside>
       <div class="access-mgmt__detail access-mgmt__detail--skeleton">
-        <div class="access-mgmt__skeleton-line" *ngFor="let i of [0, 1, 2]"></div>
+        @for (i of [0, 1, 2]; track i) {
+          <div class="access-mgmt__skeleton-line"></div>
+        }
       </div>
     </div>
-  </ng-template>
+  }
 </section>

@@ -6,6 +6,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { NotificationService } from '../../../../../../services/notification.service';
+import { ConfirmDialogService } from '../../../../../../services/confirm-dialog.service';
 import { AuthService } from '../../../../../../services/auth.service';
 import { AdministrationUsersService } from '../services/administration-users.service';
 import { SESSION_SERVICE } from '../../../../financial-dashboard/data-access/tokens/session.token';
@@ -43,6 +44,13 @@ const LABEL_ROLE_FINANCE: Record<Role, string> = {
   [Role.ADMINISTRATEUR]: 'Administrateur',
 };
 
+/** Ce que recouvre chaque rôle financier (aide au choix, voir PRESETS_ROLE). */
+const DESCRIPTION_ROLE_FINANCE: Record<Role, string> = {
+  [Role.COMPTABLE]: 'Paiements, retraits, facturation mensuelle, contrats et paiements des agents.',
+  [Role.MANAGER_TERRAIN]: 'Consultation des statistiques, paiements, abonnés et contrats, sans action financière.',
+  [Role.ADMINISTRATEUR]: 'Tous les droits du module, y compris la gestion des droits financiers.',
+};
+
 const LABEL_ROLE_OPERATIONNEL: Record<string, string> = {
   manager: 'Manager',
   collector: 'Collecteur',
@@ -73,8 +81,10 @@ export class RolesAccess {
   private readonly administrationUsersService = inject(AdministrationUsersService);
   private readonly notification = inject(NotificationService);
   private readonly authService = inject(AuthService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   readonly labelRoleFinance = LABEL_ROLE_FINANCE;
+  readonly descriptionRoleFinance = DESCRIPTION_ROLE_FINANCE;
   readonly labelRoleOperationnel = LABEL_ROLE_OPERATIONNEL;
   readonly rolesFinance = Object.values(Role);
   readonly permissionsOnglets = PERMISSIONS_ONGLETS;
@@ -98,16 +108,16 @@ export class RolesAccess {
   private readonly brouillonFinance = signal<Set<FinancePermission>>(new Set());
   readonly enregistrementFinanceEnCours = signal(false);
 
-  /** Les 4 sections (Rôle attribué / Accès au module / Onglets / Droits détaillés)
-   * s'affichent désormais en onglets plutôt qu'empilées (mobile first — la page devenait
-   * très longue à faire défiler sur petit écran). Remise à 1 à chaque changement
-   * d'utilisateur sélectionné, pour ne pas laisser un onglet avancé ouvert sur une
-   * personne qui vient d'être choisie. */
-  readonly sectionActive = signal<1 | 2 | 3 | 4>(1);
+  /** Passe à vrai un instant quand un clic sur un autre utilisateur est bloqué par des
+   * modifications non enregistrées : fait vibrer le bandeau d'avertissement. */
+  readonly selectionBloquee = signal(false);
 
-  setSectionActive(section: 1 | 2 | 3 | 4): void {
-    this.sectionActive.set(section);
-  }
+  /** Toutes les clés réglables à la main (onglets + droits détaillés). */
+  private readonly toutesClesFinance: FinancePermission[] = [
+    ...PERMISSIONS_ONGLETS.map((o) => o.cle),
+    ...GROUPES_DROITS_FINANCIERS.flatMap((g) => g.droits.map((d) => d.cle)),
+  ];
+  readonly totalDroitsFinance = this.toutesClesFinance.length;
 
   constructor() {
     effect(() => saveFilters(FILTERS_KEY, { recherche: this.recherche(), filtreRole: this.filtreRole() }));
@@ -143,11 +153,86 @@ export class RolesAccess {
     return u.permissions.some((cle) => !projet.has(cle));
   });
 
+  /** Nombre de droits ajoutés ou retirés par rapport à l'enregistrement. */
+  readonly nbModificationsFinance = computed(() => {
+    const u = this.utilisateurSelectionne()?.finance;
+    if (!u) return 0;
+    const actuel = new Set(u.permissions);
+    const projet = this.brouillonFinance();
+    let n = 0;
+    projet.forEach((cle) => { if (!actuel.has(cle)) n++; });
+    actuel.forEach((cle) => { if (!projet.has(cle)) n++; });
+    return n;
+  });
+
+  /** Membres ayant l'accès au module financier activé. */
+  readonly nbAvecAccesFinance = computed(() => this.utilisateurs().filter((u) => u.finance?.droitsFinance).length);
+
   selectionner(u: UtilisateurCombine): void {
-    if (this.modifieFinance()) return;
+    if (u.idUtilisateur === this.selectionId()) return;
+    if (this.modifieFinance()) {
+      this.selectionBloquee.set(true);
+      setTimeout(() => this.selectionBloquee.set(false), 450);
+      return;
+    }
     this.selectionId.set(u.idUtilisateur);
     this.brouillonFinance.set(new Set(u.finance?.permissions ?? []));
-    this.sectionActive.set(1);
+  }
+
+  /** Droits accordés (enregistrés) parmi les clés réglables. */
+  nbDroitsFinance(u: UtilisateurCombine): number {
+    const f = u.finance;
+    if (!f) return 0;
+    return this.toutesClesFinance.filter((cle) => f.permissions.includes(cle) || (f.role === Role.ADMINISTRATEUR && FINANCE_PERMISSIONS_GOUVERNANCE.includes(cle))).length;
+  }
+
+  nbCochesFinance(cles: FinancePermission[]): number {
+    return cles.filter((c) => this.estCocheFinance(c)).length;
+  }
+
+  clesGroupe(groupe: { droits: { cle: FinancePermission }[] }): FinancePermission[] {
+    return groupe.droits.map((d) => d.cle);
+  }
+
+  readonly clesOnglets: FinancePermission[] = PERMISSIONS_ONGLETS.map((o) => o.cle);
+
+  /** Coche toutes les clés modifiables si elles ne le sont pas déjà toutes, sinon les décoche. */
+  basculerEnsembleFinance(cles: FinancePermission[]): void {
+    if (!this.droitsFinanceActifs()) return;
+    const modifiables = cles.filter((c) => !this.estImpliciteFinance(c));
+    const tout = modifiables.every((c) => this.brouillonFinance().has(c));
+    const projet = new Set(this.brouillonFinance());
+    modifiables.forEach((c) => (tout ? projet.delete(c) : projet.add(c)));
+    this.brouillonFinance.set(projet);
+  }
+
+  /** Changement de rôle depuis l'écran : appliqué immédiatement, donc confirmé d'abord. */
+  async demanderChangementRole(u: UtilisateurCombine, role: Role | null): Promise<void> {
+    if (!u.finance || u.finance.role === role) return;
+    const ok = await this.confirmDialog.confirm({
+      title: role ? 'Attribuer le rôle ' + this.labelRoleFinance[role] + ' ?' : 'Retirer le rôle financier ?',
+      message: role
+        ? 'Le changement est appliqué immédiatement. Les droits détaillés de ' + u.identifiants + ' seront remplacés par ceux du rôle.'
+        : 'Le changement est appliqué immédiatement. ' + u.identifiants + ' perdra les droits liés à son rôle financier.',
+      variant: role ? ('primary' as const) : ('danger' as const),
+      confirmLabel: role ? 'Attribuer' : 'Retirer',
+    });
+    if (ok) this.changerRoleFinance(u, role);
+  }
+
+  /** Coupure de l'accès au module confirmée ; l'activation se fait directement. */
+  async demanderBasculeDroitsFinance(u: UtilisateurCombine): Promise<void> {
+    if (!u.finance) return;
+    if (u.finance.droitsFinance) {
+      const ok = await this.confirmDialog.confirm({
+        title: "Couper l'accès au module financier ?",
+        message: u.identifiants + " n'aura plus accès à aucun écran financier, quels que soient ses droits détaillés. Ses droits sont conservés pour une réactivation.",
+        variant: 'danger',
+        confirmLabel: "Couper l'accès",
+      });
+      if (!ok) return;
+    }
+    this.basculerDroitsFinance(u);
   }
 
   initiales(identifiants: string): string {
