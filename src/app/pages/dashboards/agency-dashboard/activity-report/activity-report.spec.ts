@@ -38,6 +38,30 @@ describe('AgencyActivityReportComponent (T76)', () => {
 
   afterEach(() => http.verify());
 
+  it('longue période : le graphique regroupe par semaine puis par mois', () => {
+    const fixture = TestBed.createComponent(AgencyActivityReportComponent);
+    const c = fixture.componentInstance;
+    const jours = (n: number) => Array.from({ length: n }, (_, i) => ({
+      date: new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10),
+      prevues: 1, realisees: 1, manquees: 0,
+    }));
+    const avec = (n: number) => ({ ...rapport(), collectes: { ...rapport().collectes, evolution: jours(n) } });
+
+    c.report.set(avec(30));
+    expect(c.chartGranularity()).toBe('jour');
+    expect(c.chartBuckets().length).toBe(30);
+
+    c.report.set(avec(100));
+    expect(c.chartGranularity()).toBe('semaine');
+    expect(c.chartBuckets().length).toBe(15); // 14 semaines pleines + 2 jours
+    expect(c.chartBuckets()[0].prevues).toBe(7);
+
+    c.report.set(avec(341));
+    expect(c.chartGranularity()).toBe('mois');
+    expect(c.chartBuckets().length).toBe(12);
+    expect(c.chartBuckets()[0].prevues).toBe(31); // janvier
+  });
+
   it('charge les 30 derniers jours à l\'ouverture et affiche le rapport', () => {
     const fixture = TestBed.createComponent(AgencyActivityReportComponent);
     fixture.detectChanges();

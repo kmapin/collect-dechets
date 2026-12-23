@@ -46,6 +46,11 @@ export const REPORT_LABELS: Record<string, Record<string, string>> = {
 
 type Periode = '7' | '30' | '90' | 'custom';
 
+interface ChartBucket {
+  key: string; from: string; to: string;
+  prevues: number; realisees: number; manquees: number;
+}
+
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /** Clé technique sans libellé connu → texte lisible (« non_renseigne » → « Non renseigne »). */
@@ -72,9 +77,37 @@ export class AgencyActivityReportComponent implements OnInit {
   loading = signal(false);
   error = signal<string | null>(null);
 
-  /** Hauteur maximale du graphique : le jour le plus chargé occupe toute la hauteur. */
-  maxParJour = computed(() =>
-    Math.max(1, ...(this.report()?.collectes.evolution ?? []).map(e => e.prevues)));
+  /** Granularité du graphique selon la longueur de la période, pour garder un
+   *  nombre de barres lisible (≤ ~45) : jour, puis semaine, puis mois. */
+  chartGranularity = computed<'jour' | 'semaine' | 'mois'>(() => {
+    const n = this.report()?.collectes.evolution.length ?? 0;
+    return n <= 45 ? 'jour' : n <= 210 ? 'semaine' : 'mois';
+  });
+
+  /** Barres du graphique : l'évolution quotidienne regroupée selon la granularité. */
+  chartBuckets = computed<ChartBucket[]>(() => {
+    const evo = this.report()?.collectes.evolution ?? [];
+    const gran = this.chartGranularity();
+    const buckets: ChartBucket[] = [];
+    evo.forEach((e, i) => {
+      const key = gran === 'jour' ? e.date
+        : gran === 'semaine' ? String(Math.floor(i / 7))
+        : e.date.slice(0, 7);
+      let b = buckets[buckets.length - 1];
+      if (!b || b.key !== key) {
+        b = { key, from: e.date, to: e.date, prevues: 0, realisees: 0, manquees: 0 };
+        buckets.push(b);
+      }
+      b.to = e.date;
+      b.prevues += e.prevues;
+      b.realisees += e.realisees;
+      b.manquees += e.manquees;
+    });
+    return buckets;
+  });
+
+  /** Hauteur maximale du graphique : la barre la plus chargée occupe toute la hauteur. */
+  maxParJour = computed(() => Math.max(1, ...this.chartBuckets().map(b => b.prevues)));
 
   ngOnInit(): void {
     this.setPeriode('30');

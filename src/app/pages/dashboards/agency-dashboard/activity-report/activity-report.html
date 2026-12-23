@@ -119,7 +119,7 @@
     <!-- Graphique -->
     <section class="ar-card">
       <div class="ar-card-head">
-        <h3><i class="material-icons">bar_chart</i> Collectes par jour</h3>
+        <h3><i class="material-icons">bar_chart</i> Collectes par {{ chartGranularity() }}</h3>
         @if (r.collectes.total > 0) {
           <div class="ar-legend">
             <span><i class="dot dot--done"></i>Réalisées</span>
@@ -139,20 +139,30 @@
             <div class="ar-grid-lines">
               @for (t of yTicks(); track t) { <span></span> }
             </div>
-            <div class="ar-chart" role="img" [attr.aria-label]="'Collectes par jour du ' + r.periode.from + ' au ' + r.periode.to">
-              @for (e of r.collectes.evolution; track e.date) {
-                <div class="ar-bar" [title]="(e.date | date:'dd/MM') + ' : ' + e.realisees + ' réalisées, ' + e.manquees + ' manquées sur ' + e.prevues">
-                  <div class="ar-bar-stack" [style.height.%]="barHeight(e.prevues)">
-                    <div class="ar-bar-missed" [style.flex-grow]="e.manquees"></div>
-                    <div class="ar-bar-other" [style.flex-grow]="e.prevues - e.realisees - e.manquees"></div>
-                    <div class="ar-bar-done" [style.flex-grow]="e.realisees"></div>
-                  </div>
+            <div class="ar-chart" role="img" [attr.aria-label]="'Collectes par ' + chartGranularity() + ' du ' + r.periode.from + ' au ' + r.periode.to">
+              @for (b of chartBuckets(); track b.key) {
+                <div
+                  class="ar-bar"
+                  [title]="(chartGranularity() === 'jour'
+                      ? (b.from | date:'dd/MM/yyyy')
+                      : chartGranularity() === 'mois'
+                        ? (b.from | date:'MMMM yyyy')
+                        : 'Du ' + (b.from | date:'dd/MM') + ' au ' + (b.to | date:'dd/MM'))
+                    + ' : ' + b.realisees + ' réalisée(s), ' + b.manquees + ' manquée(s) sur ' + b.prevues"
+                >
+                  @if (b.prevues > 0) {
+                    <div class="ar-bar-stack" [style.height.%]="barHeight(b.prevues)">
+                      <div class="ar-bar-missed" [style.flex-grow]="b.manquees"></div>
+                      <div class="ar-bar-other" [style.flex-grow]="b.prevues - b.realisees - b.manquees"></div>
+                      <div class="ar-bar-done" [style.flex-grow]="b.realisees"></div>
+                    </div>
+                  }
                 </div>
               }
             </div>
             <div class="ar-xaxis">
-              @for (e of r.collectes.evolution; track e.date; let i = $index, n = $count) {
-                <span>{{ showXLabel(i, n) ? (e.date | date:'dd/MM') : '' }}</span>
+              @for (b of chartBuckets(); track b.key; let i = $index, n = $count) {
+                <span>{{ showXLabel(i, n) ? (chartGranularity() === 'mois' ? (b.from | date:'MMM yy') : (b.from | date:'dd/MM')) : '' }}</span>
               }
             </div>
           </div>
