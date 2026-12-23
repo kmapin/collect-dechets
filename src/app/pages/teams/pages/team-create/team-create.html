@@ -541,7 +541,7 @@
     }
 
     <div class="tc-footer">
-      <button type="button" class="tc-btn tc-btn--ghost" (click)="cancel()">
+      <button type="button" class="tc-btn tc-btn--ghost" aria-label="Annuler" title="Annuler" (click)="cancel()">
         <mat-icon>close</mat-icon>Annuler
       </button>
 
@@ -557,6 +557,7 @@
         </div>
 
         <button type="button" class="tc-btn tc-btn--outline"
+                aria-label="Précédent" title="Précédent"
                 [disabled]="currentStep() === 0"
                 (click)="prevStep()">
           <mat-icon>arrow_back</mat-icon>Précédent

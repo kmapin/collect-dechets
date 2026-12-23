@@ -6,11 +6,14 @@
   background: var(--light-gray);
 }
 
+// Padding vertical comme agency/admin : .page-header (global) n'en a pas, sans lui
+// le titre passe sous la barre de navigation et les boutons touchent le bas du bandeau.
 .header-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 24px;
+  padding: 24px 0;
 }
 
 .welcome-section h1 {
@@ -1155,14 +1158,67 @@
 }
 
 @media (max-width: 768px) {
-  .stats-grid {
-    grid-template-columns: 1fr;
+  .header-content {
+    gap: 16px;
+    padding: 20px 0 22px;
   }
-  // Même traitement que admin-dashboard : les boutons gardent leur largeur
-  // naturelle et passent à la ligne (flex-wrap, hérité de la règle de base),
-  // centrés — au lieu d'un empilement en 1 colonne pleine largeur.
+
+  .welcome-section h1 {
+    margin-bottom: 4px;
+  }
+
+  .welcome-section p {
+    font-size: 0.9rem;
+    margin: 0;
+  }
+
+  // Grille 2 × 2 : les 4 boutons ont la même largeur au lieu de lignes décalées.
   .quick-actions {
-    justify-content: center;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .quick-actions > .qa-btn,
+  .quick-actions > .qa-dropdown > .qa-btn {
+    width: 100%;
+    padding: 0.6rem 0.5rem;
+    font-size: 0.8rem;
+    min-width: 0;
+  }
+
+  .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    padding: 14px 16px;
+    gap: 14px;
+    text-align: left;
+  }
+
+  .stat-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .stat-icon {
+    width: 44px;
+    height: 44px;
+    font-size: 22px;
+  }
+
+  .stat-info h3 {
+    font-size: 0.8rem;
+    margin-bottom: 2px;
+  }
+
+  .stat-value {
+    font-size: 1.25rem;
+    margin-bottom: 2px;
   }
 
   .section-header {

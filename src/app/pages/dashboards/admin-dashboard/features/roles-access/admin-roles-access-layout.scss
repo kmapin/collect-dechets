@@ -90,7 +90,21 @@
 
 @media (max-width: 768px) {
   .tab-content {
-    padding: 3%;
+    padding: 12px;
+    min-width: 0;
+  }
+
+  // Onglets sur une ligne défilable (comme le tableau de bord agence).
+  .tabs-navigation {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 16px 0;
+  }
+
+  .tabs-navigation::-webkit-scrollbar {
+    display: none;
   }
 }
 

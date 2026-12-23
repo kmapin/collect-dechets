@@ -2246,7 +2246,7 @@ input.filter-select {
   }
 
   .stats-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
 
@@ -2385,12 +2385,31 @@ input.filter-select {
 }
 
 @media (max-width: 480px) {
+  // 2 cartes par ligne même sur petit mobile (cartes en colonne, centrées) ;
+  // minmax(0, 1fr) empêche une carte au contenu large de pousser hors écran.
   .stats-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .stat-card {
-    padding: 12px;
+    padding: 12px 8px;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .stat-info {
+    min-width: 0;
+  }
+
+  .stat-info h3 {
+    font-size: 0.75rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  .stat-value {
+    font-size: 1.3rem;
   }
 
   .page-subtitle {

@@ -142,7 +142,7 @@
                   <div class="metric-value metric-value--unknown">Non disponible</div>
                   } @else {
                   <div class="metric-value">
-                    {{ performanceOverviewSatisfaction }}/5
+                    {{ performanceOverviewSatisfaction | number:'1.1-1':'fr-FR' }}/5
                   </div>
                   <div class="rating-stars">
                     @for (
@@ -260,39 +260,51 @@
               }
             </div>
             <div class="overview-section card">
-              <h3>
-                <i class="material-icons">notifications</i>
-                Alertes Récentes
-              </h3>
+              <div class="overview-section-header">
+                <h3>
+                  <i class="material-icons">notifications</i>
+                  Alertes Récentes
+                </h3>
+                <button type="button" class="ov-link" (click)="selectTab('incidents')">
+                  Voir tous les signalements
+                  <i class="material-icons">arrow_forward</i>
+                </button>
+              </div>
               <div class="alerts-list">
-                @if (getRecentIncidents().length === 0) {
-                <div class="alerts-empty">
-                  <i class="material-icons">check_circle</i>
-                  <p>Aucune alerte récente</p>
-                </div>
-                }
-                @for (incident of getRecentIncidents(); track incident) {
-                <div class="alert-item" [class]="'alert-item--' + incident.severity.toLowerCase()">
-                  <div class="alert-severity" [class]="'alert-severity--' + incident.severity.toLowerCase()">
-                    <i class="material-icons">{{ getSeverityIcon(incident.severity.toLowerCase()) }}</i>
+                @for (incident of getRecentIncidents(); track $index) {
+                @let sev = (incident?.severity || 'low').toLowerCase();
+                <div class="alert-item" [class]="'alert-item alert-item--' + sev">
+                  <div class="alert-severity" [class]="'alert-severity alert-severity--' + sev" [title]="getSeverityText(sev)">
+                    <i class="material-icons">{{ getSeverityIcon(sev) }}</i>
                   </div>
                   <div class="alert-content">
                     <div class="alert-title">
-                      {{ getIncidentTypeText(incident.type.toLowerCase()) }}
+                      <span class="alert-type">{{ getIncidentTypeText((incident?.type || '').toLowerCase()) }}</span>
+                      <span class="severity-badge" [class]="'severity-badge severity-badge--' + sev">{{ getSeverityText(sev) }}</span>
                     </div>
-                    @if (incident.agencyId) {
-                    <div class="alert-agency">{{ incident.agencyId.name }}</div>
-                    }
-                    <div class="alert-time">
-                      <i class="material-icons">schedule</i>
-                      {{ incident.createdAt | date : "dd/MM/yyyy HH:mm" }}
+                    <div class="alert-meta">
+                      <span class="alert-agency">
+                        <i class="material-icons">business</i>
+                        <span>{{ $any(incident)?.agencyId?.name ?? $any(incident)?.agency?.name ?? '—' }}</span>
+                      </span>
+                      @if (incident?.createdAt) {
+                      <span class="alert-time" [title]="incident.createdAt | date : 'dd/MM/yyyy HH:mm'">
+                        <i class="material-icons">schedule</i>
+                        {{ timeAgo(incident.createdAt) }}
+                      </span>
+                      }
                     </div>
                   </div>
                   <div class="alert-status">
-                    <span class="status-badge" [class]="'status-' + incident.status.toLowerCase()">
-                      {{ getIncidentStatusText(incident.status.toLowerCase()) }}
+                    <span class="status-badge" [class]="'status-badge status-' + (incident?.status || '').toLowerCase()">
+                      {{ getIncidentStatusText((incident?.status || '').toLowerCase()) }}
                     </span>
                   </div>
+                </div>
+                } @empty {
+                <div class="alerts-empty">
+                  <i class="material-icons">check_circle</i>
+                  <p>Aucune alerte récente</p>
                 </div>
                 }
               </div>
@@ -380,7 +392,7 @@
                   </div>
                   <div class="metric">
                     <i class="material-icons">star</i>
-                    <span>{{ agency.rating !== null ? agency.rating + '/5' : 'Note non disponible' }}</span>
+                    <span>{{ agency.rating !== null ? (agency.rating | number:'1.1-1':'fr-FR') + '/5' : 'Note non disponible' }}</span>
                   </div>
                 </div>
               </div>

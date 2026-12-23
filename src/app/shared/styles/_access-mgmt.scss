@@ -847,7 +847,12 @@ $shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
 
   // ── Responsive ──────────────────────────────────────────────────
   @media (max-width: 960px) {
-    .access-mgmt__body { grid-template-columns: 1fr; }
+    // minmax(0, 1fr) et non 1fr : sinon la colonne s'élargit à son contenu le plus
+    // large (badges, cartes de choix) et les panneaux débordent à droite de l'écran.
+    .access-mgmt__body { grid-template-columns: minmax(0, 1fr); }
+
+    .access-mgmt__list-panel,
+    .access-mgmt__detail { min-width: 0; }
 
     .access-mgmt__list-panel {
       position: static;
@@ -856,7 +861,41 @@ $shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
   }
 
   @media (max-width: 560px) {
-    .detail-header, .detail-body { padding: 16px; }
+    .access-mgmt { gap: 14px; }
+    .access-mgmt__title h2 { font-size: 1.15rem; }
+    // Compteurs : deux par ligne, sur toute la largeur (même règle que les indicateurs
+    // des tableaux de bord sur mobile).
+    .access-mgmt__stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+    .access-mgmt__stat { padding: 10px 12px; min-width: 0; }
+    .access-mgmt__stat span { font-size: 0.74rem; }
+    .access-mgmt__list-panel { padding: 12px; }
+    .access-mgmt__list li:not(.access-mgmt__empty) { padding: 8px; gap: 8px; }
+    .access-mgmt__list .avatar { width: 32px; height: 32px; font-size: 0.72rem; }
+
+    .avatar--lg { width: 46px; height: 46px; font-size: 0.95rem; }
+    .detail-header { gap: 12px; }
+    .detail-header h3 { font-size: 1rem; }
+    .detail-header__info { flex-basis: 0; }
+
+    .perm-card__head { padding: 12px; align-items: flex-start; }
+    .perm-card__aside { flex-wrap: wrap; justify-content: flex-end; }
+    .perm-row { padding: 12px; gap: 10px; }
+    // Clé technique (ex. employees.manage) : utile sur grand écran, mais elle prenait
+    // la place du libellé sur mobile. Toujours lisible au survol (title sur la ligne).
+    .perm-key { display: none; }
+    .perm-row__text strong { font-size: 0.85rem; }
+    .perm-tiles,
+    .choice-grid {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 12px;
+    }
+
+    .detail-header, .detail-body { padding: 14px; }
     .detail-actions { padding: 12px 16px; }
     .detail-actions__spacer { display: none; }
     .detail-actions .btn { flex: 1; justify-content: center; }

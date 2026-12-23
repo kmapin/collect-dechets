@@ -3913,29 +3913,79 @@ button:disabled {
 }
 
 @media (max-width: 768px) {
+  // minmax(0, 1fr) : sans ça, une colonne s'élargit à son contenu et la carte
+  // de droite déborde de l'écran.
   .stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
   }
 
   .stat-card {
-    padding: 14px;
+    min-width: 0;
+    padding: 12px;
     gap: 10px;
+    text-align: left;
+  }
+
+  .stat-info {
+    min-width: 0;
+    flex: 1;
   }
 
   .stat-icon {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     font-size: 20px;
     flex-shrink: 0;
   }
 
   .stat-info h3 {
-    font-size: 0.78rem;
+    font-size: 0.75rem;
+    margin-bottom: 2px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
   }
 
   .stat-value {
-    font-size: 1.4rem;
+    font-size: 1.35rem;
+    margin-bottom: 2px;
+  }
+
+  .stat-info .stat-trend {
+    display: block;
+    font-size: 0.72rem;
+    line-height: 1.3;
+  }
+
+  .kpi-collectes-card {
+    grid-column: 1 / -1;
+  }
+
+  .kpi-collectes-filters .filter-select {
+    flex: 1 1 120px;
+    max-width: none;
+  }
+
+  // Onglets : une seule ligne défilable plutôt que 5 lignes empilées.
+  .tabs-navigation {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    margin-bottom: 16px;
+  }
+
+  .tabs-navigation::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabs-navigation .tab-btn {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding: 10px 14px;
+    font-size: 0.85rem;
   }
 
   .tab-content {

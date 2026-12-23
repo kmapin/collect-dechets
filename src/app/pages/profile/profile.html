@@ -1,43 +1,59 @@
-<div class="profile-page profile-flex-layout">
+<div class="profile-page">
+  <div class="page-header">
+    <div class="container">
+      <app-breadcrumb [items]="breadcrumbItems" variant="onColor"></app-breadcrumb>
+      <h1 class="page-title">Mon profil</h1>
+      <p class="page-subtitle">Vos informations personnelles, votre adresse et vos préférences</p>
+    </div>
+  </div>
+
+  <div class="container">
+  <div class="profile-flex-layout">
   <div class="profile-left">
-    <div class="profile-header-modern">
-      <img
-        class="profile-avatar"
-        [src]="user?.avatar || 'https://images.pexels.com/photos/771742/pexels-photo-771742.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop'"
-        [alt]="user?.firstName"
-      />
+    <div class="profile-card-modern pf-identity">
+      @if (user?.avatar) {
+        <img class="profile-avatar" [src]="user.avatar" [alt]="user?.firstName" />
+      } @else {
+        <span class="profile-avatar profile-avatar--initials" aria-hidden="true">{{ initiales }}</span>
+      }
       <div class="profile-user-info">
         <h2>{{ user?.firstName || '' }} {{ user?.lastName || '' }}</h2>
         <span class="role-badge">{{ getRoleLabel(user?.role) }}</span>
-        <p class="profile-email">
-          <i class="material-icons">email</i> {{ user?.email }}
-        </p>
       </div>
+      <ul class="pf-contact">
+        @if (user?.email) {
+          <li><i class="material-icons" aria-hidden="true">email</i><span>{{ user.email }}</span></li>
+        }
+        @if (user?.phone) {
+          <li><i class="material-icons" aria-hidden="true">phone</i><span>{{ user.phone }}</span></li>
+        }
+      </ul>
     </div>
     <!-- Afficher le code QR et telecharger  -->
     @if (user?.role === 'client') {
-    <div class="profile-card-modern card text-center">
-      <!-- <h3>Code QR</h3> -->
-      <div class="qr-code">
-        <img [src]="generateQRCode(user?.qrCode)" alt="QR Code" />
-      </div>
+    <div class="profile-card-modern pf-qr">
+      <h3 class="pf-title"><span class="pf-title__icon"><i class="material-icons" aria-hidden="true">qr_code_2</i></span>Mon QR code</h3>
+      <p class="pf-hint">Présentez-le au collecteur pour confirmer un passage.</p>
       @if(user.qrCode) {
+      <div class="qr-code">
+        <img [src]="generateQRCode(user?.qrCode)" alt="Mon QR code" />
+      </div>
       <a
         [href]="generateQRCode(user?.qrCode)"
         download="qrcode.png"
-        class="btn btn-primary mt-2"
-        >Télécharger mon QR Code</a
+        class="btn btn-primary pf-btn"
+        ><i class="material-icons" aria-hidden="true">download</i>Télécharger</a
       >
       <button
         type="button"
         (click)="renewQRCode(user?._id)"
-        class="btn btn-outline mt-2"
+        class="btn btn-outline pf-btn"
         title="L'ancien QR Code ne sera plus valide une fois régénéré"
-        >Régénérer mon QR Code</button
+        ><i class="material-icons" aria-hidden="true">autorenew</i>Régénérer</button
       >
       }@else {
-      <a (click)="renewQRCode(user?._id)" class="btn btn-primary mt-2"
-        >Générer mon QR Code</a
+      <button type="button" (click)="renewQRCode(user?._id)" class="btn btn-primary pf-btn"
+        ><i class="material-icons" aria-hidden="true">qr_code_2</i>Générer mon QR code</button
       >
       }
     </div>
@@ -56,11 +72,11 @@
       <!-- Formulaire CLIENT -->
       @if (user?.role === 'client') {
       <form class="profile-form-modern">
-        <h3>Informations personnelles du client</h3>
+        <h3 class="pf-title"><span class="pf-title__icon"><i class="material-icons" aria-hidden="true">person</i></span>Informations personnelles</h3>
         <div class="form-row-modern">
           <div class="form-group-modern">
             <label for="agencyName"
-              ><i class="material-icons">business</i> Nom
+              ><i class="material-icons">person</i> Prénom
               <span class="required">*</span></label
             >
             <input
@@ -73,7 +89,7 @@
           </div>
           <div class="form-group-modern">
             <label for="agencyName"
-              ><i class="material-icons">business</i> Prénom
+              ><i class="material-icons">badge</i> Nom
               <span class="required">*</span></label
             >
             <input
@@ -102,7 +118,7 @@
           </div>
         </div>
         <div class="form-section">
-          <h3>Adresse de localisation</h3>
+          <h3 class="pf-title"><span class="pf-title__icon"><i class="material-icons" aria-hidden="true">place</i></span>Adresse de localisation</h3>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="country">
@@ -287,8 +303,8 @@
             @if (isLoading) {
             <i class="material-icons">hourglass_empty</i>
             } @if (!isLoading) {
-            <i class="material-icons">person_add</i>
-            } {{ isLoading ? 'Modification...' : 'Modifier le compte' }}
+            <i class="material-icons">save</i>
+            } {{ isLoading ? 'Enregistrement…' : 'Enregistrer les modifications' }}
           </button>
         </div>
       </form>
@@ -297,11 +313,11 @@
       <!-- Formulaire SUPER_ADMIN -->
       @if (user?.role === 'super_admin') {
       <form class="profile-form-modern">
-        <h3>Informations de l'administrateur</h3>
+        <h3 class="pf-title"><span class="pf-title__icon"><i class="material-icons" aria-hidden="true">admin_panel_settings</i></span>Informations de l'administrateur</h3>
         <div class="form-row-modern">
           <div class="form-group-modern">
             <label for="agencyName"
-              ><i class="material-icons">business</i> Nom
+              ><i class="material-icons">person</i> Prénom
               <span class="required">*</span></label
             >
             <input
@@ -314,7 +330,7 @@
           </div>
           <div class="form-group-modern">
             <label for="agencyName"
-              ><i class="material-icons">business</i> Prénom
+              ><i class="material-icons">badge</i> Nom
               <span class="required">*</span></label
             >
             <input
@@ -343,7 +359,7 @@
           </div>
         </div>
         <div class="form-section">
-          <h3>Adresse de localisation</h3>
+          <h3 class="pf-title"><span class="pf-title__icon"><i class="material-icons" aria-hidden="true">place</i></span>Adresse de localisation</h3>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="country">
@@ -450,8 +466,8 @@
             @if (isLoading) {
             <i class="material-icons">hourglass_empty</i>
             } @if (!isLoading) {
-            <i class="material-icons">person_add</i>
-            } {{ isLoading ? 'Modification...' : 'Modifier le compte' }}
+            <i class="material-icons">save</i>
+            } {{ isLoading ? 'Enregistrement…' : 'Enregistrer les modifications' }}
           </button>
         </div>
       </form>
@@ -460,11 +476,11 @@
       <!-- Formulaire MUNICIPALITY -->
       @if (user?.role === 'municipality') {
       <form class="profile-form-modern">
-        <h3>Informations Municipales</h3>
+        <h3 class="pf-title"><span class="pf-title__icon"><i class="material-icons" aria-hidden="true">account_balance</i></span>Informations de la mairie</h3>
         <div class="form-row-modern">
           <div class="form-group-modern">
             <label for="agencyName"
-              ><i class="material-icons">business</i> Nom
+              ><i class="material-icons">person</i> Prénom
               <span class="required">*</span></label
             >
             <input
@@ -477,7 +493,7 @@
           </div>
           <div class="form-group-modern">
             <label for="agencyName"
-              ><i class="material-icons">business</i> Prénom
+              ><i class="material-icons">badge</i> Nom
               <span class="required">*</span></label
             >
             <input
@@ -506,7 +522,7 @@
           </div>
         </div>
         <div class="form-section">
-          <h3>Adresse de localisation</h3>
+          <h3 class="pf-title"><span class="pf-title__icon"><i class="material-icons" aria-hidden="true">place</i></span>Adresse de localisation</h3>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="country">
@@ -613,8 +629,8 @@
             @if (isLoading) {
             <i class="material-icons">hourglass_empty</i>
             } @if (!isLoading) {
-            <i class="material-icons">person_add</i>
-            } {{ isLoading ? 'Modification...' : 'Modifier le compte' }}
+            <i class="material-icons">save</i>
+            } {{ isLoading ? 'Enregistrement…' : 'Enregistrer les modifications' }}
           </button>
         </div>
       </form>
@@ -623,11 +639,11 @@
       <!-- Formulaire MANAGER -->
       @if (user?.role === 'manager') {
       <form class="profile-form-modern">
-        <h3>Informations du manager de l'agence</h3>
+        <h3 class="pf-title"><span class="pf-title__icon"><i class="material-icons" aria-hidden="true">business</i></span>Informations du manager</h3>
         <div class="form-row-modern">
           <div class="form-group-modern">
             <label for="agencyName"
-              ><i class="material-icons">business</i> Nom
+              ><i class="material-icons">person</i> Prénom
               <span class="required">*</span></label
             >
             <input
@@ -640,7 +656,7 @@
           </div>
           <div class="form-group-modern">
             <label for="agencyName"
-              ><i class="material-icons">business</i> Prénom
+              ><i class="material-icons">badge</i> Nom
               <span class="required">*</span></label
             >
             <input
@@ -669,7 +685,7 @@
           </div>
         </div>
         <div class="form-section">
-          <h3>Adresse de localisation</h3>
+          <h3 class="pf-title"><span class="pf-title__icon"><i class="material-icons" aria-hidden="true">place</i></span>Adresse de localisation</h3>
           <div class="form-row">
             <div class="form-group">
               <label class="form-label" for="country">
@@ -827,12 +843,14 @@
             @if (isLoading) {
             <i class="material-icons">hourglass_empty</i>
             } @if (!isLoading) {
-            <i class="material-icons">person_add</i>
-            } {{ isLoading ? 'Modification...' : 'Modifier le compte' }}
+            <i class="material-icons">save</i>
+            } {{ isLoading ? 'Enregistrement…' : 'Enregistrer les modifications' }}
           </button>
         </div>
       </form>
       }
     </div>
+  </div>
+</div>
   </div>
 </div>

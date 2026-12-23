@@ -84,8 +84,26 @@
 }
 
 @media (max-width: 768px) {
+  .header-content {
+    padding: 20px 0;
+  }
+
   .tab-content {
-    padding: 3%;
+    padding: 12px;
+    min-width: 0;
+  }
+
+  // Onglets sur une ligne défilable (comme le tableau de bord agence).
+  .tabs-navigation {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-bottom: 16px;
+  }
+
+  .tabs-navigation::-webkit-scrollbar {
+    display: none;
   }
 }
 

@@ -529,34 +529,113 @@
   min-width: 0;
 }
 
-.alert-title {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: var(--text-primary);
-  margin-bottom: 3px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.alert-agency {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-  margin-bottom: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.alert-time {
+// En-tête de carte avec lien « Voir tous les signalements » (même rendu que le super admin).
+.overview-section-header {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+
+  h3 {
+    margin-bottom: 0;
+    flex: 1;
+  }
+}
+
+.ov-link {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
-  font-size: 0.78rem;
+  padding: 7px 12px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--primary-color, #16a34a);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s;
+
+  .material-icons {
+    font-size: 16px;
+    transition: transform 0.15s;
+  }
+
+  &:hover {
+    background: #f9fafb;
+    border-color: #d1d5db;
+
+    .material-icons {
+      transform: translateX(2px);
+    }
+  }
+}
+
+.alert-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.alert-type {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.severity-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #475569;
+
+  &--critical { background: #fee2e2; color: #dc2626; }
+  &--high { background: #ffedd5; color: #ea580c; }
+  &--medium { background: #fef9c3; color: #ca8a04; }
+  &--low { background: #dcfce7; color: #16a34a; }
+}
+
+.alert-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
+.alert-agency,
+.alert-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.8rem;
   color: var(--text-secondary);
 
   i {
-    font-size: 13px;
+    font-size: 14px;
+    color: #94a3b8;
+    flex-shrink: 0;
+  }
+}
+
+.alert-agency {
+  max-width: 100%;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
@@ -1641,12 +1720,82 @@
     font-size: 1.5rem;
   }
 
+  // minmax(0, 1fr) : sans ça, la rangée des 3 boutons (largeur incompressible)
+  // élargit la colonne et la carte agence déborde à droite de l'écran.
   .agencies-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
   }
 
   .agency-card {
     padding: 16px;
+  }
+
+  // ── Carte d'audit agence ──
+  .agency-audit-card {
+    min-width: 0;
+    padding: 16px;
+  }
+
+  .agency-audit-header {
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .agency-basic-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .agency-basic-info h4 {
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+  }
+
+  .agency-compliance {
+    flex-shrink: 0;
+  }
+
+  // Indicateurs sur 2 colonnes plutôt qu'une longue liste de 6 lignes.
+  .agency-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin-bottom: 14px;
+  }
+
+  .agency-metrics .metric-row {
+    display: contents;
+  }
+
+  .agency-metrics .metric {
+    min-width: 0;
+    font-size: 0.85rem;
+  }
+
+  // 3 boutons de même largeur, toujours dans la carte.
+  .agency-audit-card .agency-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .agency-audit-card .agency-actions .btn {
+    min-width: 0;
+    justify-content: center;
+    gap: 4px;
+    padding: 9px 6px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .agency-audit-card .agency-actions .btn .material-icons {
+    font-size: 17px;
+  }
+
+  .agency-footer {
+    flex-wrap: wrap;
+    gap: 4px 12px;
   }
 
   .agency-header {
@@ -1734,11 +1883,25 @@
 
   .performance-item,
   .waste-item,
-  .zone-item,
-  .alert-item {
+  .zone-item {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
+  }
+
+  // Alerte : icône à gauche, texte à droite (comme le super admin) ; seul le statut
+  // passe sous le texte, aligné avec lui, au lieu d'un empilement vertical complet.
+  .alert-item {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 12px;
+    padding: 12px;
+  }
+
+  .alert-status {
+    flex-basis: 100%;
+    padding-left: 50px; // largeur de l'icône (38px) + gap (12px)
+    text-align: left;
   }
 
   .performance-score,
@@ -1758,12 +1921,25 @@
 }
 
 @media (max-width: 480px) {
+  // 2 indicateurs par ligne, comme le tableau de bord super admin.
   .stats-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .stat-card {
-    padding: 12px;
+    padding: 12px 8px;
+    min-width: 0;
+  }
+
+  .stat-info {
+    min-width: 0;
+  }
+
+  .stat-info h3 {
+    font-size: 0.75rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
   }
 
   .page-subtitle {
@@ -1855,4 +2031,11 @@
   .directive-priority { font-size: 12px; padding: 2px 8px; border-radius: 12px; background: #eceff1; }
   .directive-priority--high { background: #fff3e0; color: #e65100; }
   .directive-priority--urgent { background: #ffebee; color: #c62828; }
+}
+
+// Très petits écrans : les boutons de la carte agence gardent leur libellé, sans icône.
+@media (max-width: 380px) {
+  .agency-audit-card .agency-actions .btn .material-icons {
+    display: none;
+  }
 }

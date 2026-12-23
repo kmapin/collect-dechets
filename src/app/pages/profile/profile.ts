@@ -21,10 +21,12 @@ import { TerritorySelectComponent, toTerritoryOptions } from "../../shared/terri
 import { toSearchOptions } from "../../shared/search-select/search-select";
 import { forkJoin } from "rxjs";
 import { PersonalDataPanel } from "../../shared/personal-data-panel/personal-data-panel";
+import { Breadcrumb, BreadcrumbItem } from "../../shared/breadcrumb/breadcrumb";
+import { dashboardLabelForRole, dashboardRouteForRole } from "../../shared/notification-route.util";
 
 @Component({
   selector: "app-profile",
-  imports: [FormsModule, PhoneInputDirective, TerritorySelectComponent, PersonalDataPanel],
+  imports: [FormsModule, PhoneInputDirective, TerritorySelectComponent, PersonalDataPanel, Breadcrumb],
   templateUrl: "./profile.html",
   styleUrl: "./profile.css",
 })
@@ -107,6 +109,20 @@ export class Profile implements OnInit, OnDestroy {
   private allNeighborhoods: Quartier[] = [];
 
   user: any;
+
+  get breadcrumbItems(): BreadcrumbItem[] {
+    const role = this.user?.role;
+    return [
+      { label: dashboardLabelForRole(role), route: dashboardRouteForRole(role), icon: 'home' },
+      { label: 'Mon profil' },
+    ];
+  }
+
+  /** Initiales affichées à la place d'une photo quand l'utilisateur n'en a pas. */
+  get initiales(): string {
+    const i = ((this.user?.firstName || '').trim()[0] || '') + ((this.user?.lastName || '').trim()[0] || '');
+    return i.toUpperCase() || '?';
+  }
 
   // Pour agency
   allServices: string[] = [

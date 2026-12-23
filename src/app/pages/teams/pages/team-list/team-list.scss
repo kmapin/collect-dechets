@@ -121,10 +121,6 @@ $shadow-card: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
   margin-bottom: 32px; // même espacement que agency/finance/planning-dashboard
 }
 
-@media (max-width: 768px) {
-  .stats-grid { grid-template-columns: repeat(1, 1fr); }
-}
-
 .stat-card {
   display: flex;
   align-items: center;
@@ -386,11 +382,31 @@ $shadow-card: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.05);
 }
 
 // ── Responsive ───────────────────────────────────────────────
+// Ordre décroissant des largeurs : à largeur égale, la dernière règle l'emporte. (La
+// règle « 1 colonne » placée avant celle de 1280px était écrasée : 3 colonnes sur
+// mobile, la page débordait de l'écran.)
 @media (max-width: 1280px) {
-  .stats-grid { grid-template-columns: repeat(3, 1fr); }
+  .stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
 }
 @media (max-width: 768px) {
   .tl-body { gap: 12px; }
-  .tl-toolbar { flex-direction: column; align-items: stretch; }
-  .tl-search { flex: 1; }
+
+  // Recherche sur toute la largeur, puis vue / filtres / exports sur une même ligne.
+  .tl-toolbar { gap: 8px; }
+  .tl-search { flex: 1 1 100%; min-width: 0; height: 42px; }
+  .tl-filter-btn,
+  .tl-export-btn { flex: 1 1 auto; justify-content: center; height: 38px; }
+  .tl-view-toggle button { height: 36px; }
+
+  .stat-card { gap: 10px; padding: 14px; min-width: 0; }
+  .stat-icon { width: 40px; height: 40px; flex-shrink: 0; }
+  .stat-info { min-width: 0; }
+  .stat-info h3 { font-size: 0.78rem; line-height: 1.25; }
+  .stat-value { font-size: 1.35rem; }
+}
+@media (max-width: 360px) {
+  .stats-grid { grid-template-columns: minmax(0, 1fr); }
 }

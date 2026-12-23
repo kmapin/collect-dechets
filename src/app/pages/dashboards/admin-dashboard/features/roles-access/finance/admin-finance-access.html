@@ -287,7 +287,7 @@
               }
               @for (groupe of groupesDroitsFinanciers; track groupe.titre) {
                 @for (droit of groupe.droits; track droit.cle) {
-                  <div class="perm-row">
+                  <div class="perm-row" [attr.title]="droit.cle">
                     <div class="perm-row__text">
                       <strong>
                         {{ droit.label }}

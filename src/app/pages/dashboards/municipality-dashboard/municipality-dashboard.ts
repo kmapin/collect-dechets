@@ -811,6 +811,23 @@ export class MunicipalityDashboard  implements OnInit, OnDestroy {
     return this.incidents.slice(0, 5);
   }
 
+  /** « il y a 5 min », « il y a 3 h », « hier », sinon date courte (comme le super admin). */
+  timeAgo(value: string | Date | null | undefined): string {
+    if (!value) return "";
+    const date = new Date(value);
+    const diff = Date.now() - date.getTime();
+    if (Number.isNaN(diff)) return "";
+    const min = Math.floor(diff / 60000);
+    if (min < 1) return "à l'instant";
+    if (min < 60) return `il y a ${min} min`;
+    const h = Math.floor(min / 60);
+    if (h < 24) return `il y a ${h} h`;
+    const d = Math.floor(h / 24);
+    if (d === 1) return "hier";
+    if (d < 7) return `il y a ${d} j`;
+    return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" });
+  }
+
   getSeverityIcon(severity: string): string {
     const icons = {
       critical: "dangerous",

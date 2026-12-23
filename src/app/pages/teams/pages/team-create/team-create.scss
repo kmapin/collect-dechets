@@ -632,7 +632,21 @@ $bg-white : #fff;
   .tc-row-2 { grid-template-columns: 1fr; }
   .tc-vehicle-grid { grid-template-columns: 1fr; }
   .tc-zone-grid { grid-template-columns: 1fr; }
-  .tc-footer { position: fixed; left: 0; right: 0; }
+  // Reste sticky (règle de base) : en position fixed, la barre sortait de la carte
+  // et masquait le dernier champ. Annuler/Précédent passent en icône seule pour que
+  // le bouton principal tienne toujours en entier.
+  .tc-footer { gap: 8px; padding-top: 12px; padding-bottom: 12px; }
+  .tc-footer-nav { flex: 1; min-width: 0; justify-content: flex-end; gap: 8px; }
+  .tc-dots { margin-right: auto; padding-left: 4px; }
+  .tc-btn { padding: 0 14px; flex-shrink: 0; }
+  .tc-btn--ghost,
+  .tc-btn--outline {
+    width: 40px; padding: 0; justify-content: center; gap: 0;
+    font-size: 0; // masque le libellé, l'icône garde sa taille (aria-label sur le bouton)
+  }
+}
+@media (max-width: 360px) {
+  .tc-dots { display: none; }
 }
 
 // T15 - indications de champs obligatoires
