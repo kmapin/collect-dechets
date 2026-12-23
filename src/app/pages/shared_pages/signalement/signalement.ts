@@ -98,32 +98,59 @@ export class Signalement implements OnDestroy {
   selectedTeamId = '';
   isLoadingTeams = false;
 
-  // Pagination
+  // Pagination — locale par défaut (client, mairie : `incidents` = liste complète).
+  // Pagination serveur si `serverTotal` est fourni (agence) : `incidents` est alors
+  // déjà la page courante, et les changements de page sont émis via `pageChange`.
+  @Input() serverTotal: number | null = null;
+  @Input() set serverPage(p: number) { if (p) this.currentPage = p; }
+  @Input() set serverPageSize(s: number) { if (s) this.pageSize = s; }
+  @Output() pageChange = new EventEmitter<{ page: number; pageSize: number }>();
+
   pageSize = 10;
   currentPage = 1;
 
+  get isServerPaginated(): boolean {
+    return this.serverTotal !== null && this.serverTotal !== undefined;
+  }
+
+  get totalItems(): number {
+    if (this.isServerPaginated) return this.serverTotal!;
+    return this.filteredIncidents.length ? this.filteredIncidents.length : this.incidents.length;
+  }
+
   get pagedIncidents(): Incident[] {
+    if (this.isServerPaginated) return this.incidents;
     const source = this.filteredIncidents.length ? this.filteredIncidents : this.incidents;
     const start = (this.currentPage - 1) * this.pageSize;
     return source.slice(start, start + this.pageSize);
   }
 
   get totalPages(): number {
-    const total = this.filteredIncidents.length ? this.filteredIncidents.length : this.incidents.length;
-    return Math.ceil(total / this.pageSize) || 1;
+    return Math.ceil(this.totalItems / this.pageSize) || 1;
+  }
+
+  get pageEndItem(): number {
+    return Math.min(this.currentPage * this.pageSize, this.totalItems);
   }
 
   get pageNumbers(): number[] {
-    return Array.from({ length: this.totalPages }, (_, i) => i + 1);
+    const max = 5;
+    let start = Math.max(1, this.currentPage - Math.floor(max / 2));
+    const end = Math.min(this.totalPages, start + max - 1);
+    if (end - start + 1 < max) start = Math.max(1, end - max + 1);
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
   }
 
   goToPage(page: number): void {
-    if (page >= 1 && page <= this.totalPages) this.currentPage = page;
+    if (page < 1 || page > this.totalPages || page === this.currentPage) return;
+    this.currentPage = page;
+    if (this.isServerPaginated) this.pageChange.emit({ page, pageSize: this.pageSize });
   }
 
   changePageSize(size: number): void {
     this.pageSize = size;
     this.currentPage = 1;
+    if (this.isServerPaginated) this.pageChange.emit({ page: 1, pageSize: size });
   }
 
   planningSummaryId: string | null = null;
@@ -207,6 +234,7 @@ export class Signalement implements OnDestroy {
       technical_issue: "Problème technique",
       problem: "Collecte manquée",
       regular: "Incident non précisé",
+      other: "Autre",
     };
     return types[type as keyof typeof types] || type;
   }

@@ -1,0 +1,463 @@
+<div class="hc-page">
+  <app-breadcrumb [items]="breadcrumbItems()"></app-breadcrumb>
+
+  <!-- En-tête -->
+  <div class="hc-header">
+    <div class="hc-header-left">
+      <button type="button" class="hc-back" (click)="backToCollectes()" title="Retour au suivi des collectes">
+        <i class="material-icons">arrow_back</i>
+      </button>
+      <div>
+        <h1>Historique des collectes</h1>
+        <p class="hc-sub">
+          <i class="material-icons">date_range</i>
+          @if (from() && to()) {
+            Du {{ from() | date: "dd/MM/yyyy" }} au {{ to() | date: "dd/MM/yyyy" }}
+          } @else if (to()) {
+            Jusqu'au {{ to() | date: "dd/MM/yyyy" }}
+          } @else {
+            Toutes les collectes jusqu'à aujourd'hui
+          }
+          <span class="hc-sub-count">{{ total() }} collecte(s)</span>
+        </p>
+      </div>
+    </div>
+    <div class="hc-header-actions">
+      <button type="button" class="hc-btn hc-btn--ghost" (click)="load()" [disabled]="loading()" title="Actualiser">
+        <i class="material-icons" [class.spin]="loading()">refresh</i> Actualiser
+      </button>
+      <button type="button" class="hc-btn" (click)="exportCsv()" [disabled]="exporting() || !total()">
+        <i class="material-icons">{{ exporting() ? "hourglass_top" : "download" }}</i>
+        {{ exporting() ? "Export…" : "Exporter (CSV)" }}
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI (calculés par le serveur sur les filtres hors statut) -->
+  <div class="hc-kpis">
+    <button type="button" class="hc-kpi" style="--sc: #475569" [class.hc-kpi--active]="status() === 'all'"
+            (click)="status.set('all'); applyFilters()" title="Toutes les collectes">
+      <span class="hc-kpi-icon"><i class="material-icons">history</i></span>
+      <span class="hc-kpi-body">
+        <span class="hc-kpi-value">{{ stats()?.total ?? "—" }}</span>
+        <span class="hc-kpi-label">Total</span>
+      </span>
+    </button>
+    @for (k of statusKpis; track k.value) {
+      <button type="button" class="hc-kpi" [style.--sc]="k.color" [class.hc-kpi--active]="status() === k.value"
+              (click)="toggleStatus(k.value)" [title]="'Filtrer : ' + k.label">
+        <span class="hc-kpi-icon"><i class="material-icons">{{ k.icon }}</i></span>
+        <span class="hc-kpi-body">
+          <span class="hc-kpi-value">{{ stats()?.[k.key] ?? 0 }}</span>
+          <span class="hc-kpi-label">{{ k.label }}</span>
+        </span>
+      </button>
+    }
+    <div class="hc-kpi hc-kpi--static" style="--sc: #0d9488">
+      <span class="hc-kpi-icon"><i class="material-icons">insights</i></span>
+      <span class="hc-kpi-body">
+        <span class="hc-kpi-value">{{ stats()?.completionRate === null || !stats() ? "—" : stats()!.completionRate + " %" }}</span>
+        <span class="hc-kpi-label">Taux de réalisation</span>
+      </span>
+    </div>
+  </div>
+
+  <!-- Filtres -->
+  <div class="hc-card hc-filters-card">
+    <div class="hc-filters-row">
+      <span class="hc-filter-label"><i class="material-icons">date_range</i>Période</span>
+      <div class="hc-periods" role="group" aria-label="Période">
+        <button type="button" [class.active]="periode() === '7'" (click)="setPeriode('7')">7 jours</button>
+        <button type="button" [class.active]="periode() === '30'" (click)="setPeriode('30')">30 jours</button>
+        <button type="button" [class.active]="periode() === '90'" (click)="setPeriode('90')">90 jours</button>
+        <button type="button" [class.active]="periode() === 'all'" (click)="setPeriode('all')">Tout l'historique</button>
+        <button type="button" [class.active]="periode() === 'custom'" (click)="setPeriode('custom')">
+          <i class="material-icons">edit_calendar</i>Personnalisée
+        </button>
+      </div>
+
+      @if (periode() === "custom") {
+        <div class="hc-dates">
+          <label>Du <input type="date" [ngModel]="from()" (ngModelChange)="from.set($event)" /></label>
+          <label>au <input type="date" [ngModel]="to()" (ngModelChange)="to.set($event)" /></label>
+          <button type="button" class="hc-btn hc-btn--sm" (click)="applyFilters()">Appliquer</button>
+        </div>
+      }
+    </div>
+
+    <div class="hc-filters-row">
+      <div class="hc-search">
+        <i class="material-icons">search</i>
+        <input
+          type="text"
+          placeholder="Rechercher un client (nom, prénom, téléphone, e-mail)…"
+          [ngModel]="search()"
+          (ngModelChange)="onSearchInput($event)"
+        />
+        @if (search()) {
+          <button type="button" class="hc-clear" (click)="search.set(''); applyFilters()" title="Effacer">
+            <i class="material-icons">close</i>
+          </button>
+        }
+      </div>
+      <select class="hc-select" [ngModel]="status()" (ngModelChange)="status.set($event); applyFilters()">
+        <option value="all">Tous les statuts</option>
+        <option value="collected">Collectées</option>
+        <option value="missed">Manquées</option>
+        <option value="cancelled">Annulées</option>
+        <option value="scheduled">Non clôturées</option>
+        <option value="reported">Signalées</option>
+      </select>
+      <select class="hc-select" [ngModel]="teamId()" (ngModelChange)="teamId.set($event); applyFilters()">
+        <option value="">Toutes les équipes</option>
+        @for (t of teams(); track t._id) {
+          <option [value]="t._id">{{ t.name }}</option>
+        }
+      </select>
+      <select class="hc-select" [ngModel]="wasteType()" (ngModelChange)="wasteType.set($event); applyFilters()">
+        <option value="">Tous les déchets</option>
+        @for (w of wasteTypes; track w) {
+          <option [value]="w">{{ wasteLabels[w] }}</option>
+        }
+      </select>
+      @if (hasActiveFilters()) {
+        <button type="button" class="hc-btn hc-btn--ghost hc-btn--sm" (click)="resetFilters()" title="Réinitialiser les filtres">
+          <i class="material-icons">filter_alt_off</i> Réinitialiser
+        </button>
+      }
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="hc-error">
+      <i class="material-icons">error_outline</i>
+      <span>{{ error() }}</span>
+      <button type="button" class="hc-btn hc-btn--ghost hc-btn--sm" (click)="load()">Réessayer</button>
+    </div>
+  }
+
+  <!-- Tableau -->
+  <div class="hc-card hc-table-card">
+    @if (loading() && !items().length) {
+      <div class="hc-empty"><i class="material-icons spin">sync</i><p>Chargement de l'historique…</p></div>
+    } @else if (!items().length) {
+      <div class="hc-empty">
+        <i class="material-icons">history_toggle_off</i>
+        <h3>Aucune collecte</h3>
+        <p>{{ hasActiveFilters() ? "Aucune collecte ne correspond à ces filtres." : "Aucune collecte enregistrée sur cette période." }}</p>
+        @if (hasActiveFilters()) {
+          <button type="button" class="hc-btn hc-btn--ghost" (click)="resetFilters()">Réinitialiser les filtres</button>
+        }
+      </div>
+    } @else {
+      <div class="hc-table-wrap" [class.hc-table-wrap--loading]="loading()">
+        <table class="hc-table">
+          <thead>
+            <tr>
+              <th>
+                <button type="button" class="hc-sort" (click)="toggleSort()" title="Trier par date">
+                  Date <i class="material-icons">{{ sort() === "desc" ? "arrow_downward" : "arrow_upward" }}</i>
+                </button>
+              </th>
+              <th>Client</th>
+              <th>Planning</th>
+              <th>Équipe</th>
+              <th>Statut</th>
+              <th>Détail</th>
+              <th class="hc-col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of items(); track c._id) {
+              <tr (click)="openDetail(c)" class="hc-row">
+                <td class="hc-nowrap">
+                  <div class="hc-date">
+                    <span>{{ c.date | date: "dd/MM/yyyy" }}</span>
+                    <small>{{ c.date | date: "EEEE" }}</small>
+                  </div>
+                </td>
+                <td>
+                  <div class="hc-client">
+                    <span class="hc-avatar">{{ initials(c) }}</span>
+                    <span class="hc-client-text">
+                      <span class="hc-client-name">{{ clientName(c) }}</span>
+                      @if (c.serviceLocationId?.name) {
+                        <small><i class="material-icons">location_on</i>{{ c.serviceLocationId.name }}</small>
+                      } @else if (c.clientId?.phone) {
+                        <small><i class="material-icons">phone</i>{{ c.clientId.phone }}</small>
+                      }
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  @if (c.code?.reference) {
+                    <span class="hc-chip-ref">{{ c.code.reference }}</span>
+                  } @else {
+                    <span class="hc-muted">—</span>
+                  }
+                </td>
+                <td>
+                  @if (teamName(c)) {
+                    <span class="hc-chip-team"><i class="material-icons">groups</i>{{ teamName(c) }}</span>
+                  } @else {
+                    <span class="hc-muted">—</span>
+                  }
+                </td>
+                <td>
+                  <span class="hc-status" [style.--sc]="statusMeta[c.status]?.color || '#64748b'">
+                    <span class="hc-status-dot"></span>{{ statusMeta[c.status]?.label || c.status }}
+                  </span>
+                </td>
+                <td class="hc-detail-cell">
+                  @if (c.collectedAt) {
+                    <span><i class="material-icons">schedule</i>{{ c.collectedAt | date: "HH:mm" }}
+                      @if (personName(c.collectedBy)) { · {{ personName(c.collectedBy) }} }
+                    </span>
+                  } @else if (c.failureReason) {
+                    <span class="hc-reason"><i class="material-icons">info_outline</i>{{ failureLabel(c.failureReason) }}</span>
+                  } @else {
+                    <span class="hc-muted">—</span>
+                  }
+                  @if (c.rating?.stars) {
+                    <span class="hc-rating"><i class="material-icons">star</i>{{ c.rating.stars }}/5</span>
+                  }
+                </td>
+                <td class="hc-col-actions" (click)="$event.stopPropagation()">
+                  <div class="hc-actions">
+                    <button type="button" class="hc-icon-btn" (click)="openDetail(c)" title="Voir le détail">
+                      <i class="material-icons">visibility</i>
+                    </button>
+                    @if (canEditObservation(c)) {
+                      <button type="button" class="hc-icon-btn" (click)="startObservation(c)" title="Renseigner une observation">
+                        <i class="material-icons">edit_note</i>
+                      </button>
+                    }
+                    @if (planningId(c)) {
+                      <button type="button" class="hc-icon-btn" (click)="openPlanning(c)" title="Ouvrir le planning">
+                        <i class="material-icons">calendar_month</i>
+                      </button>
+                    }
+                    @if (c.clientId?._id) {
+                      <button type="button" class="hc-icon-btn" (click)="openClientHistory(c)" title="Historique du client">
+                        <i class="material-icons">person_search</i>
+                      </button>
+                    }
+                    @if (mapUrl(c); as url) {
+                      <a class="hc-icon-btn" [href]="url" target="_blank" rel="noopener" title="Position de validation sur la carte">
+                        <i class="material-icons">place</i>
+                      </a>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="hc-pagination">
+        <div class="hc-pagination-left">
+          <span>{{ pageStart() }}–{{ pageEnd() }} sur <strong>{{ total() }}</strong></span>
+          <label>
+            Afficher
+            <select [ngModel]="pageSize()" (ngModelChange)="changePageSize(+$event)">
+              <option [ngValue]="10">10</option>
+              <option [ngValue]="20">20</option>
+              <option [ngValue]="50">50</option>
+              <option [ngValue]="100">100</option>
+            </select>
+            par page
+          </label>
+        </div>
+        @if (totalPages() > 1) {
+          <div class="hc-pages">
+            <button type="button" [disabled]="page() === 1" (click)="goToPage(1)" title="Première page"><i class="material-icons">first_page</i></button>
+            <button type="button" [disabled]="page() === 1" (click)="goToPage(page() - 1)" title="Page précédente"><i class="material-icons">chevron_left</i></button>
+            @for (p of pageNumbers(); track p) {
+              <button type="button" class="hc-page-num" [class.active]="p === page()" (click)="goToPage(p)">{{ p }}</button>
+            }
+            <button type="button" [disabled]="page() === totalPages()" (click)="goToPage(page() + 1)" title="Page suivante"><i class="material-icons">chevron_right</i></button>
+            <button type="button" [disabled]="page() === totalPages()" (click)="goToPage(totalPages())" title="Dernière page"><i class="material-icons">last_page</i></button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Panneau de détail -->
+@if (detail(); as c) {
+  <div class="hc-drawer-overlay" appScrollLock (click)="closeDetail()">
+    <aside class="hc-drawer" (click)="$event.stopPropagation()">
+      <header class="hc-drawer-header">
+        <div>
+          <span class="hc-status" [style.--sc]="statusMeta[c.status]?.color || '#64748b'">
+            <span class="hc-status-dot"></span>{{ statusMeta[c.status]?.label || c.status }}
+          </span>
+          <h2>{{ clientName(c) }}</h2>
+          <p>Collecte du {{ c.date | date: "EEEE dd MMMM yyyy" }}</p>
+        </div>
+        <button type="button" class="hc-icon-btn" (click)="closeDetail()" title="Fermer"><i class="material-icons">close</i></button>
+      </header>
+
+      <div class="hc-drawer-body">
+        <!-- Actions rapides -->
+        <div class="hc-quick-actions">
+          @if (planningId(c)) {
+            <button type="button" class="hc-btn hc-btn--ghost hc-btn--sm" (click)="openPlanning(c)">
+              <i class="material-icons">calendar_month</i> Planning {{ c.code?.reference || "" }}
+            </button>
+          }
+          @if (c.clientId?._id) {
+            <button type="button" class="hc-btn hc-btn--ghost hc-btn--sm" (click)="openClientHistory(c)">
+              <i class="material-icons">person_search</i> Historique du client
+            </button>
+          }
+          @if (c.clientId?.phone) {
+            <a class="hc-btn hc-btn--ghost hc-btn--sm" [href]="'tel:' + c.clientId.phone">
+              <i class="material-icons">call</i> Appeler
+            </a>
+          }
+          @if (mapUrl(c); as url) {
+            <a class="hc-btn hc-btn--ghost hc-btn--sm" [href]="url" target="_blank" rel="noopener">
+              <i class="material-icons">place</i> Voir sur la carte
+            </a>
+          }
+        </div>
+
+        <section class="hc-section">
+          <h3>Client et lieu</h3>
+          <dl class="hc-dl">
+            <dt>Client</dt><dd>{{ clientName(c) }}</dd>
+            @if (c.clientId?.phone) { <dt>Téléphone</dt><dd>{{ c.clientId.phone }}</dd> }
+            @if (c.clientId?.email) { <dt>E-mail</dt><dd>{{ c.clientId.email }}</dd> }
+            @if (c.serviceLocationId?.name) { <dt>Lieu de service</dt><dd>{{ c.serviceLocationId.name }}</dd> }
+            @if (c.clientId?.address?.neighborhood) {
+              <dt>Adresse</dt><dd>{{ c.clientId.address.neighborhood }}{{ c.clientId.address.city ? ", " + c.clientId.address.city : "" }}</dd>
+            }
+            @if (c.serviceLocationId?.accessInstructions) { <dt>Accès</dt><dd>{{ c.serviceLocationId.accessInstructions }}</dd> }
+          </dl>
+        </section>
+
+        <section class="hc-section">
+          <h3>Exécution</h3>
+          <dl class="hc-dl">
+            <dt>Date prévue</dt><dd>{{ c.date | date: "dd/MM/yyyy" }}
+              @if (c.code?.startTime) { · {{ c.code.startTime }}{{ c.code.endTime ? " – " + c.code.endTime : "" }} }
+            </dd>
+            @if (c.code?.reference || c.code?.libelle) { <dt>Planning</dt><dd>{{ c.code?.reference }} {{ c.code?.libelle ? "— " + c.code.libelle : "" }}</dd> }
+            @if (teamName(c)) { <dt>Équipe</dt><dd>{{ teamName(c) }}</dd> }
+            @if (c.collectedAt) { <dt>Collectée le</dt><dd>{{ c.collectedAt | date: "dd/MM/yyyy à HH:mm" }}</dd> }
+            @if (personName(c.collectedBy)) { <dt>Validée par</dt><dd>{{ personName(c.collectedBy) }}</dd> }
+            @if (c.collectedLocation) {
+              <dt>Position</dt>
+              <dd>{{ c.collectedLocation.latitude | number: "1.5-5" }}, {{ c.collectedLocation.longitude | number: "1.5-5" }}
+                @if (c.collectedLocation.accuracy) { <small class="hc-muted">(± {{ c.collectedLocation.accuracy | number: "1.0-0" }} m)</small> }
+              </dd>
+            }
+            @if (c.wasteType?.length) { <dt>Déchets</dt><dd>{{ wasteLabel(c.wasteType) }}</dd> }
+          </dl>
+        </section>
+
+        <!-- Observation -->
+        <section class="hc-section">
+          <div class="hc-section-head">
+            <h3>Observation</h3>
+            @if (canEditObservation(c) && !obsEditing()) {
+              <button type="button" class="hc-link" (click)="startObservation(c)">
+                <i class="material-icons">edit</i> {{ c.failureReason || c.comment ? "Modifier" : "Renseigner" }}
+              </button>
+            }
+          </div>
+          @if (obsEditing()) {
+            <div class="hc-obs-form">
+              <label>
+                Motif
+                <select [ngModel]="obsReason()" (ngModelChange)="obsReason.set($event)">
+                  <option value="">— Aucun —</option>
+                  @for (r of failureReasons; track r.value) {
+                    <option [value]="r.value">{{ r.label }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Commentaire
+                <textarea rows="3" maxlength="500" [ngModel]="obsComment()" (ngModelChange)="obsComment.set($event)"
+                          placeholder="Ex. portail fermé, client prévenu par téléphone…"></textarea>
+              </label>
+              <div class="hc-obs-actions">
+                <button type="button" class="hc-btn hc-btn--ghost hc-btn--sm" (click)="obsEditing.set(false)" [disabled]="obsSaving()">Annuler</button>
+                <button type="button" class="hc-btn hc-btn--sm" (click)="saveObservation()" [disabled]="obsSaving()">
+                  {{ obsSaving() ? "Enregistrement…" : "Enregistrer" }}
+                </button>
+              </div>
+            </div>
+          } @else if (c.failureReason || c.comment) {
+            <dl class="hc-dl">
+              @if (c.failureReason) { <dt>Motif</dt><dd>{{ failureLabel(c.failureReason) }}</dd> }
+              @if (c.comment) { <dt>Commentaire</dt><dd>{{ c.comment }}</dd> }
+            </dl>
+          } @else {
+            <p class="hc-muted">
+              {{ canEditObservation(c) ? "Aucune observation pour cette collecte." : "Collecte réalisée : l'observation n'est plus modifiable." }}
+            </p>
+          }
+        </section>
+
+        @if (c.attemptHistory?.length) {
+          <section class="hc-section">
+            <h3>Tentatives</h3>
+            <ul class="hc-timeline">
+              @for (a of c.attemptHistory; track $index) {
+                <li>
+                  <span class="hc-timeline-dot" [style.background]="statusMeta[a.status]?.color || '#94a3b8'"></span>
+                  <div>
+                    <strong>{{ statusMeta[a.status]?.label || a.status }}</strong>
+                    @if (a.failureReason) { — {{ failureLabel(a.failureReason) }} }
+                    <small>
+                      {{ a.attemptedAt | date: "dd/MM/yyyy HH:mm" }}
+                      @if (personName(a.attemptedBy)) { · {{ personName(a.attemptedBy) }} }
+                    </small>
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        @if (c.rating) {
+          <section class="hc-section">
+            <h3>Avis du client</h3>
+            <div class="hc-stars">
+              @for (s of stars(c.rating.stars); track $index) { <i class="material-icons">star</i> }
+              <span>{{ c.rating.stars }}/5</span>
+            </div>
+            @if (c.rating.comment) { <p class="hc-quote">« {{ c.rating.comment }} »</p> }
+          </section>
+        }
+
+        @if (c.photos?.length) {
+          <section class="hc-section">
+            <h3>Photos</h3>
+            <div class="hc-photos">
+              @for (p of c.photos; track p) {
+                @if (photoSrc(p); as src) {
+                  <button type="button" class="hc-photo" (click)="photoOpen.set(src)">
+                    <img [src]="src" alt="Photo de la collecte" loading="lazy" />
+                  </button>
+                }
+              }
+            </div>
+          </section>
+        }
+      </div>
+    </aside>
+  </div>
+}
+
+@if (photoOpen(); as src) {
+  <div class="hc-lightbox" (click)="photoOpen.set(null)">
+    <img [src]="src" alt="Photo de la collecte" />
+  </div>
+}

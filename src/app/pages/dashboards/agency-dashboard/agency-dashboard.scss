@@ -244,7 +244,42 @@
   }
 }
 
+/* Sous-titre d'en-tête de section (ex. « Collectes du jour · mardi 23/12/2026 ») */
+.section-title-block {
+  display: flex;
+  flex-direction: column;
+}
+
+.section-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  font-size: 0.85rem;
+  color: #64748b;
+
+  &::first-letter {
+    text-transform: uppercase;
+  }
+
+  .material-icons {
+    font-size: 16px;
+    color: #94a3b8;
+  }
+}
+
+.empty-state-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
 /* Barre de filtres : recherche à gauche, selects à droite, même hauteur */
+.vehicle-filters--end {
+  justify-content: flex-end;
+}
+
 .vehicle-filters {
   display: flex;
   gap: 12px;

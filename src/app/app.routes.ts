@@ -183,6 +183,15 @@ export const routes: Routes = [
 
   {
     canActivate: [adminOrManagerGuard],
+    path: "dashboard/agency/collectes/historique",
+    loadComponent: () =>
+      import("./pages/dashboards/agency-dashboard/collecte-history/collecte-history").then(
+        (c) => c.CollecteHistory,
+      ),
+  },
+
+  {
+    canActivate: [adminOrManagerGuard],
     path: "dashboard/agency/finance",
     loadComponent: () =>
       import("./pages/dashboards/agency-finance/agency-finance").then(

@@ -1290,7 +1290,6 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     // this.loadCollectDay();
     this.getAllCountries();
 
-    this.loadCollectHistory();
     // this.filterIncidents();
     this.countUnreadMessages();
     this.userMessages();
@@ -2059,34 +2058,55 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   // unifié (les deux origines, filtrable par origine/statut côté serveur) au
   // lieu de l'ancienne route Collecte-only (`getAgencyReports$`, conservée mais
   // plus appelée ici).
+  // Pagination serveur des signalements + comptages (cartes KPI) venant du backend.
+  reportsPage = 1;
+  reportsPageSize = 10;
+  reportsTotal = 0;
+  signalementStats: {
+    total: number;
+    byStatus: Record<string, number>;
+    bySeverity: Record<string, number>;
+    byOrigine: Record<string, number>;
+  } | null = null;
+  private _reportsSub?: Subscription;
+
+  readonly reportStatusKpis = [
+    { value: 'open', label: 'Ouverts', icon: 'report', color: '#dc2626' },
+    { value: 'in_progress', label: 'En cours', icon: 'autorenew', color: '#d97706' },
+    { value: 'resolved', label: 'Résolus', icon: 'task_alt', color: '#16a34a' },
+  ];
+
+  // Statut, gravité, origine et pagination sont tous appliqués par le serveur
+  // (GET /api/signalements?page=…) : la page reçue est affichée telle quelle.
   loadAgencyReports(currentUser: any): void {
-    if (currentUser && currentUser.agencyId) {
-      this.isLoadingReports = true;
-      this.agencyService
-        .getAgencySignalements$({
-          origine: this.origineFilter !== "all" ? this.origineFilter : undefined,
-          status: this.incidentsFilter !== "all" ? this.incidentsFilter : undefined,
-        })
-        .subscribe({
-        next: (reports: any) => {
-          // La sévérité n'est pas un filtre serveur sur cet endpoint — appliqué
-          // ici, côté client, sur le résultat déjà filtré par origine/statut.
-          this.agencyReports = this.severityFilter === "all"
-            ? reports
-            : reports.filter((r: Incident) => (r.severity || "").toLowerCase() === this.severityFilter);
-          console.log("Signalements chargés >>>>>> :", this.agencyReports);
-          // Mise à jour du badge des Signalements
-          const SignalementsTab = this.tabs.find((tab) => tab.id === "reports");
-          if (SignalementsTab) {
-            SignalementsTab.badge = this.statistics.pendingSignalements;
-            this.cdr.detectChanges();
+    if (!currentUser?.agencyId) {
+      console.warn("Aucun ID d'utilisateur courant disponible.");
+      return;
+    }
+    this._reportsSub?.unsubscribe();
+    this.isLoadingReports = true;
+    this._reportsSub = this.agencyService
+      .getAgencySignalementsPage$({
+        page: this.reportsPage,
+        pageSize: this.reportsPageSize,
+        origine: this.origineFilter,
+        status: this.incidentsFilter,
+        severity: this.severityFilter,
+      })
+      .subscribe({
+        next: ({ items, total, totalPages }) => {
+          // Page devenue vide (ex. filtre plus restrictif) → dernière page existante.
+          if (!items.length && total > 0 && this.reportsPage > totalPages) {
+            this.reportsPage = totalPages;
+            this.loadAgencyReports(currentUser);
+            return;
           }
-          const repportTab = this.tabs.find((tab) => tab.id === "reports");
-          if (repportTab) {
-            repportTab.badge = this.statistics.pendingSignalements;
-            this.cdr.detectChanges();
-          }
+          this.agencyReports = items;
+          this.reportsTotal = total;
+          const reportsTab = this.tabs.find((tab) => tab.id === "reports");
+          if (reportsTab) reportsTab.badge = this.statistics.pendingSignalements;
           this.isLoadingReports = false;
+          this.cdr.detectChanges();
         },
         error: (error) => {
           console.error("Erreur lors du chargement des signalements :", error);
@@ -2097,9 +2117,33 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
           this.isLoadingReports = false;
         },
       });
-    } else {
-      console.warn("Aucun ID d'utilisateur courant disponible.");
-    }
+    this.loadSignalementStats();
+  }
+
+  /** Comptages agence (indépendants des filtres d'affichage). */
+  loadSignalementStats(): void {
+    this.agencyService.getSignalementStats$().subscribe({
+      next: (stats) => {
+        this.signalementStats = stats;
+        this.cdr.detectChanges();
+      },
+      error: () => { this.signalementStats = null; },
+    });
+  }
+
+  countSignalementsByStatus(status: string): number {
+    return this.signalementStats?.byStatus?.[status] ?? 0;
+  }
+
+  onReportsPageChange(e: { page: number; pageSize: number }): void {
+    this.reportsPage = e.page;
+    this.reportsPageSize = e.pageSize;
+    this.loadAgencyReports(this.currentUser);
+  }
+
+  toggleReportStatusFilter(status: string): void {
+    this.incidentsFilter = this.incidentsFilter === status ? "all" : status;
+    this.filterIncidents();
   }
 
   // Chargement des avis clients — agence dérivée du profil authentifié côté
@@ -3840,15 +3884,9 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     //   this.notificationService.showSuccess('Enquête', 'Incident pris en charge pour enquête');
     // }
   }
-  /**
-   * Corrigé (Prompt 06) : ce filtre ne faisait jusqu'ici RIEN (logique
-   * entièrement commentée, `filteredIncidents` jamais réassigné) — les deux
-   * `<select>` du template semblaient fonctionnels mais ne changeaient jamais
-   * la liste affichée. `origine`/`status` sont désormais filtrés côté serveur
-   * (l'endpoint `/api/signalements` le permet) ; `severity` reste un filtre
-   * client (non supporté par cet endpoint) — voir `loadAgencyReports()`.
-   */
+  /** Changement d'un filtre (statut, gravité, origine) : retour en page 1, filtré par le serveur. */
   filterIncidents(): void {
+    this.reportsPage = 1;
     this.loadAgencyReports(this.currentUser);
   }
   contactAgencyForIncident(): void {
@@ -4181,9 +4219,12 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   }
   // recuperations des collecte par jour d une agences
   dayCollectes: any;
+  /** Date affichée dans l'en-tête « Suivi temps réel » (le backend ne renvoie que le jour J). */
+  today = new Date();
 
   loadCollectDay(): void {
     this.isLoadingCollections = true;
+    this.today = new Date();
     const agencyId = this.currentUser?.agencyId;
 
     if (!agencyId) {
@@ -4264,72 +4305,6 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     this.applyCollectesPagination();
   }
 
-  // recuperations des tarifs liee a une agences
-  historyCollecte: any[] = [];
-  historySearchTerm: string = "";
-  historyDateFilter: string = "";
-
-  get filteredHistoryCollecte(): any[] {
-    const term = this.historySearchTerm.trim().toLowerCase();
-    const dateFilter = this.historyDateFilter;
-    return this.historyCollecte.filter((collecte) => {
-      if (term) {
-        const fullName = `${collecte?.clientId?.firstName || ""} ${collecte?.clientId?.lastName || ""}`.toLowerCase();
-        if (!fullName.includes(term)) return false;
-      }
-      if (dateFilter) {
-        const collecteDate = collecte?.collectedAt || collecte?.date;
-        if (!collecteDate) return false;
-        const isoDay = new Date(collecteDate).toISOString().slice(0, 10);
-        if (isoDay !== dateFilter) return false;
-      }
-      return true;
-    });
-  }
-
-  clearHistoryFilters(): void {
-    this.historySearchTerm = "";
-    this.historyDateFilter = "";
-  }
-
-  loadCollectHistory(): void {
-    this.isLoading = true;
-    const agencyId = this.currentUser?.agencyId;
-
-    if (!agencyId) {
-      console.error(
-        "[DEBUG] Aucune collecte trouvée pour cette agence en jour",
-      );
-      this.notificationService.showError(
-        "Erreur",
-        "Aucune agence sélectionnée.",
-      );
-      this.isLoading = false;
-      return;
-    }
-
-    this.agencyService.getAgencyCompletedCollectes$(agencyId).subscribe({
-      next: (response) => {
-        this.historyCollecte = response || [];
-        console.log(
-          "Historique des Collectes récupérées :",
-          this.historyCollecte,
-        );
-        this.isLoading = false;
-      },
-      error: (error) => {
-        console.error(
-          "Erreur récupération de l historique des collectes :",
-          error,
-        );
-        const message =
-          error?.error?.message || "Impossible de récupérer les collectes.";
-        this.notificationService.showError("Erreur", message);
-
-        this.isLoading = false;
-      },
-    });
-  }
   selectedImage: string | null = null;
 
   openImageModal(imageUrl: string): void {
@@ -4339,14 +4314,9 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   closeImageModal(): void {
     this.selectedImage = null;
   }
-  showHistoryModal: boolean = false;
+  /** Historique des collectes : page dédiée (filtres, export, actions) — /dashboard/agency/collectes/historique. */
   openHistoryModal(): void {
-    this.showHistoryModal = true;
-  }
-
-  closeHistoryModal(): void {
-    this.showHistoryModal = false;
-    this.clearHistoryFilters();
+    this.router.navigate(["/dashboard/agency/collectes/historique"]);
   }
 
   //methode de verification de la disponibilite de l employee

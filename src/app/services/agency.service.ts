@@ -8,6 +8,46 @@ import { AddEmployeeData, RegisterResponse, User } from '../models/user.model';
 import { FilterParams } from '../models/filterParams.model';
 import { Contrat } from '../models/contrat.model';
 
+/** Filtres de GET /collectes/agency-history (page « Historique des collectes »). */
+export interface CollecteHistoryFilters {
+  status?: 'all' | 'collected' | 'missed' | 'cancelled' | 'scheduled' | 'reported';
+  from?: string;
+  to?: string;
+  search?: string;
+  teamId?: string;
+  wasteType?: string;
+  sort?: 'desc' | 'asc';
+  page?: number;
+  pageSize?: number;
+}
+
+export interface CollecteHistoryStats {
+  total: number;
+  collected: number;
+  missed: number;
+  cancelled: number;
+  scheduled: number;
+  reported: number;
+  completionRate: number | null;
+}
+
+export interface CollecteHistoryResponse {
+  items: any[];
+  total: number;
+  totalPages: number;
+  stats: CollecteHistoryStats | null;
+}
+
+/** N'envoie que les filtres renseignés (ni vides, ni « all »). */
+function historyParams(filters: object): HttpParams {
+  let params = new HttpParams();
+  Object.entries(filters as Record<string, unknown>).forEach(([k, v]) => {
+    if (v === undefined || v === null || v === '' || v === 'all') return;
+    params = params.set(k, String(v).trim());
+  });
+  return params;
+}
+
 
 export interface ZoneAnalyticsResponse {
   success: boolean;
@@ -320,6 +360,29 @@ export class AgencyService {
         return of([]);
       })
     );
+  }
+
+  /** Page de signalements de l'agence filtrée/paginée par le serveur (même périmètre
+   *  imposé côté backend que getAgencySignalements$). Erreur propagée à l'appelant. */
+  getAgencySignalementsPage$(filters: {
+    page: number; pageSize: number; origine?: string; status?: string; severity?: string;
+  }): Observable<{ items: any[]; total: number; totalPages: number }> {
+    let params = new HttpParams();
+    Object.entries(filters).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '' && value !== 'all') params = params.set(key, String(value));
+    });
+    return this.http.get<any>(`${environment.apiUrl}/signalements`, { params }).pipe(
+      map((res) => ({
+        items: res?.data ?? [],
+        total: res?.meta?.total ?? 0,
+        totalPages: res?.meta?.totalPages ?? 1,
+      })),
+    );
+  }
+
+  /** Comptages des signalements de l'agence : { total, byStatus, bySeverity, byOrigine }. */
+  getSignalementStats$(): Observable<any> {
+    return this.http.get<any>(`${environment.apiUrl}/signalements/stats`).pipe(map((res) => res?.data ?? null));
   }
 
   /**
@@ -993,6 +1056,35 @@ export class AgencyService {
       })
     );
   }
+  /** Historique des collectes de l'agence, filtré/trié/paginé par le serveur, avec
+   *  les comptages par statut (page « Historique des collectes »). */
+  getAgencyCollecteHistory$(filters: CollecteHistoryFilters): Observable<CollecteHistoryResponse> {
+    return this.http.get<any>(`${environment.apiUrl}/collectes/agency-history`, { params: historyParams(filters) }).pipe(
+      map((res) => ({
+        items: res?.data ?? [],
+        total: res?.meta?.total ?? 0,
+        totalPages: res?.meta?.totalPages ?? 1,
+        stats: res?.stats ?? null,
+      })),
+    );
+  }
+
+  /** Export CSV de l'historique (mêmes filtres, sans pagination). */
+  exportAgencyCollecteHistory$(filters: CollecteHistoryFilters): Observable<Blob> {
+    const { page, pageSize, ...rest } = filters;
+    return this.http.get(`${environment.apiUrl}/collectes/agency-history/export`, {
+      params: historyParams(rest),
+      responseType: 'blob',
+    });
+  }
+
+  /** Observation / motif d'absence sur une collecte (refusé par le serveur si déjà collectée). */
+  setCollecteObservation$(collecteId: string, body: { failureReason?: string; comment?: string }): Observable<any> {
+    return this.http.patch<any>(`${environment.apiUrl}/collectes/${collecteId}/observation`, body).pipe(
+      map((res) => res?.data ?? res),
+    );
+  }
+
   //recuperation de l'historique reel des collectes terminees pour une agence
   getAgencyCompletedCollectes$(agencyId: string): Observable<any[]> {
     const url = `${environment.apiUrl}/collectes/agency/${agencyId}/completed-collectes`;

@@ -197,7 +197,13 @@
         @if (activeTab === "collections") {
           <div class="collections-tab">
             <div class="section-header">
-              <h2>Suivi des Collectes en Temps R&#233;el</h2>
+              <div class="section-title-block">
+                <h2>Suivi des Collectes en Temps R&#233;el</h2>
+                <p class="section-subtitle">
+                  <i class="material-icons">today</i>
+                  Collectes du jour &#183; {{ today | date: "EEEE dd/MM/yyyy" }}
+                </p>
+              </div>
               <div class="section-actions">
                 <div class="view-mode-toggle">
                   <button
@@ -266,7 +272,7 @@
                   }
                 </div>
               }
-              @if (collecteViewMode === "table") {
+              @if (collecteViewMode === "table" && pagedCollectes.length) {
                 <div class="collectes-table-wrapper">
                   <table class="collectes-table">
                     <thead>
@@ -318,8 +324,19 @@
               @if (pagedCollectes.length === 0) {
                 <div class="empty-state">
                   <i class="material-icons">event_available</i>
-                  <h3>Aucune collecte</h3>
-                  <p>Aucune collecte disponible pour l'instant</p>
+                  <h3>
+                    {{
+                      collectionsFilter === "collected"
+                        ? "Aucune collecte effectuée aujourd'hui"
+                        : collectionsFilter === "scheduled"
+                          ? "Aucune collecte programmée restante aujourd'hui"
+                          : "Aucune collecte prévue aujourd'hui"
+                    }}
+                  </h3>
+                  <p>Cette vue ne montre que les collectes du jour. Les jours précédents sont dans l'historique.</p>
+                  <button class="btn btn-secondary empty-state-btn" (click)="openHistoryModal()">
+                    <i class="material-icons">history</i> Voir l'historique des collectes
+                  </button>
                 </div>
               }
               @if (collectesTotalItems > 0) {
@@ -1265,27 +1282,78 @@
           <div class="reports-tab">
             <div class="section-header">
               <h2>Signalements</h2>
-              <div class="section-actions">
-                <select [(ngModel)]="incidentsFilter" (change)="filterIncidents()" class="filter-select">
-                  <option value="all">Tous les incidents</option>
-                  <option value="open">Ouverts</option>
-                  <option value="pending">En cours</option>
-                  <option value="resolved">Résolus</option>
-                </select>
-                <select [(ngModel)]="severityFilter" (change)="filterIncidents()" class="filter-select">
-                  <option value="all">Toutes gravités</option>
-                  <option value="critical">Critique</option>
-                  <option value="high">Élevée</option>
-                  <option value="medium">Moyenne</option>
-                  <option value="low">Faible</option>
-                </select>
-                <select [(ngModel)]="origineFilter" (change)="filterIncidents()" class="filter-select">
-                  <option value="all">Toutes origines</option>
-                  <option value="collecte">Liés à une collecte</option>
-                  <option value="independant">Indépendants</option>
-                </select>
-              </div>
             </div>
+
+            <!-- KPI (GET /signalements/stats) — cliquables = filtre par statut -->
+            <div class="vehicle-kpis">
+              <button
+                type="button"
+                class="vkpi"
+                [class.vkpi--active]="incidentsFilter === 'all'"
+                style="--sc: #475569"
+                (click)="incidentsFilter = 'all'; filterIncidents()"
+                title="Afficher tous les signalements"
+              >
+                <span class="vkpi-icon"><i class="material-icons">report_problem</i></span>
+                <span class="vkpi-body">
+                  <span class="vkpi-value">{{ signalementStats?.total ?? "—" }}</span>
+                  <span class="vkpi-label">Total signalements</span>
+                </span>
+              </button>
+              @for (s of reportStatusKpis; track s.value) {
+                <button
+                  type="button"
+                  class="vkpi"
+                  [class.vkpi--active]="incidentsFilter === s.value"
+                  [style.--sc]="s.color"
+                  (click)="toggleReportStatusFilter(s.value)"
+                  [title]="'Filtrer : ' + s.label"
+                >
+                  <span class="vkpi-icon"><i class="material-icons">{{ s.icon }}</i></span>
+                  <span class="vkpi-body">
+                    <span class="vkpi-value">{{ countSignalementsByStatus(s.value) }}</span>
+                    <span class="vkpi-label">{{ s.label }}</span>
+                  </span>
+                </button>
+              }
+              <button
+                type="button"
+                class="vkpi"
+                [class.vkpi--active]="severityFilter === 'critical'"
+                style="--sc: #b91c1c"
+                (click)="severityFilter = severityFilter === 'critical' ? 'all' : 'critical'; filterIncidents()"
+                title="Filtrer : gravité critique"
+              >
+                <span class="vkpi-icon"><i class="material-icons">priority_high</i></span>
+                <span class="vkpi-body">
+                  <span class="vkpi-value">{{ signalementStats?.bySeverity?.["critical"] ?? 0 }}</span>
+                  <span class="vkpi-label">Critiques</span>
+                </span>
+              </button>
+            </div>
+
+            <!-- Filtres (appliqués par le serveur) -->
+            <div class="vehicle-filters vehicle-filters--end">
+              <select [(ngModel)]="incidentsFilter" (change)="filterIncidents()" class="filter-select">
+                <option value="all">Tous les statuts</option>
+                <option value="open">Ouverts</option>
+                <option value="in_progress">En cours</option>
+                <option value="resolved">Résolus</option>
+              </select>
+              <select [(ngModel)]="severityFilter" (change)="filterIncidents()" class="filter-select">
+                <option value="all">Toutes gravités</option>
+                <option value="critical">Critique</option>
+                <option value="high">Élevée</option>
+                <option value="medium">Moyenne</option>
+                <option value="low">Faible</option>
+              </select>
+              <select [(ngModel)]="origineFilter" (change)="filterIncidents()" class="filter-select">
+                <option value="all">Toutes origines</option>
+                <option value="collecte">Liés à une collecte</option>
+                <option value="independant">Indépendants</option>
+              </select>
+            </div>
+
             <!-- Indicateur de chargement pour les signalements -->
             @if (isLoadingReports) {
               <app-loading-spinner message="Chargement des signalements..." size="medium"> </app-loading-spinner>
@@ -1296,6 +1364,10 @@
                 [currentUser]="currentUser"
                 [resolvingIncidentIds]="resolvingIncidentEnCours"
                 [assigningIncidentIds]="reportAssignmentEnCours"
+                [serverTotal]="reportsTotal"
+                [serverPage]="reportsPage"
+                [serverPageSize]="reportsPageSize"
+                (pageChange)="onReportsPageChange($event)"
                 (isLoadingIncidents)="isLoadingReports = $event"
                 (assignReportToTeam)="onAssignReportToTeam($event)"
                 (resolvedIncident)="resolveIncident($event)"
@@ -2707,86 +2779,6 @@
       </div>
       <div class="drawer-body">
         <img [src]="selectedImage" alt="Image en plein écran" class="full-image" />
-      </div>
-    </div>
-  </div>
-}
-@if (showHistoryModal) {
-  <div class="drawer-overlay" appScrollLock>
-    <div class="drawer-content" (click)="$event.stopPropagation()">
-      <div class="drawer-header">
-        <h3>Historique des Collectes</h3>
-        <button class="drawer-close-btn" (click)="closeHistoryModal()">
-          <i class="material-icons">close</i>
-        </button>
-      </div>
-      <div class="drawer-body">
-        @if (historyCollecte.length) {
-          <div class="history-search-bar">
-            <div class="search-input-wrapper">
-              <i class="material-icons search-icon">search</i>
-              <input
-                type="text"
-                class="search-input"
-                placeholder="Rechercher par nom ou prénom..."
-                [(ngModel)]="historySearchTerm"
-              />
-              @if (historySearchTerm) {
-                <button class="clear-search-btn" (click)="historySearchTerm = ''" title="Effacer la recherche">
-                  <i class="material-icons">clear</i>
-                </button>
-              }
-            </div>
-            <input
-              type="date"
-              class="search-input history-date-input"
-              [(ngModel)]="historyDateFilter"
-              title="Filtrer par date"
-            />
-            @if (historySearchTerm || historyDateFilter) {
-              <button class="clear-search-btn" (click)="clearHistoryFilters()" title="Réinitialiser les filtres">
-                <i class="material-icons">filter_alt_off</i>
-              </button>
-            }
-          </div>
-          @if (filteredHistoryCollecte.length) {
-            <div class="drawer-section">
-              <div class="collecte-history-list">
-                @for (collecte of filteredHistoryCollecte; track collecte) {
-                  <div class="collecte-history-item">
-                    <div class="collecte-history-icon">
-                      <i class="material-icons">local_shipping</i>
-                    </div>
-                    <div class="collecte-history-main">
-                      <div class="collecte-history-client">
-                        {{ collecte?.clientId?.firstName }} {{ collecte?.clientId?.lastName }}
-                      </div>
-                      <div class="collecte-history-date">
-                        <i class="material-icons">event</i>
-                        {{ (collecte?.collectedAt || collecte?.date) | date: "dd/MM/yyyy à HH:mm" }}
-                      </div>
-                    </div>
-                    <span class="status-badge" [class]="'status-' + (collecte.status | lowercase)">
-                      {{ getStatusText(collecte.status) }}
-                    </span>
-                  </div>
-                }
-              </div>
-            </div>
-          } @else {
-            <div class="empty-state">
-              <i class="material-icons">search_off</i>
-              <h3>Aucun résultat</h3>
-              <p>Aucune collecte ne correspond à votre recherche.</p>
-            </div>
-          }
-        } @else {
-          <div class="empty-state">
-            <i class="material-icons">history</i>
-            <h3>Aucun historique</h3>
-            <p>Aucune collecte n'a encore été enregistrée pour cette agence.</p>
-          </div>
-        }
       </div>
     </div>
   </div>

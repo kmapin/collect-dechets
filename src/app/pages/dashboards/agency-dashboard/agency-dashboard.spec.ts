@@ -7,7 +7,7 @@ function stubLoaders(component: AgencyDashboard, except: string[] = []): void {
     'loadAgencyStatistics', 'loadAgencyData', 'loadAgencyRatings', 'loadCollectors',
     'loadDemandesCollecte',
     'loadCollectDay', 'loadAgencyReports', 'loadVehicles', 'loadTariffs',
-    'loadPlannings', 'loadZones', 'getAllCountries', 'loadCollectHistory',
+    'loadPlannings', 'loadZones', 'getAllCountries',
     'countUnreadMessages', 'userMessages',
   ];
   loaderNames.filter((n) => !except.includes(n)).forEach((n) => {
@@ -19,6 +19,8 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
   let component: AgencyDashboard;
   let agencyServiceSpy: {
     getAgencySignalements$: jasmine.Spy;
+    getAgencySignalementsPage$: jasmine.Spy;
+    getSignalementStats$: jasmine.Spy;
     assignSignalementToTeam$: jasmine.Spy;
     resolveSignalement$: jasmine.Spy;
     updateAgencyZones$: jasmine.Spy;
@@ -42,6 +44,12 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
       getAgencySignalements$: jasmine.createSpy('getAgencySignalements$').and.returnValue({
         subscribe: ({ next }: any) => next && next([]),
       }),
+      getAgencySignalementsPage$: jasmine.createSpy('getAgencySignalementsPage$').and.returnValue(
+        of({ items: [], total: 0, totalPages: 1 }),
+      ),
+      getSignalementStats$: jasmine.createSpy('getSignalementStats$').and.returnValue(
+        of({ total: 0, byStatus: {}, bySeverity: {}, byOrigine: {} }),
+      ),
       assignSignalementToTeam$: jasmine.createSpy('assignSignalementToTeam$').and.returnValue({
         subscribe: ({ next }: any) => next && next({ success: true }),
       }),
@@ -96,21 +104,35 @@ describe('AgencyDashboard - signalements unifiés (Prompt 06)', () => {
     expect(component.loadAgencyReports).toHaveBeenCalledWith(component.currentUser);
   });
 
-  it('loadAgencyReports() transmet le filtre origine au serveur', () => {
+  it('loadAgencyReports() transmet statut, gravité, origine et page au serveur', () => {
     component.origineFilter = 'independant';
+    component.severityFilter = 'high';
+    component.incidentsFilter = 'in_progress';
+    component.reportsPage = 2;
     component.loadAgencyReports(component.currentUser);
-    const filters = agencyServiceSpy.getAgencySignalements$.calls.argsFor(0)[0];
-    expect(filters.origine).toBe('independant');
+    const filters = agencyServiceSpy.getAgencySignalementsPage$.calls.argsFor(0)[0];
+    expect(filters).toEqual(jasmine.objectContaining({
+      origine: 'independant', severity: 'high', status: 'in_progress', page: 2, pageSize: 10,
+    }));
   });
 
-  it('loadAgencyReports() applique le filtre de sévérité côté client sur le résultat', () => {
-    agencyServiceSpy.getAgencySignalements$.and.returnValue({
-      subscribe: ({ next }: any) => next([{ _id: '1', severity: 'high' }, { _id: '2', severity: 'low' }]),
-    });
-    component.severityFilter = 'high';
+  it('loadAgencyReports() affiche la page reçue telle quelle et charge les KPI', () => {
+    agencyServiceSpy.getAgencySignalementsPage$.and.returnValue(
+      of({ items: [{ _id: '1', severity: 'high' }], total: 23, totalPages: 3 }),
+    );
+    agencyServiceSpy.getSignalementStats$.and.returnValue(
+      of({ total: 23, byStatus: { open: 4, in_progress: 1, resolved: 18 }, bySeverity: { critical: 2 }, byOrigine: {} }),
+    );
     component.loadAgencyReports(component.currentUser);
     expect(component.agencyReports.length).toBe(1);
-    expect((component.agencyReports[0] as any)._id).toBe('1');
+    expect(component.reportsTotal).toBe(23);
+    expect(component.countSignalementsByStatus('open')).toBe(4);
+  });
+
+  it('un changement de filtre revient en page 1', () => {
+    component.reportsPage = 3;
+    component.filterIncidents();
+    expect(component.reportsPage).toBe(1);
   });
 
   it('filterClients() arrête le chargement et affiche l’état vide quand aucun client ne correspond', () => {

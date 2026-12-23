@@ -196,16 +196,16 @@
   <div class="sig-pagination">
     <div class="sig-pagination-left">
       <span class="sig-page-info">
-        {{ (currentPage - 1) * pageSize + 1 }}–{{ currentPage * pageSize > incidents.length ? incidents.length : currentPage * pageSize }}
-        sur <strong>{{ incidents.length }}</strong>
+        {{ (currentPage - 1) * pageSize + 1 }}–{{ pageEndItem }}
+        sur <strong>{{ totalItems }}</strong>
       </span>
       <div class="sig-per-page">
         <label>Afficher</label>
-        <select [value]="pageSize" (change)="changePageSize(+($any($event.target).value))">
-          <option [value]="5">5</option>
-          <option [value]="10">10</option>
-          <option [value]="20">20</option>
-          <option [value]="50">50</option>
+        <select (change)="changePageSize(+($any($event.target).value))">
+          <option [value]="5" [selected]="pageSize === 5">5</option>
+          <option [value]="10" [selected]="pageSize === 10">10</option>
+          <option [value]="20" [selected]="pageSize === 20">20</option>
+          <option [value]="50" [selected]="pageSize === 50">50</option>
         </select>
         <label>par page</label>
       </div>
