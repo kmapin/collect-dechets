@@ -3,7 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '../../../../../../../environments/environment';
-import { Employee, EmployeeCreatePayload, EmployeeUpdatePayload, EmployeesListResult, EmployeeRole } from './employee.model';
+import { Employee, EmployeeCreatePayload, EmployeeUpdatePayload, EmployeesListResult, EmployeeRole, EmployeeMissionsResult, EmployeeMissionsFilters, EmployeesSort, EmployeesStats } from './employee.model';
 
 /**
  * Service dédié à /api/agency/employees (routes/employeesAdministrationRoute.js) — un
@@ -29,6 +29,7 @@ export class EmployeeAdministrationService {
     sector?: string;
     neighborhood?: string;
     status?: 'active' | 'inactive' | 'pending_activation' | '';
+    sort?: EmployeesSort;
     page?: number;
     limit?: number;
   } = {}): Observable<EmployeesListResult> {
@@ -40,6 +41,7 @@ export class EmployeeAdministrationService {
     if (params.sector) httpParams = httpParams.set('sector', params.sector);
     if (params.neighborhood) httpParams = httpParams.set('neighborhood', params.neighborhood);
     if (params.status) httpParams = httpParams.set('status', params.status);
+    if (params.sort) httpParams = httpParams.set('sort', params.sort);
     httpParams = httpParams.set('page', String(params.page ?? 1));
     httpParams = httpParams.set('limit', String(params.limit ?? 10));
 
@@ -48,6 +50,10 @@ export class EmployeeAdministrationService {
         params: httpParams,
       })
       .pipe(map((res) => ({ data: res.data, total: res.total, page: res.page, limit: res.limit, totalPages: res.totalPages })));
+  }
+
+  stats(): Observable<EmployeesStats> {
+    return this.http.get<{ success: boolean; data: EmployeesStats }>(`${this.baseUrl}/stats`).pipe(map((res) => res.data));
   }
 
   getById(id: string): Observable<Employee> {
@@ -83,5 +89,32 @@ export class EmployeeAdministrationService {
     return this.http
       .put<{ success: boolean; message: string }>(`${environment.apiUrl}/users/agency/${id}`, { status })
       .pipe(map(() => undefined));
+  }
+
+  /** Missions (plannings) auxquelles l'employé a participé, plus récentes d'abord. */
+  missions(employeeId: string, params: EmployeeMissionsFilters = {}): Observable<EmployeeMissionsResult> {
+    return this.http
+      .get<{ success: boolean; data: EmployeeMissionsResult }>(`${environment.apiUrl}/planning/collector/${employeeId}/missions`, {
+        params: this.missionsParams(params),
+      })
+      .pipe(map((r) => r.data));
+  }
+
+  /** Export CSV des missions (mêmes filtres que la liste, sans pagination). */
+  exportMissions(employeeId: string, params: EmployeeMissionsFilters = {}): Observable<Blob> {
+    const { page: _page, limit: _limit, ...filtres } = params;
+    return this.http.get(`${environment.apiUrl}/planning/collector/${employeeId}/missions/export`, {
+      params: this.missionsParams(filtres),
+      responseType: 'blob',
+    });
+  }
+
+  private missionsParams(params: EmployeeMissionsFilters): HttpParams {
+    let httpParams = new HttpParams();
+    for (const [cle, valeur] of Object.entries(params)) {
+      if (valeur === undefined || valeur === null || valeur === '') continue;
+      httpParams = httpParams.set(cle, String(valeur).trim());
+    }
+    return httpParams;
   }
 }

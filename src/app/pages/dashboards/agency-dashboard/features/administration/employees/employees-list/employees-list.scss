@@ -6,12 +6,185 @@
   margin-bottom: 16px;
 }
 
+.toolbar-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-right: auto;
+}
+
 .toolbar-title {
   margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--text-primary, #1e293b);
-  margin-right: auto;
+}
+
+.toolbar-subtitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.85rem;
+  color: #64748b;
+
+  .material-icons {
+    font-size: 16px;
+    color: #94a3b8;
+  }
+}
+
+// ── Cartes d'indicateurs (même motif que les KPI Flotte/Plannings du dashboard) ──────
+.emp-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.ekpi {
+  --sc: #475569;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--sc) 40%, #e2e8f0);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    transform: translateY(-1px);
+  }
+
+  &--active {
+    border-color: var(--sc);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sc) 14%, transparent);
+  }
+
+  .ekpi-icon {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--sc) 12%, white);
+    color: var(--sc);
+
+    .material-icons {
+      font-size: 22px;
+    }
+  }
+
+  .ekpi-body {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+    min-width: 0;
+  }
+
+  .ekpi-value {
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #0f172a;
+  }
+
+  .ekpi-label {
+    margin-top: 2px;
+    font-size: 0.8rem;
+    color: #64748b;
+  }
+}
+
+// ── Recherche + tri ─────────────────────────────────────────────────────────────────
+.search-field {
+  position: relative;
+  flex: 1 1 280px;
+  min-width: 220px;
+
+  .search-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 72px 0 42px;
+    box-sizing: border-box;
+  }
+}
+
+.search-field-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 1.15rem;
+  color: #94a3b8;
+  pointer-events: none;
+}
+
+.search-field-loading {
+  position: absolute;
+  right: 42px;
+  top: 50%;
+  margin-top: -9px;
+  font-size: 18px;
+  color: #94a3b8;
+  animation: emp-spin 1s linear infinite;
+}
+
+.search-field-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+
+  .material-icons {
+    font-size: 18px;
+  }
+
+  &:hover {
+    background: #f1f5f9;
+    color: #475569;
+  }
+}
+
+@keyframes emp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.filter-select {
+  height: 44px;
+  padding: 0 14px;
+  min-width: 170px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  }
 }
 
 // Reprise telle quelle de agency-dashboard.scss (onglet Clients, même motif
@@ -64,7 +237,7 @@
 
 // ── Panneau de filtres repliable (bascule via "Masquer/Afficher recherche") ──────────
 .filters-panel {
-  background: #f8fafc;
+  background: #fff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 16px;
@@ -77,28 +250,42 @@
 .search-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 12px;
 }
 
 .filters-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
 }
 
 .filter-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+  min-width: 0;
 
   label {
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     font-weight: 600;
-    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
   }
 
-  &--per-page {
-    max-width: 200px;
+  // Aligne le sélecteur territorial (composant partagé) sur les selects natifs.
+  ::ng-deep .ts-input {
+    height: 42px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+
+    &:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
   }
 }
 
@@ -177,25 +364,132 @@
 }
 
 .search-input {
-  flex: 1 1 240px;
-  min-width: 200px;
-  padding: 9px 12px;
-  border: 1px solid var(--light-gray);
-  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
   font-size: 0.9rem;
+  background: #fff;
 
   &:focus {
     outline: none;
-    border-color: var(--primary-color);
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
   }
 }
 
 .role-filter {
-  padding: 9px 12px;
-  border: 1px solid var(--light-gray);
-  border-radius: 8px;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
   font-size: 0.9rem;
-  background: var(--white);
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+  }
+}
+
+// Rechargement (filtre, page) : la liste reste visible, atténuée, au lieu d'être
+// remplacée par l'écran de chargement.
+.is-reloading {
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+
+.muted-text {
+  color: #94a3b8;
+  font-style: italic;
+}
+
+// Pastilles rôle / statut
+.role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px 3px 7px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #f1f5f9;
+  color: #475569;
+
+  .material-icons {
+    font-size: 15px;
+  }
+
+  &.role-manager {
+    background: #ede9fe;
+    color: #6d28d9;
+  }
+
+  &.role-collector {
+    background: #cffafe;
+    color: #0e7490;
+  }
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  background: #f1f5f9;
+  color: #475569;
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &.status-active {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  &.status-inactive {
+    background: #fee2e2;
+    color: #b91c1c;
+  }
+
+  &.status-pending {
+    background: #fef3c7;
+    color: #b45309;
+  }
+}
+
+.name-block {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name-sub {
+  font-size: 0.75rem;
+  color: #94a3b8;
+}
+
+.contact-link {
+  color: #334155;
+  text-decoration: none;
+
+  &:hover {
+    color: #2563eb;
+    text-decoration: underline;
+  }
 }
 
 .placeholder-state {
@@ -252,8 +546,11 @@
   th {
     padding: 12px 14px;
     text-align: left;
+    font-size: 0.75rem;
     font-weight: 600;
-    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748b;
     white-space: nowrap;
   }
 
@@ -281,11 +578,32 @@
     text-align: center;
   }
 
+  .col-actions {
+    width: auto;
+    white-space: nowrap;
+  }
+
   .cell-email {
-    max-width: 180px;
+    max-width: 220px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .cell-phone {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cell-address {
+    color: #475569;
+
+    .material-icons {
+      font-size: 15px;
+      color: #94a3b8;
+      vertical-align: -3px;
+      margin-right: 3px;
+    }
   }
 }
 
@@ -374,6 +692,18 @@
     transform: translateY(-2px);
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
     background: rgba(107, 114, 128, 0.15);
+  }
+
+  // Missions (plannings) de l'employé
+  &.missions {
+    // Lien (<a routerLink>) vers la page « Missions de l'agent ».
+    text-decoration: none;
+    box-sizing: border-box;
+    background: linear-gradient(135deg, #ede9fe, #ddd6fe);
+    color: #6d28d9;
+    border: 2px solid #c4b5fd;
+
+    &:hover { background: linear-gradient(135deg, #ddd6fe, #c4b5fd); }
   }
 
   &.edit {

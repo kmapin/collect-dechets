@@ -1,0 +1,333 @@
+<div class="mp-page">
+  <app-breadcrumb [items]="breadcrumbItems()"></app-breadcrumb>
+
+  <!-- En-tête : identité de l'agent + actions -->
+  <section class="mp-card mp-hero">
+    <button type="button" class="mp-icon-btn" (click)="retourListe()" title="Retour à la liste des employés" aria-label="Retour">
+      <i class="material-icons">arrow_back</i>
+    </button>
+
+    @if (employee(); as e) {
+      <div class="mp-avatar" [style.background-color]="couleurAvatar()">{{ initiales() }}</div>
+      <div class="mp-identity">
+        <span class="mp-eyebrow">Missions de l'agent</span>
+        <h1>{{ nomComplet() }}</h1>
+        <div class="mp-identity-meta">
+          <span class="mp-role" [class]="'mp-role--' + e.role">
+            <i class="material-icons">{{ e.role === 'manager' ? 'manage_accounts' : 'engineering' }}</i>
+            {{ e.role === 'manager' ? 'Manager' : 'Collecteur' }}
+          </span>
+          <span class="mp-agent-status" [class]="'mp-agent-status--' + classeStatutAgent(e.status)">{{ labelStatutAgent(e.status) }}</span>
+          @if (e.phone) {
+            <a class="mp-contact" [href]="'tel:' + e.phone"><i class="material-icons">call</i>{{ e.phone }}</a>
+          }
+          @if (e.email) {
+            <a class="mp-contact" [href]="'mailto:' + e.email"><i class="material-icons">mail</i>{{ e.email }}</a>
+          }
+        </div>
+      </div>
+    } @else if (employeeError()) {
+      <div class="mp-identity">
+        <span class="mp-eyebrow">Missions de l'agent</span>
+        <h1>Employé indisponible</h1>
+        <p class="mp-muted">{{ employeeError() }}</p>
+      </div>
+    } @else {
+      <div class="mp-avatar mp-skeleton-circle"></div>
+      <div class="mp-identity">
+        <span class="mp-skeleton-line" style="width: 120px"></span>
+        <span class="mp-skeleton-line" style="width: 220px; height: 22px"></span>
+      </div>
+    }
+
+    <div class="mp-hero-actions">
+      @if (agents().length > 1) {
+        <label class="mp-agent-switch" title="Changer d'agent">
+          <i class="material-icons">swap_horiz</i>
+          <select [ngModel]="employeeId()" (ngModelChange)="changerAgent($event)" aria-label="Changer d'agent">
+            @for (a of agents(); track a._id) {
+              <option [value]="a._id">{{ a.lastName }} {{ a.firstName }}{{ a.role === 'manager' ? ' (manager)' : '' }}</option>
+            }
+          </select>
+        </label>
+      }
+      <button type="button" class="mp-btn mp-btn--ghost" (click)="voirCollectesAgent()" [disabled]="!employee()">
+        <i class="material-icons">history</i> Collectes de l'agent
+      </button>
+      <button type="button" class="mp-btn mp-btn--ghost" (click)="exportCsv()" [disabled]="exporting() || !total()">
+        <i class="material-icons">{{ exporting() ? 'hourglass_top' : 'download' }}</i>
+        {{ exporting() ? 'Export…' : 'Exporter CSV' }}
+      </button>
+      @if (peutModifier && employee()) {
+        <button type="button" class="mp-btn mp-btn--primary" (click)="ouvrirEdition()">
+          <i class="material-icons">edit</i> Modifier la fiche
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Indicateurs (période choisie, tous statuts) — un clic filtre par statut -->
+  @if (summary(); as s) {
+    <div class="mp-kpis">
+      <button type="button" class="mp-kpi" style="--sc: #0f172a" [class.mp-kpi--active]="!status()" (click)="toggleStatus('')">
+        <span class="mp-kpi-icon"><i class="material-icons">assignment</i></span>
+        <span class="mp-kpi-body">
+          <span class="mp-kpi-value">{{ s.total }}</span>
+          <span class="mp-kpi-label">Missions</span>
+        </span>
+      </button>
+      @for (k of statusKeys; track k) {
+        <button type="button" class="mp-kpi" [style.--sc]="statusMeta[k].color" [class.mp-kpi--active]="status() === k" (click)="toggleStatus(k)">
+          <span class="mp-kpi-icon"><i class="material-icons">{{ statusMeta[k].icon }}</i></span>
+          <span class="mp-kpi-body">
+            <span class="mp-kpi-value">{{ s.byStatus[k] }}</span>
+            <span class="mp-kpi-label">{{ statusMeta[k].label }}s · {{ pourcentageStatut(k) }} %</span>
+          </span>
+        </button>
+      }
+      @if (s.collectes; as c) {
+        <div class="mp-kpi mp-kpi--static" style="--sc: #0891b2">
+          <span class="mp-kpi-icon"><i class="material-icons">recycling</i></span>
+          <span class="mp-kpi-body">
+            <span class="mp-kpi-value">{{ tauxRealisation() }} %</span>
+            <span class="mp-kpi-label">{{ c.collected }}/{{ c.total }} collectes réalisées</span>
+          </span>
+        </div>
+        <div class="mp-kpi mp-kpi--static" style="--sc: #7c3aed">
+          <span class="mp-kpi-icon"><i class="material-icons">qr_code_scanner</i></span>
+          <span class="mp-kpi-body">
+            <span class="mp-kpi-value">{{ c.byMe }}</span>
+            <span class="mp-kpi-label">Validées par l'agent</span>
+          </span>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Filtres -->
+  <section class="mp-card mp-filters">
+    <div class="mp-filters-row">
+      <span class="mp-filter-label"><i class="material-icons">date_range</i>Période</span>
+      <div class="mp-periods" role="group" aria-label="Période">
+        @for (p of periodes; track p.value) {
+          <button type="button" [class.active]="periode() === p.value" (click)="setPeriode(p.value)">{{ p.label }}</button>
+        }
+      </div>
+      @if (periode() === 'custom') {
+        <div class="mp-dates">
+          <label>Du <input type="date" [ngModel]="from()" (ngModelChange)="from.set($event)" /></label>
+          <label>au <input type="date" [ngModel]="to()" (ngModelChange)="to.set($event)" /></label>
+          <button type="button" class="mp-btn mp-btn--primary mp-btn--sm" (click)="applyFilters()">Appliquer</button>
+        </div>
+      }
+    </div>
+
+    <div class="mp-filters-row">
+      <div class="mp-search">
+        <i class="material-icons mp-search-icon">search</i>
+        <input
+          type="text"
+          placeholder="Rechercher par référence ou libellé du planning…"
+          [ngModel]="search()"
+          (ngModelChange)="onSearchInput($event)"
+          (keyup.enter)="applyFilters()"
+        />
+        @if (loading() && result()) {
+          <i class="material-icons mp-search-loading">autorenew</i>
+        }
+        @if (search()) {
+          <button type="button" class="mp-search-clear" (click)="clearSearch()" aria-label="Effacer la recherche">
+            <i class="material-icons">close</i>
+          </button>
+        }
+      </div>
+      <select class="mp-select" [ngModel]="status()" (ngModelChange)="status.set($event); applyFilters()" aria-label="Statut">
+        <option value="">Tous les statuts</option>
+        @for (k of statusKeys; track k) {
+          <option [value]="k">{{ statusMeta[k].label }}</option>
+        }
+      </select>
+      <select class="mp-select" [ngModel]="teamId()" (ngModelChange)="teamId.set($event); applyFilters()" aria-label="Équipe" [disabled]="!teams().length">
+        <option value="">Toutes les équipes</option>
+        @for (t of teams(); track t._id) {
+          <option [value]="t._id">{{ t.name }}</option>
+        }
+      </select>
+      <button type="button" class="mp-btn mp-btn--ghost" (click)="toggleSort()" [title]="sort() === 'recent' ? 'Plus récentes d\'abord' : 'Plus anciennes d\'abord'">
+        <i class="material-icons">{{ sort() === 'recent' ? 'south' : 'north' }}</i>
+        {{ sort() === 'recent' ? 'Plus récentes' : 'Plus anciennes' }}
+      </button>
+      @if (hasActiveFilters()) {
+        <button type="button" class="mp-btn mp-btn--ghost mp-btn--sm" (click)="resetFilters()" title="Réinitialiser les filtres">
+          <i class="material-icons">filter_alt_off</i> Réinitialiser
+        </button>
+      }
+    </div>
+  </section>
+
+  @if (error()) {
+    <div class="mp-alert">
+      <i class="material-icons">error_outline</i>
+      <span>{{ error() }}</span>
+      <button type="button" class="mp-btn mp-btn--ghost mp-btn--sm" (click)="load()">Réessayer</button>
+    </div>
+  }
+
+  <!-- Liste -->
+  <section class="mp-card mp-list">
+    <div class="mp-list-head">
+      <h2>Missions</h2>
+      @if (result()) {
+        <span class="mp-muted">{{ total() }} mission{{ total() > 1 ? 's' : '' }}{{ hasActiveFilters() ? ' correspondant aux filtres' : '' }}</span>
+      }
+    </div>
+
+    @if (loading() && !result()) {
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="mp-skeleton-row"></div>
+      }
+    } @else if (!missions().length) {
+      <div class="mp-empty">
+        <i class="material-icons">event_busy</i>
+        @if (hasActiveFilters()) {
+          <p>Aucune mission ne correspond à ces filtres.</p>
+          <button type="button" class="mp-btn mp-btn--ghost" (click)="resetFilters()">
+            <i class="material-icons">filter_alt_off</i> Réinitialiser les filtres
+          </button>
+        } @else {
+          <p>Cet agent n'a encore participé à aucune mission.</p>
+          <span class="mp-muted">Les missions apparaissent dès qu'un planning publié concerne l'une de ses équipes.</span>
+        }
+      </div>
+    } @else {
+      <div class="mp-table-wrap" [class.mp-table-wrap--loading]="loading()">
+        <table class="mp-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Mission</th>
+              <th>Horaires</th>
+              <th>Équipes</th>
+              <th>Statut</th>
+              <th>Avancement</th>
+              <th class="mp-num">Par l'agent</th>
+              <th class="mp-col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of missions(); track m.planningId) {
+              <tr>
+                <td class="mp-date-cell">
+                  <span class="mp-date-day">{{ m.date | date: 'dd/MM/yyyy' }}</span>
+                  <span class="mp-date-week">{{ m.date | date: 'EEEE' }}</span>
+                </td>
+                <td>
+                  <button type="button" class="mp-ref" (click)="ouvrirPlanning(m)" title="Ouvrir le planning">{{ m.reference }}</button>
+                  @if (m.libelle) {
+                    <span class="mp-libelle">{{ m.libelle }}</span>
+                  }
+                </td>
+                <td class="mp-nowrap"><i class="material-icons mp-inline-icon">schedule</i>{{ horaires(m) }}</td>
+                <td>
+                  <div class="mp-teams">
+                    @for (t of m.teams; track t._id) {
+                      <button
+                        type="button"
+                        class="mp-team"
+                        [class.mp-team--mine]="estMonEquipe(m, t.name)"
+                        [class.mp-team--active]="teamId() === t._id"
+                        [style.--tc]="t.color || '#64748b'"
+                        (click)="filtrerEquipe(t._id)"
+                        [title]="(estMonEquipe(m, t.name) ? 'Équipe de l\'agent — ' : '') + 'filtrer sur cette équipe'"
+                      >
+                        <span class="mp-team-dot"></span>{{ t.name }}
+                      </button>
+                    }
+                    @if (!m.myTeams.length) {
+                      <span class="mp-renfort" title="L'agent a validé des collectes sans faire partie des équipes du planning">
+                        <i class="material-icons">handshake</i>En renfort
+                      </span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="mp-status" [style.--sc]="statusMeta[m.status].color">{{ statusMeta[m.status].label }}</span>
+                </td>
+                <td class="mp-progress-cell">
+                  @if (m.collectes.total) {
+                    <div class="mp-bar"><span [style.width.%]="progression(m)"></span></div>
+                    <span class="mp-progress-text">{{ m.collectes.collected }}/{{ m.collectes.total }} · {{ progression(m) }} %</span>
+                  } @else {
+                    <span class="mp-muted">Aucune collecte</span>
+                  }
+                </td>
+                <td class="mp-num">
+                  @if (m.collectes.byMe) {
+                    <strong>{{ m.collectes.byMe }}</strong>
+                  } @else {
+                    <span class="mp-muted">0</span>
+                  }
+                </td>
+                <td class="mp-col-actions">
+                  <div class="mp-actions">
+                    <button type="button" class="mp-action" (click)="ouvrirPlanning(m)" title="Ouvrir le planning">
+                      <i class="material-icons">open_in_new</i>
+                    </button>
+                    <button type="button" class="mp-action" (click)="voirCollectesMission(m)" title="Toutes les collectes de la mission" [disabled]="!m.collectes.total">
+                      <i class="material-icons">list_alt</i>
+                    </button>
+                    <button type="button" class="mp-action" (click)="voirCollectesMission(m, true)" title="Collectes validées ou tentées par l'agent sur cette mission" [disabled]="!m.collectes.total">
+                      <i class="material-icons">person_search</i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mp-pagination">
+        <div class="mp-pagination-left">
+          <span>{{ pageStart() }}–{{ pageEnd() }} sur <strong>{{ total() }}</strong></span>
+          <label>
+            Afficher
+            <select [ngModel]="pageSize()" (ngModelChange)="changePageSize(+$event)">
+              @for (s of pageSizes; track s) {
+                <option [ngValue]="s">{{ s }}</option>
+              }
+            </select>
+            par page
+          </label>
+        </div>
+        @if (totalPages() > 1) {
+          <div class="mp-pager">
+            <button type="button" [disabled]="page() === 1" (click)="goToPage(1)" aria-label="Première page"><i class="material-icons">first_page</i></button>
+            <button type="button" [disabled]="page() === 1" (click)="goToPage(page() - 1)" aria-label="Page précédente"><i class="material-icons">chevron_left</i></button>
+            @for (p of pageNumbers(); track p) {
+              <button type="button" class="mp-page-num" [class.active]="p === page()" (click)="goToPage(p)">{{ p }}</button>
+            }
+            <button type="button" [disabled]="page() === totalPages()" (click)="goToPage(page() + 1)" aria-label="Page suivante"><i class="material-icons">chevron_right</i></button>
+            <button type="button" [disabled]="page() === totalPages()" (click)="goToPage(totalPages())" aria-label="Dernière page"><i class="material-icons">last_page</i></button>
+          </div>
+        }
+      </div>
+    }
+  </section>
+</div>
+
+@if (afficherFormulaire()) {
+  <div class="mp-drawer-overlay" appScrollLock (click)="fermerFormulaire()">
+    <div class="mp-drawer" (click)="$event.stopPropagation()">
+      <div class="mp-drawer-header">
+        <h2>Modifier l'employé</h2>
+        <button type="button" class="mp-icon-btn" (click)="fermerFormulaire()" aria-label="Fermer">
+          <i class="material-icons">close</i>
+        </button>
+      </div>
+      <div class="mp-drawer-body">
+        <app-employee-form [employee]="employee()" (saved)="surEnregistrement()" (cancelled)="fermerFormulaire()"></app-employee-form>
+      </div>
+    </div>
+  </div>
+}

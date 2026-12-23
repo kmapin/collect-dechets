@@ -1,3 +1,4 @@
+import { fakeAsync, tick } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { EmployeesList } from './employees-list';
 import { EmployeeAdministrationService } from '../employee-administration.service';
@@ -10,7 +11,7 @@ import { AgencyImportService } from '../../../../../../../services/agency-import
 
 describe('EmployeesList', () => {
   const FILTERS_STORAGE_KEY = 'agencyAdministration.employees';
-  let employeeServiceSpy: { list: jasmine.Spy; remove: jasmine.Spy };
+  let employeeServiceSpy: { list: jasmine.Spy; remove: jasmine.Spy; stats: jasmine.Spy };
   let authServiceSpy: { getCurrentUser: jasmine.Spy };
   let confirmDialogSpy: { confirm: jasmine.Spy };
   let notificationSpy: { showSuccess: jasmine.Spy; showError: jasmine.Spy };
@@ -19,12 +20,18 @@ describe('EmployeesList', () => {
   let agencyImportServiceSpy: jasmine.SpyObj<AgencyImportService>;
 
   const RESULTAT_VIDE = { data: [], total: 0, page: 1, limit: 10, totalPages: 1 };
+  const STATS = {
+    total: 12,
+    byRole: { manager: 2, collector: 10 },
+    byStatus: { active: 9, inactive: 2, pending_activation: 1 },
+  };
 
   beforeEach(() => sessionStorage.removeItem(FILTERS_STORAGE_KEY));
   afterEach(() => sessionStorage.removeItem(FILTERS_STORAGE_KEY));
 
   function creerComposant(user: any): EmployeesList {
     employeeServiceSpy = {
+      stats: jasmine.createSpy('stats').and.returnValue(of(STATS)),
       list: jasmine.createSpy('list').and.returnValue(of(RESULTAT_VIDE)),
       remove: jasmine.createSpy('remove').and.returnValue(of(undefined)),
     };
@@ -88,6 +95,7 @@ describe('EmployeesList', () => {
 
   it("gère une erreur de chargement -> état 'error', message exposé", () => {
     employeeServiceSpy = {
+      stats: jasmine.createSpy('stats').and.returnValue(of(STATS)),
       list: jasmine.createSpy('list').and.returnValue(throwError(() => ({ error: { message: 'Permission requise' } }))),
       remove: jasmine.createSpy('remove'),
     };
@@ -143,7 +151,7 @@ describe('EmployeesList', () => {
     territoryServiceSpy = jasmine.createSpyObj<TerritoryHttpService>('TerritoryHttpService', ['getAllCities']);
     territoryServiceSpy.getAllCities.and.returnValue(of([{ id: '1', name: 'Ouagadougou' } as any]));
     agencyImportServiceSpy = jasmine.createSpyObj<AgencyImportService>('AgencyImportService', ['downloadTemplate$']);
-    employeeServiceSpy = { list: jasmine.createSpy('list').and.returnValue(of(RESULTAT_VIDE)), remove: jasmine.createSpy('remove') };
+    employeeServiceSpy = { stats: jasmine.createSpy('stats').and.returnValue(of(STATS)), list: jasmine.createSpy('list').and.returnValue(of(RESULTAT_VIDE)), remove: jasmine.createSpy('remove') };
     authServiceSpy = { getCurrentUser: jasmine.createSpy('getCurrentUser').and.returnValue({ role: 'manager', administrationPermissions: [] }) };
     confirmDialogSpy = { confirm: jasmine.createSpy('confirm') };
     notificationSpy = { showSuccess: jasmine.createSpy('showSuccess'), showError: jasmine.createSpy('showError') };
@@ -261,5 +269,65 @@ describe('EmployeesList', () => {
 
     expect(composant.afficherImportExcel()).toBe(false);
     expect(employeeServiceSpy.list).toHaveBeenCalledWith(jasmine.objectContaining({ page: 1 }));
+  });
+
+  // ── Indicateurs, tri, recherche à la frappe ─────────────────────────────────────────
+
+  it('charge les indicateurs du backend dès la construction', () => {
+    const composant = creerComposant({ role: 'manager', administrationPermissions: [] });
+    expect(employeeServiceSpy.stats).toHaveBeenCalled();
+    expect(composant.stats()).toEqual(STATS);
+    expect(composant.pourcentage(STATS.byStatus.active)).toBe(75);
+  });
+
+  it('basculerFiltreKpi() applique puis retire le filtre, et revient à la page 1', () => {
+    const composant = creerComposant({ role: 'manager', administrationPermissions: [] });
+    composant.page.set(3);
+    employeeServiceSpy.list.calls.reset();
+
+    composant.basculerFiltreKpi('role', 'collector');
+    expect(composant.filtreRole()).toBe('collector');
+    expect(employeeServiceSpy.list).toHaveBeenCalledWith(jasmine.objectContaining({ role: 'collector', page: 1 }));
+
+    composant.basculerFiltreKpi('role', 'collector');
+    expect(composant.filtreRole()).toBe('');
+
+    composant.basculerFiltreKpi('status', 'inactive');
+    expect(composant.filtreStatut()).toBe('inactive');
+    composant.basculerFiltreKpi('all');
+    expect(composant.filtreStatut()).toBe('');
+    expect(composant.kpiTousActif()).toBe(true);
+  });
+
+  it('changerTri() transmet le tri au backend', () => {
+    const composant = creerComposant({ role: 'manager', administrationPermissions: [] });
+    employeeServiceSpy.list.calls.reset();
+
+    composant.changerTri('name');
+
+    expect(employeeServiceSpy.list).toHaveBeenCalledWith(jasmine.objectContaining({ sort: 'name', page: 1 }));
+  });
+
+  it('surSaisieRecherche() attend 300 ms avant de recharger, une seule fois', fakeAsync(() => {
+    const composant = creerComposant({ role: 'manager', administrationPermissions: [] });
+    employeeServiceSpy.list.calls.reset();
+
+    composant.surSaisieRecherche('aw');
+    composant.surSaisieRecherche('awa');
+    tick(299);
+    expect(employeeServiceSpy.list).not.toHaveBeenCalled();
+    tick(1);
+    expect(employeeServiceSpy.list).toHaveBeenCalledTimes(1);
+    expect(employeeServiceSpy.list).toHaveBeenCalledWith(jasmine.objectContaining({ term: 'awa', page: 1 }));
+  }));
+
+  it('rafraîchit les indicateurs après un changement de statut', async () => {
+    const composant = creerComposant({ role: 'manager', administrationPermissions: ['employees.update'] });
+    (employeeServiceSpy as any).setStatus = jasmine.createSpy('setStatus').and.returnValue(of(undefined));
+    employeeServiceSpy.stats.calls.reset();
+
+    await composant.basculerStatut({ _id: 'e1', firstName: 'A', lastName: 'B', phone: '1', role: 'collector', status: 'inactive' } as any);
+
+    expect(employeeServiceSpy.stats).toHaveBeenCalled();
   });
 });

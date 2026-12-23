@@ -1054,3 +1054,50 @@ $blue: #2563eb;
     grid-template-columns: 110px 1fr;
   }
 }
+
+// Filtres reçus d'une autre page (mission, agent) — retirables un par un.
+.hc-context-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f1f5f9;
+}
+
+.hc-context-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  border-radius: 999px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.82rem;
+  font-weight: 600;
+
+  > .material-icons {
+    font-size: 16px;
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+
+    &:hover {
+      background: #dbeafe;
+    }
+
+    .material-icons {
+      font-size: 15px;
+    }
+  }
+}

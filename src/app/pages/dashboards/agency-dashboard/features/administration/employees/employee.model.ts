@@ -55,10 +55,65 @@ export interface EmployeeCreatePayload {
 
 export type EmployeeUpdatePayload = Partial<Omit<EmployeeCreatePayload, 'password'>>;
 
+export type EmployeesSort = 'recent' | 'oldest' | 'name';
+
+/** GET /api/agency/employees/stats — effectifs de l'agence (supprimés exclus). */
+export interface EmployeesStats {
+  total: number;
+  byRole: Record<EmployeeRole, number>;
+  byStatus: Record<EmployeeStatus, number>;
+}
+
 export interface EmployeesListResult {
   data: Employee[];
   total: number;
   page: number;
   limit: number;
   totalPages: number;
+}
+
+/** Statuts d'une mission (planning publié ; les brouillons ne sont pas des missions). */
+export type MissionStatus = 'planifie' | 'en_cours' | 'termine' | 'annule';
+
+/** Mission (planning) à laquelle un employé a participé — GET /planning/collector/:id/missions. */
+export interface EmployeeMission {
+  planningId: string;
+  reference: string;
+  libelle: string | null;
+  type: string;
+  date: string;
+  startTime: string | null;
+  endTime: string | null;
+  status: MissionStatus;
+  teams: Array<{ _id: string; name: string; code: string | null; color: string | null }>;
+  /** Équipe(s) du planning dont l'employé fait ou a fait partie. */
+  myTeams: string[];
+  collectes: { total: number; collected: number; byMe: number };
+}
+
+export interface EmployeeMissionsResult {
+  missions: EmployeeMission[];
+  /** Porte sur la période, sans les filtres statut / équipe / recherche. */
+  summary: {
+    total: number;
+    byStatus: Record<MissionStatus, number>;
+    /** Collectes de toutes les missions de la période (absent des anciennes réponses). */
+    collectes?: { total: number; collected: number; byMe: number };
+    /** Équipes rencontrées sur la période (filtre « Équipe »). */
+    teams?: Array<{ _id: string; name: string; color: string | null }>;
+  };
+  pagination: { page: number; limit: number; total: number; pages: number };
+}
+
+export type MissionsSort = 'recent' | 'oldest';
+
+export interface EmployeeMissionsFilters {
+  from?: string;
+  to?: string;
+  status?: MissionStatus | '';
+  search?: string;
+  teamId?: string;
+  sort?: MissionsSort;
+  page?: number;
+  limit?: number;
 }

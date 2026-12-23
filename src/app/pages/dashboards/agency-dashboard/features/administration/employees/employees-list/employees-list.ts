@@ -3,8 +3,10 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { EmployeeAdministrationService } from '../employee-administration.service';
-import { Employee, EmployeeRole, EmployeeStatus } from '../employee.model';
+import { Subscription } from 'rxjs';
+import { Employee, EmployeeRole, EmployeeStatus, EmployeesSort, EmployeesStats } from '../employee.model';
 import { EmployeeForm } from '../employee-form/employee-form';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../../../../../services/auth.service';
 import { ConfirmDialogService } from '../../../../../../../services/confirm-dialog.service';
 import { NotificationService } from '../../../../../../../services/notification.service';
@@ -53,7 +55,7 @@ const FILTERS_DEFAULTS: EmployeesFilters = {
 @Component({
   selector: 'app-employees-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, EmployeeForm, ExcelImportComponent, TerritorySelectComponent, ResetFiltersButtonComponent, ScrollLockDirective],
+  imports: [CommonModule, FormsModule, RouterLink, EmployeeForm, ExcelImportComponent, TerritorySelectComponent, ResetFiltersButtonComponent, ScrollLockDirective],
   templateUrl: './employees-list.html',
   styleUrl: './employees-list.scss',
 })
@@ -61,6 +63,17 @@ export class EmployeesList {
   readonly employes = signal<Employee[]>([]);
   readonly etat = signal<EtatChargement>('loading');
   readonly messageErreur = signal('');
+
+  /** Effectifs de l'agence (GET /agency/employees/stats) — indépendants des filtres. */
+  readonly stats = signal<EmployeesStats | null>(null);
+  readonly tri = signal<EmployeesSort>('recent');
+  readonly tris: { value: EmployeesSort; label: string }[] = [
+    { value: 'recent', label: 'Plus récents' },
+    { value: 'oldest', label: 'Plus anciens' },
+    { value: 'name', label: 'Nom (A → Z)' },
+  ];
+  private listeSub?: Subscription;
+  private rechercheTimer?: ReturnType<typeof setTimeout>;
 
   private readonly persistedFiltres = loadFilters(FILTERS_KEY, FILTERS_DEFAULTS);
   readonly terme = signal(this.persistedFiltres.terme);
@@ -123,7 +136,62 @@ export class EmployeesList {
     this.peutSupprimer = aLaPermissionAdministration(currentUser as any, 'employees.delete');
 
     this.charger();
+    this.chargerStats();
     this.chargerVilles();
+  }
+
+  chargerStats(): void {
+    this.employeeAdministrationService.stats().subscribe({
+      next: (stats) => this.stats.set(stats),
+      error: () => this.stats.set(null),
+    });
+  }
+
+  /** Clic sur une carte d'indicateur : applique le filtre correspondant, ou le retire
+   * s'il est déjà actif (même comportement que les cartes Flotte/Plannings). */
+  basculerFiltreKpi(type: 'role' | 'status' | 'all', valeur = ''): void {
+    if (type === 'all') {
+      this.filtreRole.set('');
+      this.filtreStatut.set('');
+    } else if (type === 'role') {
+      this.filtreRole.set(this.filtreRole() === valeur ? '' : (valeur as EmployeeRole));
+    } else {
+      this.filtreStatut.set(this.filtreStatut() === valeur ? '' : (valeur as EmployeeStatus));
+    }
+    this.page.set(1);
+    this.charger();
+  }
+
+  kpiTousActif(): boolean {
+    return !this.filtreRole() && !this.filtreStatut();
+  }
+
+  pourcentage(valeur: number): number {
+    const total = this.stats()?.total ?? 0;
+    return total ? Math.round((valeur / total) * 100) : 0;
+  }
+
+  changerTri(tri: EmployeesSort): void {
+    this.tri.set(tri);
+    this.page.set(1);
+    this.charger();
+  }
+
+  /** Recherche à la frappe (300 ms) — Entrée ou le bouton déclenchent immédiatement. */
+  surSaisieRecherche(valeur: string): void {
+    this.terme.set(valeur);
+    clearTimeout(this.rechercheTimer);
+    this.rechercheTimer = setTimeout(() => this.rechercher(), 300);
+  }
+
+  effacerRecherche(): void {
+    this.terme.set('');
+    this.rechercher();
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.rechercheTimer);
+    this.listeSub?.unsubscribe();
   }
 
   /** Résout un id Territory sélectionné vers son NOM (label de l'option correspondante)
@@ -142,7 +210,9 @@ export class EmployeesList {
       filtreVille: this.filtreVille(), filtreArrondissement: this.filtreArrondissement(),
       filtreSecteur: this.filtreSecteur(), filtreQuartier: this.filtreQuartier(),
     });
-    this.employeeAdministrationService
+    // Une réponse plus ancienne (filtre précédent) ne doit jamais écraser la plus récente.
+    this.listeSub?.unsubscribe();
+    this.listeSub = this.employeeAdministrationService
       .list({
         term: this.terme(),
         role: this.filtreRole(),
@@ -151,6 +221,7 @@ export class EmployeesList {
         sector: this.resoudreNomParId(this.filtreSecteur(), this.secteursDisponibles()),
         neighborhood: this.resoudreNomParId(this.filtreQuartier(), this.quartiersDisponibles()),
         status: this.filtreStatut(),
+        sort: this.tri(),
         page: this.page(),
         limit: this.limit(),
       })
@@ -169,6 +240,7 @@ export class EmployeesList {
   }
 
   rechercher(): void {
+    clearTimeout(this.rechercheTimer);
     this.page.set(1);
     this.charger();
   }
@@ -350,6 +422,7 @@ export class EmployeesList {
     this.afficherImportExcel.set(false);
     this.page.set(1);
     this.charger();
+    this.chargerStats();
   }
 
   // Pagination — même modèle que la liste Clients du dashboard agence
@@ -419,6 +492,7 @@ export class EmployeesList {
   surEnregistrement(): void {
     this.fermerFormulaire();
     this.charger();
+    this.chargerStats();
   }
 
   async supprimer(employe: Employee): Promise<void> {
@@ -435,6 +509,7 @@ export class EmployeesList {
       next: () => {
         this.notification.showSuccess('Employé supprimé', `${employe.firstName} ${employe.lastName} a été supprimé.`);
         this.charger();
+        this.chargerStats();
       },
       error: (err: HttpErrorResponse) => {
         this.notification.showError('Suppression impossible', err.error?.message ?? 'Une erreur est survenue.');
@@ -466,6 +541,7 @@ export class EmployeesList {
         this.notification.showSuccess(`Employé ${label}`, `${employe.firstName} ${employe.lastName} a été ${label}.`);
         this.employeEnChangementStatut.set(null);
         this.charger();
+        this.chargerStats();
       },
       error: (err: HttpErrorResponse) => {
         this.notification.showError('Changement de statut impossible', err.error?.message ?? 'Une erreur est survenue.');
@@ -483,6 +559,11 @@ export class EmployeesList {
 
   couleurAvatar(employe: Employee): string {
     return this.sharedService.getRandomColor(employe);
+  }
+
+  /** Statut sous forme de classe CSS de pastille (active / inactive / pending). */
+  classeStatut(status: Employee['status']): string {
+    return status === 'pending_activation' ? 'pending' : status;
   }
 
   adresseLabel(employe: Employee): string {

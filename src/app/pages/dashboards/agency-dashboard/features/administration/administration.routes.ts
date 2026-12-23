@@ -30,6 +30,15 @@ export const ADMINISTRATION_ROUTES: Routes = [
         title: 'Administration — Employés',
       },
       {
+        // Page dédiée aux missions d'un agent (plannings auxquels il a participé).
+        path: 'employees/:id/missions',
+        canActivate: [administrationPermissionGuard],
+        data: { permissions: ['employees.view'] },
+        loadComponent: () =>
+          import('./employees/employee-missions-page/employee-missions-page').then((m) => m.EmployeeMissionsPage),
+        title: 'Administration — Missions de l’agent',
+      },
+      {
         path: 'roles-access',
         // Garde dédiée (pas administrationPermissionGuard) : cette page gère à la fois
         // roles.view administration ET roles.view finance (déplacé depuis

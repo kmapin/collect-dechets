@@ -126,6 +126,28 @@
         </button>
       }
     </div>
+    @if (planningFilterId() || collectorId()) {
+      <div class="hc-context-row">
+        @if (planningFilterId()) {
+          <span class="hc-context-chip">
+            <i class="material-icons">event_note</i>
+            Mission {{ planningRef() || '' }}
+            <button type="button" (click)="clearPlanningFilter()" title="Retirer ce filtre" aria-label="Retirer le filtre mission">
+              <i class="material-icons">close</i>
+            </button>
+          </span>
+        }
+        @if (collectorId()) {
+          <span class="hc-context-chip">
+            <i class="material-icons">badge</i>
+            Agent : {{ collectorName() || 'sélectionné' }}
+            <button type="button" (click)="clearCollectorFilter()" title="Retirer ce filtre" aria-label="Retirer le filtre agent">
+              <i class="material-icons">close</i>
+            </button>
+          </span>
+        }
+      </div>
+    }
   </div>
 
   @if (error()) {

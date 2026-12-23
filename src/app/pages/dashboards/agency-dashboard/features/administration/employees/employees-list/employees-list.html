@@ -1,6 +1,15 @@
 <div class="employees-page">
   <div class="toolbar">
-    <h2 class="toolbar-title">Gestion des Employés</h2>
+    <div class="toolbar-title-block">
+      <h2 class="toolbar-title">Gestion des Employés</h2>
+      <p class="toolbar-subtitle">
+        <i class="material-icons">badge</i>
+        Managers et collecteurs de l'agence
+        @if (stats(); as s) {
+          · {{ s.total }} employé{{ s.total > 1 ? 's' : '' }}
+        }
+      </p>
+    </div>
 
     <div class="view-mode-toggle">
       <button type="button" class="view-mode-btn" [class.active]="vueMode() === 'card'" (click)="basculerVue('card')">
@@ -42,21 +51,82 @@
     }
   </div>
 
+  <!-- Indicateurs calculés par le backend (GET /agency/employees/stats) sur tout
+       l'effectif de l'agence ; un clic applique (ou retire) le filtre correspondant. -->
+  @if (stats(); as s) {
+    <div class="emp-kpis">
+      <button type="button" class="ekpi" style="--sc: #2563eb" [class.ekpi--active]="kpiTousActif()" (click)="basculerFiltreKpi('all')">
+        <span class="ekpi-icon"><i class="material-icons">groups</i></span>
+        <span class="ekpi-body">
+          <span class="ekpi-value">{{ s.total }}</span>
+          <span class="ekpi-label">Total employés</span>
+        </span>
+      </button>
+      <button type="button" class="ekpi" style="--sc: #7c3aed" [class.ekpi--active]="filtreRole() === 'manager'" (click)="basculerFiltreKpi('role', 'manager')">
+        <span class="ekpi-icon"><i class="material-icons">manage_accounts</i></span>
+        <span class="ekpi-body">
+          <span class="ekpi-value">{{ s.byRole.manager }}</span>
+          <span class="ekpi-label">Managers</span>
+        </span>
+      </button>
+      <button type="button" class="ekpi" style="--sc: #0891b2" [class.ekpi--active]="filtreRole() === 'collector'" (click)="basculerFiltreKpi('role', 'collector')">
+        <span class="ekpi-icon"><i class="material-icons">engineering</i></span>
+        <span class="ekpi-body">
+          <span class="ekpi-value">{{ s.byRole.collector }}</span>
+          <span class="ekpi-label">Collecteurs</span>
+        </span>
+      </button>
+      <button type="button" class="ekpi" style="--sc: #16a34a" [class.ekpi--active]="filtreStatut() === 'active'" (click)="basculerFiltreKpi('status', 'active')">
+        <span class="ekpi-icon"><i class="material-icons">check_circle</i></span>
+        <span class="ekpi-body">
+          <span class="ekpi-value">{{ s.byStatus.active }}</span>
+          <span class="ekpi-label">Actifs · {{ pourcentage(s.byStatus.active) }} %</span>
+        </span>
+      </button>
+      <button type="button" class="ekpi" style="--sc: #dc2626" [class.ekpi--active]="filtreStatut() === 'inactive'" (click)="basculerFiltreKpi('status', 'inactive')">
+        <span class="ekpi-icon"><i class="material-icons">block</i></span>
+        <span class="ekpi-body">
+          <span class="ekpi-value">{{ s.byStatus.inactive }}</span>
+          <span class="ekpi-label">Inactifs</span>
+        </span>
+      </button>
+      <button type="button" class="ekpi" style="--sc: #d97706" [class.ekpi--active]="filtreStatut() === 'pending_activation'" (click)="basculerFiltreKpi('status', 'pending_activation')">
+        <span class="ekpi-icon"><i class="material-icons">hourglass_top</i></span>
+        <span class="ekpi-body">
+          <span class="ekpi-value">{{ s.byStatus.pending_activation }}</span>
+          <span class="ekpi-label">En attente d'activation</span>
+        </span>
+      </button>
+    </div>
+  }
+
   @if (afficherFiltres()) {
     <div class="filters-panel">
       <div class="search-row">
-        <input
-          class="search-input"
-          type="text"
-          placeholder="Rechercher un employé par nom, email ou téléphone…"
-          [ngModel]="terme()"
-          (ngModelChange)="terme.set($event)"
-          (keyup.enter)="rechercher()"
-        />
-        <button class="btn btn-secondary" type="button" (click)="rechercher()">
-          <i class="material-icons">search</i>
-          Rechercher
-        </button>
+        <div class="search-field">
+          <i class="material-icons search-field-icon">search</i>
+          <input
+            class="search-input"
+            type="text"
+            placeholder="Rechercher par nom, email ou téléphone…"
+            [ngModel]="terme()"
+            (ngModelChange)="surSaisieRecherche($event)"
+            (keyup.enter)="rechercher()"
+          />
+          @if (etat() === 'loading' && employes().length) {
+            <i class="material-icons search-field-loading">autorenew</i>
+          }
+          @if (terme()) {
+            <button type="button" class="search-field-clear" title="Effacer" (click)="effacerRecherche()">
+              <i class="material-icons">close</i>
+            </button>
+          }
+        </div>
+        <select class="filter-select" [ngModel]="tri()" (ngModelChange)="changerTri($event)" title="Trier">
+          @for (t of tris; track t.value) {
+            <option [ngValue]="t.value">{{ t.label }}</option>
+          }
+        </select>
         <app-reset-filters-button [visible]="filtresNonDefaut()" (reset)="reinitialiserFiltres()" />
       </div>
 
@@ -105,37 +175,27 @@
           />
         </div>
         <div class="filter-field">
-          <label>Role :</label>
+          <label>Rôle</label>
           <select class="role-filter" [ngModel]="filtreRole()" (ngModelChange)="changerFiltreRole($event)">
-            <option value="">Tous les Roles</option>
+            <option value="">Tous les rôles</option>
             <option value="manager">Manager</option>
             <option value="collector">Collecteur</option>
           </select>
         </div>
         <div class="filter-field">
-          <label>Statut :</label>
+          <label>Statut</label>
           <select class="role-filter" [ngModel]="filtreStatut()" (ngModelChange)="changerFiltreStatut($event)">
-            <option value="">Tous</option>
+            <option value="">Tous les statuts</option>
             <option value="active">Actif</option>
             <option value="inactive">Inactif</option>
             <option value="pending_activation">En attente</option>
           </select>
         </div>
       </div>
-
-      <div class="filter-field filter-field--per-page">
-        <label>Éléments par page :</label>
-        <select class="per-page-select" [ngModel]="limit()" (ngModelChange)="changerLimit(+$event)">
-          <option [ngValue]="5">5</option>
-          <option [ngValue]="10">10</option>
-          <option [ngValue]="20">20</option>
-          <option [ngValue]="50">50</option>
-        </select>
-      </div>
     </div>
   }
 
-  @if (etat() === 'loading') {
+  @if (etat() === 'loading' && !employes().length) {
     <div class="placeholder-state">
       <i class="material-icons">hourglass_empty</i>
       <p>Chargement des employés…</p>
@@ -149,13 +209,27 @@
   } @else if (!employes().length) {
     <div class="placeholder-state">
       <i class="material-icons">group_off</i>
-      <p>{{ terme() || filtreRole() ? 'Aucun employé ne correspond à ces critères.' : 'Aucun employé pour le moment.' }}</p>
+      @if (filtresNonDefaut()) {
+        <p>Aucun employé ne correspond à ces critères.</p>
+        <button class="btn btn-outline" type="button" (click)="reinitialiserFiltres()">
+          <i class="material-icons">filter_alt_off</i>
+          Réinitialiser les filtres
+        </button>
+      } @else {
+        <p>Aucun employé pour le moment.</p>
+        @if (peutCreer) {
+          <button class="btn btn-primary" type="button" (click)="ouvrirCreation()">
+            <i class="material-icons">person_add</i>
+            Ajouter un employé
+          </button>
+        }
+      }
     </div>
   } @else if (vueMode() === 'table') {
     <!-- Même design que la liste Clients du dashboard agence (agency-dashboard.html,
          section @if (clientViewMode === "table")) : avatar coloré + initiales, badge
          rôle/statut en pastille, boutons d'action circulaires, pagination identique. -->
-    <div class="employees-table-wrapper">
+    <div class="employees-table-wrapper" [class.is-reloading]="etat() === 'loading'">
       <table class="employees-table">
         <thead>
           <tr>
@@ -176,26 +250,47 @@
                   <div class="table-avatar-initials" [style.background-color]="couleurAvatar(employe)">
                     {{ initiales(employe) }}
                   </div>
-                  <span class="name-text">{{ employe.firstName }} {{ employe.lastName }}</span>
+                  <span class="name-block">
+                    <span class="name-text">{{ employe.firstName }} {{ employe.lastName }}</span>
+                    @if (employe.createdAt) {
+                      <span class="name-sub">Depuis le {{ employe.createdAt | date: 'dd/MM/yyyy' }}</span>
+                    }
+                  </span>
                 </div>
               </td>
               <td>
-                <span class="status-badge-table" [class]="'role-' + employe.role">{{ labelRole(employe.role) }}</span>
+                <span class="role-chip" [class]="'role-' + employe.role">
+                  <i class="material-icons">{{ employe.role === 'manager' ? 'manage_accounts' : 'engineering' }}</i>
+                  {{ labelRole(employe.role) }}
+                </span>
               </td>
               <td>
-                <span
-                  class="status-badge-table"
-                  [class.status-active]="employe.status === 'active'"
-                  [class.status-inactive]="employe.status !== 'active'"
-                >
+                <span class="status-pill" [class]="'status-' + classeStatut(employe.status)">
                   {{ labelStatut(employe.status) }}
                 </span>
               </td>
-              <td class="cell-email">{{ employe.email || 'Non renseigné' }}</td>
-              <td>{{ employe.phone }}</td>
-              <td>{{ adresseLabel(employe) }}</td>
+              <td class="cell-email">
+                @if (employe.email) {
+                  <a class="contact-link" [href]="'mailto:' + employe.email" [title]="employe.email">{{ employe.email }}</a>
+                } @else {
+                  <span class="muted-text">Non renseigné</span>
+                }
+              </td>
+              <td class="cell-phone">
+                <a class="contact-link" [href]="'tel:' + employe.phone">{{ employe.phone }}</a>
+              </td>
+              <td class="cell-address">
+                @if (adresseLabel(employe)) {
+                  <i class="material-icons">location_on</i>{{ adresseLabel(employe) }}
+                } @else {
+                  <span class="muted-text">Non renseignée</span>
+                }
+              </td>
               <td class="col-actions">
                 <div class="table-actions">
+                  <a class="action-btn missions" title="Missions de l'agent" [routerLink]="['/dashboard/agency/administration/employees', employe._id, 'missions']">
+                    <i class="material-icons">event_note</i>
+                  </a>
                   @if (peutModifier) {
                     <button class="action-btn edit" type="button" title="Modifier" (click)="ouvrirEdition(employe)">
                       <i class="material-icons">edit</i>
@@ -229,7 +324,7 @@
     </div>
   } @else {
     <!-- Vue Cartes — même données que la vue Tableau, présentation en grille. -->
-    <div class="employees-card-grid">
+    <div class="employees-card-grid" [class.is-reloading]="etat() === 'loading'">
       @for (employe of employes(); track employe._id) {
         <div class="employee-card">
           <div class="employee-card-header">
@@ -238,13 +333,12 @@
             </div>
             <div class="employee-card-identity">
               <span class="name-text">{{ employe.firstName }} {{ employe.lastName }}</span>
-              <span class="status-badge-table" [class]="'role-' + employe.role">{{ labelRole(employe.role) }}</span>
+              <span class="role-chip" [class]="'role-' + employe.role">
+                <i class="material-icons">{{ employe.role === 'manager' ? 'manage_accounts' : 'engineering' }}</i>
+                {{ labelRole(employe.role) }}
+              </span>
             </div>
-            <span
-              class="status-badge-table employee-card-status"
-              [class.status-active]="employe.status === 'active'"
-              [class.status-inactive]="employe.status !== 'active'"
-            >
+            <span class="status-pill employee-card-status" [class]="'status-' + classeStatut(employe.status)">
               {{ labelStatut(employe.status) }}
             </span>
           </div>
@@ -254,6 +348,9 @@
             <p><i class="material-icons">location_on</i>{{ adresseLabel(employe) || 'Non renseignée' }}</p>
           </div>
           <div class="employee-card-actions">
+            <a class="action-btn missions" title="Missions de l'agent" [routerLink]="['/dashboard/agency/administration/employees', employe._id, 'missions']">
+              <i class="material-icons">event_note</i>
+            </a>
             @if (peutModifier) {
               <button class="action-btn edit" type="button" title="Modifier" (click)="ouvrirEdition(employe)">
                 <i class="material-icons">edit</i>
@@ -284,7 +381,7 @@
     </div>
   }
 
-  @if (etat() === 'loaded' && employes().length) {
+  @if (etat() !== 'error' && employes().length) {
     <!-- Pagination — même modèle que la liste Clients (agency-dashboard.html,
          section "Pagination Clients"). -->
     <div class="pagination-section">
@@ -346,6 +443,7 @@
     </div>
   </div>
 }
+
 
 @if (afficherImportExcel()) {
   <div class="employee-drawer-overlay" appScrollLock (click)="fermerImportExcel()">

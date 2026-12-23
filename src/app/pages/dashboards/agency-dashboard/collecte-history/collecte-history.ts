@@ -85,6 +85,11 @@ export class CollecteHistory implements OnInit, OnDestroy {
   search = signal('');
   teamId = signal('');
   wasteType = signal('');
+  // Contexte reçu d'une autre page (ex. « Missions de l'agent ») : id + libellé affiché.
+  planningFilterId = signal('');
+  planningRef = signal('');
+  collectorId = signal('');
+  collectorName = signal('');
   sort = signal<'desc' | 'asc'>('desc');
   page = signal(1);
   pageSize = signal(20);
@@ -121,7 +126,7 @@ export class CollecteHistory implements OnInit, OnDestroy {
 
   hasActiveFilters = computed(() =>
     this.status() !== 'all' || !!this.search().trim() || !!this.teamId() || !!this.wasteType()
-    || this.periode() !== '30');
+    || !!this.planningFilterId() || !!this.collectorId() || this.periode() !== '30');
 
   pageNumbers = computed(() => {
     const total = this.totalPages();
@@ -156,6 +161,8 @@ export class CollecteHistory implements OnInit, OnDestroy {
       search: this.search().trim() || undefined,
       teamId: this.teamId() || undefined,
       wasteType: this.wasteType() || undefined,
+      planningId: this.planningFilterId() || undefined,
+      collectorId: this.collectorId() || undefined,
       sort: this.sort(),
       page: this.page(),
       pageSize: this.pageSize(),
@@ -242,8 +249,24 @@ export class CollecteHistory implements OnInit, OnDestroy {
     this.search.set('');
     this.teamId.set('');
     this.wasteType.set('');
+    this.planningFilterId.set('');
+    this.planningRef.set('');
+    this.collectorId.set('');
+    this.collectorName.set('');
     this.sort.set('desc');
     this.setPeriode('30');
+  }
+
+  clearPlanningFilter(): void {
+    this.planningFilterId.set('');
+    this.planningRef.set('');
+    this.applyFilters();
+  }
+
+  clearCollectorFilter(): void {
+    this.collectorId.set('');
+    this.collectorName.set('');
+    this.applyFilters();
   }
 
   goToPage(p: number): void {
@@ -268,6 +291,10 @@ export class CollecteHistory implements OnInit, OnDestroy {
     this.search.set(q.get('search') || '');
     this.teamId.set(q.get('teamId') || '');
     this.wasteType.set(q.get('wasteType') || '');
+    this.planningFilterId.set(q.get('planningId') || '');
+    this.planningRef.set(q.get('planningRef') || '');
+    this.collectorId.set(q.get('collectorId') || '');
+    this.collectorName.set(q.get('collectorName') || '');
     this.sort.set(q.get('sort') === 'asc' ? 'asc' : 'desc');
     this.page.set(Math.max(1, Number(q.get('page')) || 1));
     this.pageSize.set([10, 20, 50, 100].includes(Number(q.get('pageSize'))) ? Number(q.get('pageSize')) : 20);
@@ -293,6 +320,10 @@ export class CollecteHistory implements OnInit, OnDestroy {
         search: this.search().trim() || null,
         teamId: this.teamId() || null,
         wasteType: this.wasteType() || null,
+        planningId: this.planningFilterId() || null,
+        planningRef: this.planningFilterId() ? this.planningRef() || null : null,
+        collectorId: this.collectorId() || null,
+        collectorName: this.collectorId() ? this.collectorName() || null : null,
         sort: this.sort() === 'desc' ? null : 'asc',
         page: this.page() === 1 ? null : this.page(),
         pageSize: this.pageSize() === 20 ? null : this.pageSize(),

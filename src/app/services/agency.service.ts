@@ -16,6 +16,10 @@ export interface CollecteHistoryFilters {
   search?: string;
   teamId?: string;
   wasteType?: string;
+  /** Collectes d'une mission (planning) précise. */
+  planningId?: string;
+  /** Collectes validées ou tentées par un agent. */
+  collectorId?: string;
   sort?: 'desc' | 'asc';
   page?: number;
   pageSize?: number;
