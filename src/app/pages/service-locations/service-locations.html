@@ -17,7 +17,7 @@
     </div>
   </header>
 
-  <div class="sl-page__body">
+  <div class="container sl-page__body">
     @if (erreur) {
       <div class="sl-error">
         <i class="material-icons">error_outline</i>
@@ -39,7 +39,7 @@
       @if (filteredLocations.length) {
         <div class="sl-grid">
           @for (loc of filteredLocations; track loc._id) {
-            <div class="sl-card">
+            <div class="sl-card" [class.sl-card--inactive]="loc.status !== 'active'">
               <div class="sl-card__header">
                 <i class="material-icons">{{ typeIcon(loc.type) }}</i>
                 <div class="sl-card__title">
@@ -59,20 +59,23 @@
                 <span class="sl-badge" [class]="coverageClass(loc.coverageStatus)">{{ coverageLabel(loc.coverageStatus) }}</span>
               </div>
               <div class="sl-card__actions">
-                <button type="button" class="sl-action-btn" (click)="voir(loc)" title="Voir">
-                  <i class="material-icons">visibility</i> Voir
+                <button type="button" class="sl-main-btn" (click)="voir(loc)">
+                  <i class="material-icons" aria-hidden="true">visibility</i>
+                  Voir
                 </button>
-                <button type="button" class="sl-action-btn" [disabled]="isLoadingCities" (click)="ouvrirEdition(loc)" title="Modifier">
-                  <i class="material-icons">edit</i> Modifier
+                <button type="button" class="sl-icon-btn" [disabled]="isLoadingCities" (click)="ouvrirEdition(loc)"
+                  title="Modifier" aria-label="Modifier le lieu">
+                  <i class="material-icons">edit</i>
                 </button>
                 @if (loc.status === 'active') {
-                  <button type="button" class="sl-action-btn" (click)="voirQrCode(loc)" title="QR Code">
-                    <i class="material-icons">qr_code_2</i> QR Code
+                  <button type="button" class="sl-icon-btn" (click)="voirQrCode(loc)" title="QR code du lieu" aria-label="QR code du lieu">
+                    <i class="material-icons">qr_code_2</i>
                   </button>
                 }
                 @if (loc.status === 'active' && !loc.isPrimary) {
-                  <button type="button" class="sl-action-btn sl-action-btn--danger" [disabled]="isDeleting" (click)="desactiver(loc)" title="Désactiver">
-                    <i class="material-icons">block</i> Désactiver
+                  <button type="button" class="sl-icon-btn sl-icon-btn--danger" [disabled]="isDeleting" (click)="desactiver(loc)"
+                    title="Désactiver" aria-label="Désactiver le lieu">
+                    <i class="material-icons">block</i>
                   </button>
                 }
               </div>

@@ -9,8 +9,8 @@
 .contrat-content {
   /* Gouttière déjà assurée par .container (parent, padding: 10px 20px) — pas
      de padding horizontal supplémentaire ici, juste l'espacement vertical. */
-  max-width: 1200px;
-  margin: 0 auto;
+  /* Même largeur que les bandeaux d'éligibilité au-dessus (pleine largeur du .container),
+     cartes alignées à gauche. */
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
@@ -50,6 +50,7 @@
   border-bottom: none;
   gap: 12px;
   align-items: center;
+  justify-content: flex-start; /* icône et texte côte à côte */
 }
 
 /* États pleine-largeur (chargement, liste vide) — jamais une carte étroite
@@ -386,32 +387,202 @@
   font-weight: 600;
 }
 
-.cc-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-}
-.cc-facts > div { padding: 10px 12px; border-radius: 10px; background: #f8fafc; min-width: 0; }
-.cc-facts dt { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b; }
-.cc-facts dd { margin: 2px 0 0; font-size: 0.88rem; font-weight: 600; color: #0f172a; }
+.redevance-amount { color: #0f172a; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.contrat-card .actions { margin-top: auto; padding-top: 18px; gap: 8px; }
-.contrat-card .actions .btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; font-size: 0.86rem; }
 
-.cc-subtitle {
+/* ── Carte compacte : l'essentiel, le reste dans le panneau « Gérer » ── */
+.contrat-card--selected { border-color: #93c5fd; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+
+.cc-summary { margin: 0; font-size: 0.84rem; color: #64748b; }
+
+.cc-pending {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin: 14px 0 6px;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: #0f172a;
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fffbeb;
+  color: #b45309;
+  font-size: 0.8rem;
+  font-weight: 600;
 }
-.cc-subtitle .material-icons { font-size: 18px; color: #2563eb; }
+.cc-pending .material-icons { font-size: 17px; }
 
-.redevance-amount { color: #0f172a; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 16px;
+}
+.cc-footer .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 0.86rem;
+}
+.cc-footer .btn .material-icons { font-size: 18px; }
+.cc-manage { flex: 1; }
 
-@media (max-width: 420px) {
-  .cc-facts { grid-template-columns: 1fr 1fr; }
+.cc-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #475569;
+  cursor: pointer;
+}
+.cc-icon-btn:hover { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+
+/* ── Panneau « Gérer le contrat » ── */
+.cm-drawer { max-width: 560px; }
+
+.cm-head {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px 56px 16px 22px;
+  border-bottom: 1px solid #f1f5f9;
+}
+.cm-title { margin: 0; font-size: 1.15rem; font-weight: 700; color: #0f172a; }
+.cm-head .status-badge { margin-top: 2px; }
+
+.cm-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 22px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.cm-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+.cm-tab:hover { color: #0f172a; }
+.cm-tab.active { color: #1d4ed8; border-bottom-color: #2563eb; }
+.cm-tab__badge {
+  min-width: 18px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #fff;
+  font-size: 0.7rem;
+  text-align: center;
+}
+.cm-tab__badge--amber { background: #f59e0b; }
+
+.cm-body { display: flex; flex-direction: column; gap: 14px; padding: 20px 22px; }
+
+.cm-list { display: flex; flex-direction: column; gap: 8px; }
+
+.cm-body .redevance-item {
+  display: grid;
+  grid-template-columns: 1fr auto auto 72px;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #f1f5f9;
+  border-radius: 12px;
+}
+.cm-body .redevance-item:last-child { border-bottom: 1px solid #f1f5f9; }
+.redevance-action { display: flex; justify-content: flex-end; }
+.redevance-action .btn { border-radius: 9px; }
+
+.cm-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 32px 16px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  color: #64748b;
+  text-align: center;
+}
+.cm-empty .material-icons { font-size: 32px; color: #94a3b8; }
+
+.cm-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+.cm-facts > div { padding: 10px 12px; border-radius: 10px; background: #f8fafc; min-width: 0; }
+.cm-facts__wide { grid-column: 1 / -1; }
+.cm-facts dt { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #64748b; }
+.cm-facts dd { margin: 2px 0 0; font-size: 0.9rem; font-weight: 600; color: #0f172a; overflow-wrap: anywhere; }
+
+.cm-doc {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.cm-doc > .material-icons { color: #dc2626; }
+.cm-doc > span { flex: 1; font-size: 0.88rem; }
+
+.cm-muted { font-size: 0.84rem; color: #64748b; }
+.cm-note { margin: 0; }
+
+.cm-request {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid #f1f5f9;
+  border-radius: 12px;
+}
+.cm-request__top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.cm-request__status {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.cm-request__status--PENDING { background: #fef3c7; color: #b45309; }
+.cm-request__status--APPROVED { background: #dcfce7; color: #15803d; }
+.cm-request__status--REJECTED { background: #fee2e2; color: #b91c1c; }
+.cm-request__cancel { align-self: flex-start; margin-top: 4px; }
+
+.cm-danger-zone {
+  padding: 14px 16px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fffafa;
+}
+.cm-danger-zone h3 { margin: 0 0 2px; font-size: 0.95rem; color: #0f172a; }
+.cm-danger-zone__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.cm-danger-zone .btn { display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; font-size: 0.86rem; padding: 9px 14px; }
+.cm-btn-danger { color: #b91c1c; border-color: #fecaca; }
+.cm-btn-danger:hover { background: #fee2e2; border-color: #f87171; color: #991b1b; }
+
+@media (max-width: 600px) {
+  .cm-body .redevance-item { grid-template-columns: 1fr auto; }
+  .cm-body .redevance-item .status-badge { justify-self: start; }
+  .cm-facts { grid-template-columns: 1fr; }
+  .cm-danger-zone .btn, .cc-footer .btn { width: auto; }
 }

@@ -1,10 +1,11 @@
 @use '../../shared/styles/list-actions' as la;
 
 .sl-page {
+  // .container (global) : même largeur et mêmes marges que l'en-tête ; ici seulement
+  // l'espacement vertical.
   &__body {
-    padding: 1.5rem;
-    max-width: 72rem;
-    margin: 0 auto;
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
   }
 }
 
@@ -111,7 +112,7 @@
 
 .sl-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 1rem;
 }
 
@@ -550,4 +551,80 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+// ── Habillage des cartes (même registre que « Mes contrats » et les tableaux de bord) ──
+.sl-search {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.sl-card {
+  padding: 18px;
+  border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: #bfdbfe;
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.07);
+  }
+
+  &--inactive { opacity: 0.75; }
+
+  &__header > i.material-icons { width: 42px; height: 42px; border-radius: 12px; font-size: 22px; }
+  &__title h3 { font-size: 1.02rem; font-weight: 700; color: #0f172a; }
+
+  &__actions {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 14px;
+  }
+}
+
+.sl-main-btn {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+
+  i { font-size: 18px; }
+  &:hover { background: #dbeafe; border-color: #93c5fd; }
+}
+
+.sl-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #fff;
+  color: #475569;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  i { font-size: 19px; }
+  &:hover:not(:disabled) { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  &--danger:hover:not(:disabled) { border-color: #fecaca; background: #fef2f2; color: #b91c1c; }
 }

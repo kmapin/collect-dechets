@@ -137,6 +137,31 @@ export class ContratPage implements OnInit, OnDestroy {
     }
   }
 
+  // ── Panneau « Gérer le contrat » : la carte ne montre que l'essentiel, le détail
+  // (redevances, informations, demandes) s'ouvre à la demande, contrat par contrat.
+  ongletDetail: 'redevances' | 'infos' | 'demandes' = 'redevances';
+
+  get contratSelectionne(): Contrat | null {
+    return this.contrats.find((c) => c._id === this.selectedContratId) ?? null;
+  }
+
+  ouvrirGestion(contrat: Contrat, onglet: 'redevances' | 'infos' | 'demandes' = 'redevances'): void {
+    this.ongletDetail = onglet;
+    if (this.selectedContratId !== contrat._id) this.toggleDetail(contrat._id);
+  }
+
+  fermerGestion(): void {
+    if (this.selectedContratId) this.toggleDetail(this.selectedContratId);
+  }
+
+  redevancesAPayer(contratId: string): Redevance[] {
+    return (this.redevancesByContrat[contratId] || []).filter((r) => r.status === 'en_attente' || r.status === 'retard');
+  }
+
+  demandeEnAttente(contratId: string): ContractChangeRequest | undefined {
+    return this.demandesPourContrat(contratId).find((d) => d.status === 'PENDING');
+  }
+
   /** Proposition de paiement groupé en attente pour ce contrat, configurée par l'agence (le cas échéant). */
   loadPropositionPaiementGroupe(contratId: string): void {
     this.redevanceService.getPropositionActivePaiementGroupe$(contratId).subscribe({
