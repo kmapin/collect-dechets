@@ -285,6 +285,73 @@
       </section>
     }
 
+    <!-- ── ONGLET 4 : RÉCAPITULATIF ───────────────────────── -->
+    @if (activeTab === recapTab) {
+      <section class="tf-card">
+        <div class="tf-card-head">
+          <h3 class="tf-card-title"><mat-icon>badge</mat-icon>Informations</h3>
+          <button type="button" class="tf-link" (click)="activeTab = 0">Modifier</button>
+        </div>
+        <dl class="tf-recap">
+          <div><dt>Nom</dt><dd>{{ form.get('name')!.value || '—' }}
+            @if (form.get('name')!.invalid) { <span class="tf-recap-missing">obligatoire</span> }</dd></div>
+          <div><dt>Statut</dt><dd><span class="tf-dot" [style.background]="statusColor(form.get('status')!.value ?? '')"></span>{{ statusLabel(form.get('status')!.value ?? '') }}</dd></div>
+          <div><dt>Couleur</dt><dd><span class="tf-recap-color" [style.background]="form.get('color')!.value"></span></dd></div>
+          <div><dt>Description</dt><dd class="tf-recap-text">{{ form.get('description')!.value || '—' }}</dd></div>
+        </dl>
+      </section>
+
+      <section class="tf-card">
+        <div class="tf-card-head">
+          <h3 class="tf-card-title"><mat-icon>group</mat-icon>Membres <span class="tf-count">{{ membersArray.length }}</span></h3>
+          <button type="button" class="tf-link" (click)="activeTab = 1">Modifier</button>
+        </div>
+        @if (compositionError(); as erreur) {
+          <div class="tf-alert tf-alert--warn"><mat-icon>info</mat-icon><div>{{ erreur }}</div></div>
+        }
+        @if (membersArray.length) {
+          <ul class="tf-recap-members">
+            @for (ctrl of membersArray.controls; track $index) {
+              <li [class.chef]="ctrl.get('fonction')?.value === 'superviseur'">
+                <span class="tf-member-avatar">{{ initials(ctrl.get('name')?.value) }}</span>
+                <span class="tf-recap-member-name">{{ ctrl.get('name')?.value || '(sans nom)' }}
+                  @if (ctrl.get('phone')?.value) { <small>{{ ctrl.get('phone')?.value }}</small> }
+                </span>
+                <span class="tf-chip">{{ roleLabel(ctrl.get('role')?.value) }}</span>
+                @if (fonctionLabel(ctrl.get('fonction')?.value); as f) { <span class="tf-chip tf-chip--fonction">{{ f }}</span> }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="tf-card-hint">Aucun membre.</p>
+        }
+      </section>
+
+      <section class="tf-card">
+        <div class="tf-card-head">
+          <h3 class="tf-card-title"><mat-icon>local_shipping</mat-icon>Véhicule</h3>
+          <button type="button" class="tf-link" (click)="activeTab = 2">Modifier</button>
+        </div>
+        @if (selectedVehicle(); as v) {
+          <div class="tf-vehicle tf-vehicle--recap">
+            <div class="tf-vehicle-icon" [style.color]="vehicleStatusColor(v.status)" [style.background]="vehicleStatusColor(v.status) + '14'">
+              <mat-icon>{{ vehicleTypeIcon(v.type) }}</mat-icon>
+            </div>
+            <div class="tf-vehicle-info">
+              <span class="tvo-name">{{ v.plate }}</span>
+              <span class="tvo-detail">{{ v.model }} · {{ v.capacityTons }} t · {{ vehicleTypeLabel(v.type) }}</span>
+            </div>
+            <span class="tvo-status" [style.background]="vehicleStatusColor(v.status) + '18'" [style.color]="vehicleStatusColor(v.status)">{{ vehicleStatusLabel(v.status) }}</span>
+          </div>
+          @if (vehicleConflict(); as conflict) {
+            <div class="tf-alert tf-alert--warn"><mat-icon>warning_amber</mat-icon><div>{{ conflict }}</div></div>
+          }
+        } @else {
+          <p class="tf-card-hint">{{ vehicleOptional ? 'Aucun véhicule.' : 'Aucun véhicule choisi : obligatoire.' }}</p>
+        }
+      </section>
+    }
+
   </div><!-- /tf-body -->
 
   <!-- Footer -->
@@ -309,7 +376,7 @@
             Suivant<mat-icon>arrow_forward</mat-icon>
           </button>
         }
-        @if (isEdit || activeTab === tabs.length - 1) {
+        @if (isEdit || activeTab === recapTab) {
           <button type="button" class="tf-btn tf-btn--save"
                   [disabled]="saving || !!vehicleConflict() || (isEdit && form.pristine)" (click)="onSubmit()">
             <mat-icon [class.spin]="saving">{{ saving ? 'progress_activity' : 'save' }}</mat-icon>

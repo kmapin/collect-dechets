@@ -41,6 +41,9 @@ describe('TeamForm - champs obligatoires et fonctions (T15, T18)', () => {
     expect(cmp.tabIncomplete(2)).toBeTrue();
 
     cmp.form.patchValue({ vehicleId: 'v1' });
+    cmp.activeTab = cmp.recapTab;
+    expect(cmp.selectedVehicle()?.plate).toBe('11-AA');
+    expect(cmp.tabIncomplete(cmp.recapTab)).toBeFalse();
     cmp.onSubmit();
     expect(cmp.submitError).toBe(null);
     expect(cmp.tabIncomplete(2)).toBeFalse();

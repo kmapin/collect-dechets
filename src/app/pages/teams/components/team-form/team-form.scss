@@ -390,3 +390,30 @@ textarea {
 @media (prefers-reduced-motion: reduce) {
   .tf-drawer, .tf-backdrop, .tf-card { animation: none; }
 }
+
+// ── Récapitulatif ─────────────────────────────────────────────
+.tf-recap {
+  margin: 0; display: flex; flex-direction: column; gap: 10px;
+  > div { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: baseline; }
+  dt { font-size: 12px; font-weight: 600; color: $fg-muted; }
+  dd { margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 14px; color: $fg; font-weight: 600; }
+}
+.tf-recap-text { font-weight: 400 !important; white-space: pre-line; }
+.tf-recap-color { width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 1px $border-c; }
+.tf-recap-missing { font-size: 11px; font-weight: 600; color: #dc2626; }
+.tf-recap-members {
+  list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;
+  li {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    padding: 8px 10px; border-radius: 10px; border: 1px solid $border-c;
+    &.chef { border-color: #86efac; background: #f7fef9; .tf-member-avatar { background: #16a34a; color: #fff; } }
+  }
+  .tf-member-avatar { margin-top: 0; width: 30px; height: 30px; font-size: 11px; }
+}
+.tf-recap-member-name {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; font-weight: 600; color: $fg;
+  small { font-size: 11px; font-weight: 400; color: $fg-muted; }
+}
+.tf-chip--fonction { background: #dcfce7; color: #15803d; }
+.tf-vehicle--recap { cursor: default; &:hover { border-color: $border-c; } }
+@media (max-width: 560px) { .tf-recap > div { grid-template-columns: 1fr; gap: 2px; } }

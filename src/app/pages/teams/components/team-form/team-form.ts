@@ -52,7 +52,11 @@ export class TeamForm implements OnInit, OnChanges {
     { label: 'Informations', icon: 'badge' },
     { label: 'Membres',      icon: 'group' },
     { label: 'Véhicule',     icon: 'local_shipping' },
+    { label: 'Récapitulatif', icon: 'fact_check' },
   ];
+
+  /** Index de l'onglet récapitulatif (dernier). */
+  readonly recapTab = 3;
 
   readonly fonctions = MEMBER_FONCTIONS;
 
@@ -92,6 +96,20 @@ export class TeamForm implements OnInit, OnChanges {
     return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?';
   }
 
+  /** Récapitulatif — véhicule choisi, ou null. */
+  selectedVehicle(): AvailableVehicle | null {
+    const vid = this.form.get('vehicleId')?.value;
+    return vid ? (this.availableVehicles.find(v => v.id === vid) ?? null) : null;
+  }
+
+  roleLabel(value: string): string {
+    return this.roles.find(r => r.value === value)?.label ?? value;
+  }
+
+  fonctionLabel(value: string | null | undefined): string | null {
+    return value ? (this.fonctions.find(f => f.value === value)?.label ?? value) : null;
+  }
+
   statusLabel(value: string): string {
     return this.statuses.find(s => s.value === value)?.label ?? value;
   }
@@ -105,7 +123,8 @@ export class TeamForm implements OnInit, OnChanges {
     if (!this.submitted) return false;
     if (tab === 0) return this.form.get('name')!.invalid;
     if (tab === 1) return !!this.compositionError();
-    return !this.form.get('vehicleId')!.value && !this.vehicleOptional;
+    if (tab === 2) return !this.form.get('vehicleId')!.value && !this.vehicleOptional;
+    return false;
   }
 
   chefLabel(): string {
