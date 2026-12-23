@@ -208,7 +208,7 @@ export const routes: Routes = [
     path: "dashboard/agency/administration",
     loadChildren: () =>
       import(
-        "./pages/dashboards/agency-dashboard/features/administration/administration.routes"
+        "./pages/dashboards/agency-dashboard/agency-administration/administration.routes"
       ).then((m) => m.ADMINISTRATION_ROUTES),
   },
 

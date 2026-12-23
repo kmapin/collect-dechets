@@ -41,7 +41,7 @@ export const PERMISSIONS_ONGLETS: OngletPermission[] = [
   { cle: 'contracts.view', label: 'Contrats', route: 'contracts' },
   // Libellé "Gérer les droits financiers" (pas "Rôles & droits") : il n'existe plus
   // d'onglet "Rôles & droits" dans le dashboard financier — déplacé vers Administration
-  // (voir agency-dashboard/features/administration/roles-access/). Cette clé reste utile
+  // (voir agency-dashboard/agency-administration/roles-access/). Cette clé reste utile
   // ici : c'est la même clé de gouvernance (roles.view) qui conditionne l'accès à cet
   // écran désormais externe, affichée dans ce tableau pour rester cohérente avec les
   // autres onglets plutôt que d'être retirée silencieusement.

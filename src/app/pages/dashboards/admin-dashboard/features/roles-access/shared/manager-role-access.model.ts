@@ -1,5 +1,5 @@
 import { FinancePermission, Role } from '../../../../financial-dashboard/models';
-import { AdministrationPermission } from '../../../../agency-dashboard/features/administration/models/administration-permission';
+import { AdministrationPermission } from '../../../../agency-dashboard/agency-administration/models/administration-permission';
 
 export const FINANCIAL_ROLE_BACKEND_VERS_FRONTEND: Record<string, Role> = {
   comptable: Role.COMPTABLE,

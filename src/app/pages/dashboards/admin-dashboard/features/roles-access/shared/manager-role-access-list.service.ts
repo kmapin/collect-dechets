@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { Admin } from '../../../../../../services/admin';
 import { FinancePermission } from '../../../../financial-dashboard/models';
-import { AdministrationPermission } from '../../../../agency-dashboard/features/administration/models/administration-permission';
+import { AdministrationPermission } from '../../../../agency-dashboard/agency-administration/models/administration-permission';
 import { FINANCIAL_ROLE_BACKEND_VERS_FRONTEND, ManagerRoleAccess } from './manager-role-access.model';
 
 /**

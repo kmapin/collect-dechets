@@ -30,13 +30,13 @@ export const FINANCIAL_DASHBOARD_ROUTES: Routes = [
       // accès notamment) sans dupliquer l'enregistrement.
       { provide: EXPORT_SERVICE, useClass: ExportClientService },
     ],
-    loadComponent: () => import('./features/shell/finance-layout/finance-layout').then(m => m.FinanceLayout),
+    loadComponent: () => import('./components/shell/finance-layout/finance-layout').then(m => m.FinanceLayout),
     children: [
       { path: '', redirectTo: 'statistiques', pathMatch: 'full' },
       {
         path: 'acces-refuse',
         loadComponent: () =>
-          import('./features/shell/finance-access-denied/finance-access-denied').then(m => m.FinanceAccessDenied),
+          import('./components/shell/finance-access-denied/finance-access-denied').then(m => m.FinanceAccessDenied),
         title: 'Accès restreint',
       },
       {
@@ -44,35 +44,35 @@ export const FINANCIAL_DASHBOARD_ROUTES: Routes = [
         canActivate: [financeAccessGuard, financePermissionGuard],
         data: { permissions: ['dashboard.view'] },
         loadComponent: () =>
-          import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent),
+          import('./components/dashboard/dashboard.component').then(m => m.DashboardComponent),
         title: 'Tableau de bord financier',
       },
       {
         path: 'payments',
         canActivate: [financeAccessGuard, financePermissionGuard],
         data: { permissions: ['payments.view'] },
-        loadComponent: () => import('./features/payments/payments.component').then(m => m.PaymentsComponent),
+        loadComponent: () => import('./components/payments/payments.component').then(m => m.PaymentsComponent),
         title: 'Paiements',
       },
       {
         path: 'withdrawals',
         canActivate: [financeAccessGuard, financePermissionGuard],
         data: { permissions: ['withdrawals.view'] },
-        loadComponent: () => import('./features/withdrawals/withdrawals.component').then(m => m.WithdrawalsComponent),
+        loadComponent: () => import('./components/withdrawals/withdrawals.component').then(m => m.WithdrawalsComponent),
         title: 'Retraits',
       },
       {
         path: 'clients',
         canActivate: [financeAccessGuard, financePermissionGuard],
         data: { permissions: ['clients.view'] },
-        loadComponent: () => import('./features/clients/client-list.component').then(m => m.ClientListComponent),
+        loadComponent: () => import('./components/clients/client-list.component').then(m => m.ClientListComponent),
         title: 'Abonnés',
       },
       {
         path: 'clients/:idClient',
         canActivate: [financeAccessGuard, financePermissionGuard],
         data: { permissions: ['clients.view'] },
-        loadComponent: () => import('./features/client-sheet/client-sheet.component').then(m => m.ClientSheetComponent),
+        loadComponent: () => import('./components/client-sheet/client-sheet.component').then(m => m.ClientSheetComponent),
         title: 'Fiche client',
       },
       {
@@ -80,14 +80,14 @@ export const FINANCIAL_DASHBOARD_ROUTES: Routes = [
         canActivate: [financeAccessGuard, financePermissionGuard],
         data: { permissions: ['monthly_tracking.view'] },
         loadComponent: () =>
-          import('./features/monthly-tracking/monthly-tracking.component').then(m => m.MonthlyTrackingComponent),
+          import('./components/monthly-tracking/monthly-tracking.component').then(m => m.MonthlyTrackingComponent),
         title: 'Suivi mensuel',
       },
       {
         path: 'statement',
         canActivate: [financeAccessGuard, financePermissionGuard],
         data: { permissions: ['statements.view'] },
-        loadComponent: () => import('./features/statement/statement.component').then(m => m.StatementComponent),
+        loadComponent: () => import('./components/statement/statement.component').then(m => m.StatementComponent),
         title: 'Relevé',
       },
       {
@@ -95,21 +95,21 @@ export const FINANCIAL_DASHBOARD_ROUTES: Routes = [
         canActivate: [financeAccessGuard, financePermissionGuard],
         data: { permissions: ['agent_payments.view'] },
         loadComponent: () =>
-          import('./features/agent-payment/agent-payment.component').then(m => m.AgentPaymentComponent),
+          import('./components/agent-payment/agent-payment.component').then(m => m.AgentPaymentComponent),
         title: 'Paiement agents',
       },
       {
         path: 'contracts',
         canActivate: [financeAccessGuard, financePermissionGuard],
         data: { permissions: ['contracts.view'] },
-        loadComponent: () => import('./features/contracts/contracts.component').then(m => m.ContractsComponent),
+        loadComponent: () => import('./components/contracts/contracts.component').then(m => m.ContractsComponent),
         title: 'Contrats',
       },
       {
         path: 'contracts/:contratId/redevances',
         canActivate: [financeAccessGuard, financePermissionGuard],
         data: { permissions: ['contracts.view'] },
-        loadComponent: () => import('./features/redevances/redevances.component').then(m => m.RedevancesComponent),
+        loadComponent: () => import('./components/redevances/redevances.component').then(m => m.RedevancesComponent),
         title: 'Redevances',
       },
       // Déplacé vers Administration -> Rôles et accès (gère désormais les droits

@@ -1,5 +1,5 @@
 import { FINANCIAL_DASHBOARD_ROUTES } from './financial-dashboard.routes';
-import { FINANCE_NAV_ITEMS } from './features/shell/finance-nav.config';
+import { FINANCE_NAV_ITEMS } from './components/shell/finance-nav.config';
 
 describe('FINANCIAL_DASHBOARD_ROUTES (navigation financial-dashboard après déplacement de roles-admin)', () => {
   const enfants = FINANCIAL_DASHBOARD_ROUTES[0].children ?? [];

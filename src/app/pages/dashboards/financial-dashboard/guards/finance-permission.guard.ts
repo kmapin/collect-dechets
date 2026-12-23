@@ -2,7 +2,7 @@ import { inject } from '@angular/core';
 import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
 import { map, take } from 'rxjs/operators';
 import { aLaPermission, FinancePermission } from '../models';
-import { FINANCE_NAV_ITEMS } from '../features/shell/finance-nav.config';
+import { FINANCE_NAV_ITEMS } from '../components/shell/finance-nav.config';
 import { SESSION_SERVICE } from '../data-access/tokens/session.token';
 
 

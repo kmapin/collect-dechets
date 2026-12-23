@@ -36,7 +36,7 @@ const FILTERS_DEFAULTS = { recherche: '', filtreAgence: '' };
 
 /**
  * Onglet "Droits financiers" du dashboard super_admin — pendant plateforme entière des
- * sections 1-4 de agency-dashboard/features/administration/roles-access/roles-access.ts
+ * sections 1-4 de agency-dashboard/agency-administration/roles-access/roles-access.ts
  * (Rôle attribué, Accès au module financier, Accès aux onglets, Droits financiers
  * détaillés), personnel = managers de toutes agences. Séparé de l'onglet Permissions
  * Administration (même scission que côté agence : roles-access vs administration-

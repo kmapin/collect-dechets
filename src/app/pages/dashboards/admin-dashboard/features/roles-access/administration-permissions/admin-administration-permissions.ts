@@ -13,7 +13,7 @@ import {
   GROUPES_DROITS_ADMINISTRATION,
   PERMISSIONS_GOUVERNANCE,
   aLaPermissionAdministration,
-} from '../../../../agency-dashboard/features/administration/models/administration-permission';
+} from '../../../../agency-dashboard/agency-administration/models/administration-permission';
 import { ManagerRoleAccess, agencesDesManagers, filtrerManagers } from '../shared/manager-role-access.model';
 import { ManagerRoleAccessListService } from '../shared/manager-role-access-list.service';
 import { ResetFiltersButtonComponent } from '../../../../financial-dashboard/shared/filters/reset-filters-button/reset-filters-button.component';
@@ -24,7 +24,7 @@ const FILTERS_DEFAULTS = { recherche: '', filtreAgence: '' };
 
 /**
  * Onglet "Permissions Administration" du dashboard super_admin — pendant plateforme
- * entière de agency-dashboard/features/administration/administration-permissions/, mais
+ * entière de agency-dashboard/agency-administration/administration-permissions/, mais
  * personnel = managers de toutes agences (même liste source que l'onglet Droits
  * financiers, voir ManagerRoleAccessListService — pas de duplication de chargement).
  */
