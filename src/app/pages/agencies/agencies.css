@@ -273,170 +273,18 @@
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.1);
 }
 
-/* ── Cartes ──────────────────────────────────────────────────────────── */
+/* ── Résultats (la carte : shared/agency-card) ───────────────────────── */
 .ag-results {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 20px;
 }
 
-.ag-card {
-  display: flex;
-  flex-direction: column;
+/* Vue liste : toutes les lignes ont la hauteur de la plus haute. */
+.ag-results--list {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 1fr;
   gap: 14px;
-  min-width: 0;
-  padding: 20px;
-  background: var(--white);
-  border: 1px solid #eef0f3;
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
-}
-
-.ag-card:hover {
-  border-color: color-mix(in srgb, var(--primary-color) 35%, transparent);
-  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
-  transform: translateY(-2px);
-}
-
-.ag-card--subscribed {
-  border-color: color-mix(in srgb, var(--secondary-color) 45%, transparent);
-}
-
-.ag-card__head {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.ag-avatar {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  color: var(--white);
-  font-size: 1rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.ag-card__title {
-  flex: 1;
-  min-width: 0;
-}
-
-.ag-card__title h3 {
-  margin: 0 0 4px;
-  font-size: 1.05rem;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.ag-card__title h3 a {
-  color: var(--text-primary);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-
-.ag-card__title h3 a:hover {
-  color: var(--primary-color);
-}
-
-.ag-rating {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.ag-rating__stars {
-  display: inline-flex;
-  color: #f59e0b;
-}
-
-.ag-rating__stars .material-icons {
-  font-size: 16px;
-}
-
-.ag-rating__value {
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.ag-rating__none {
-  font-style: italic;
-  color: #94a3b8;
-}
-
-.ag-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: #dcfce7;
-  color: #15803d;
-  font-size: 0.72rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.ag-badge .material-icons {
-  font-size: 14px;
-}
-
-.ag-card__desc {
-  margin: 0;
-  min-height: 2.9em; /* 2 lignes : cartes de même hauteur même sans description */
-  color: var(--text-secondary);
-  font-size: 0.88rem;
-  line-height: 1.45;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.ag-card__desc--empty {
-  color: #94a3b8;
-  font-style: italic;
-}
-
-.ag-card__meta {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ag-card__meta li {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  min-width: 0;
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-  line-height: 1.35;
-}
-
-.ag-card__meta .material-icons {
-  flex-shrink: 0;
-  font-size: 17px;
-  color: #94a3b8;
-}
-
-.ag-card__actions {
-  display: flex;
-  margin-top: auto;
-  padding-top: 14px;
-  border-top: 1px solid #f1f5f9;
 }
 
 .ag-btn {
@@ -444,7 +292,6 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  width: 100%;
   height: 42px;
   padding: 0 16px;
   border: 0;
@@ -454,97 +301,15 @@
   font: inherit;
   font-size: 0.9rem;
   font-weight: 600;
-  text-decoration: none;
   cursor: pointer;
-  transition: background 0.15s ease;
 }
 
 .ag-btn .material-icons {
   font-size: 18px;
-  transition: transform 0.15s ease;
 }
 
 .ag-btn:hover {
   background: color-mix(in srgb, var(--primary-color) 85%, black);
-  color: var(--white);
-}
-
-.ag-btn:hover .material-icons {
-  transform: translateX(2px);
-}
-
-/* ── Vue liste ───────────────────────────────────────────────────────── */
-/* Toutes les lignes ont la même hauteur : grid-auto-rows: 1fr aligne chaque ligne
-   sur la plus haute, et les contenus sont bornés (nom sur 1 ligne, description et
-   adresse sur 2) pour que cette hauteur reste compacte. */
-.ag-results--list {
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: 1fr;
-  gap: 14px;
-}
-
-.ag-results--list .ag-card {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(220px, 1.1fr) minmax(0, 1.4fr) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 20px;
-  min-height: 96px;
-  padding: 16px 20px;
-}
-
-.ag-results--list .ag-card__head {
-  align-items: center;
-}
-
-.ag-results--list .ag-card__title h3 {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ag-results--list .ag-card__title h3 a {
-  overflow-wrap: normal;
-}
-
-.ag-results--list .ag-rating {
-  flex-wrap: nowrap;
-  white-space: nowrap;
-}
-
-.ag-results--list .ag-card__meta li span {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* « Mon agence » posé sur le bord supérieur de la carte : il ne prend plus de
-   place à côté du nom (qui passait sinon sur 2 lignes et grandissait la ligne). */
-.ag-results--list .ag-badge {
-  position: absolute;
-  top: -10px;
-  left: 20px;
-  box-shadow: 0 0 0 3px var(--light-gray);
-}
-
-.ag-results--list .ag-card:hover {
-  transform: none;
-}
-
-.ag-results--list .ag-card__desc {
-  min-height: 0;
-}
-
-.ag-results--list .ag-card__actions {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.ag-results--list .ag-btn {
-  width: auto;
-  white-space: nowrap;
 }
 
 /* ── Aucun résultat ──────────────────────────────────────────────────── */
@@ -586,21 +351,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .ag-results--list .ag-card {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .ag-results--list .ag-card__desc,
-  .ag-results--list .ag-card__meta {
-    grid-column: 1 / -1;
-  }
-
-  .ag-results--list .ag-card__actions {
-    grid-column: 1 / -1;
-  }
-
-  .ag-results--list .ag-btn {
-    width: 100%;
+  .ag-results.ag-results--list {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -677,9 +429,5 @@
   .ag-results {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
-  }
-
-  .ag-card {
-    padding: 16px;
   }
 }

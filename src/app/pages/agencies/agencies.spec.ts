@@ -1,29 +1,11 @@
 import { Agencies } from './agencies';
 
-// Helpers de présentation purs : testés sans TestBed (aucune dépendance utilisée).
+// Helpers de la page (la carte elle-même est testée dans shared/agency-card).
 function make(): Agencies {
   return Object.create(Agencies.prototype) as Agencies;
 }
 
-describe('Agencies — présentation des cartes', () => {
-  it("formatAddress n'affiche que les niveaux renseignés, sans « - »", () => {
-    const c = make();
-    expect(c.formatAddress({ address: { city: 'Koudougou', sector: 'Secteur 1', neighborhood: '' } } as any))
-      .toBe('Secteur 1, Koudougou');
-    expect(c.formatAddress({ address: { city: 'Ouagadougou', sector: '-', neighborhood: 'Wemtenga' } } as any))
-      .toBe('Wemtenga, Ouagadougou');
-    expect(c.formatAddress({ address: {} } as any)).toBe('');
-    expect(c.formatAddress({} as any)).toBe('');
-  });
-
-  it('starIcons renvoie 5 étoiles pleines / demi / vides', () => {
-    const c = make();
-    expect(c.starIcons(4.5)).toEqual(['star', 'star', 'star', 'star', 'star_half']);
-    expect(c.starIcons(3)).toEqual(['star', 'star', 'star', 'star_border', 'star_border']);
-    expect(c.starIcons(null)).toEqual(Array(5).fill('star_border'));
-    expect(c.starIcons(9)).toEqual(Array(5).fill('star'));
-  });
-
+describe('Agencies — page annuaire', () => {
   it("isSubscribed reconnaît l'agence de l'abonné ou du manager", () => {
     const c = make();
     c.currentUser = { subscribedAgencyId: 'a1' };

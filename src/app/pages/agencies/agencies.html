@@ -127,62 +127,12 @@
     @if (filteredAgencies.length) {
       <div class="ag-results" [class.ag-results--list]="viewMode === 'list'">
         @for (agency of filteredAgencies; track agency._id) {
-          <article class="ag-card" [class.ag-card--subscribed]="isSubscribed(agency)">
-            <div class="ag-card__head">
-              <span class="ag-avatar" [style.background]="avatarColor(agency._id)" aria-hidden="true">
-                {{ initials(agency.name) }}
-              </span>
-              <div class="ag-card__title">
-                <h3>
-                  <a [routerLink]="['/agencies', agency._id]" [title]="agency.name">{{ agency.name }}</a>
-                </h3>
-                <div class="ag-rating">
-                  @if (agency.rating) {
-                    <span class="ag-rating__stars" [attr.aria-label]="'Note ' + (agency.rating | number: '1.1-1') + ' sur 5'">
-                      @for (icon of starIcons(agency.rating); track $index) {
-                        <i class="material-icons" aria-hidden="true">{{ icon }}</i>
-                      }
-                    </span>
-                    <span class="ag-rating__value">{{ agency.rating | number: '1.1-1' }}</span>
-                    @if (agency.ratingsCount) {
-                      <span class="ag-rating__count">({{ plural(agency.ratingsCount, 'avis', 'avis') }})</span>
-                    }
-                  } @else {
-                    <span class="ag-rating__none">Pas encore d'avis</span>
-                  }
-                </div>
-              </div>
-              @if (isSubscribed(agency)) {
-                <span class="ag-badge" title="Vous êtes abonné(e) à cette agence">
-                  <i class="material-icons" aria-hidden="true">verified</i>Mon agence
-                </span>
-              }
-            </div>
-
-            <p class="ag-card__desc" [class.ag-card__desc--empty]="!agency.agencyDescription">
-              {{ agency.agencyDescription || 'Aucune description fournie par l\'agence.' }}
-            </p>
-
-            <ul class="ag-card__meta">
-              <li>
-                <i class="material-icons" aria-hidden="true">location_on</i>
-                <span>{{ formatAddress(agency) || 'Adresse non renseignée' }}</span>
-              </li>
-              @if (canSeeClientCount(agency)) {
-                <li>
-                  <i class="material-icons" aria-hidden="true">people</i>
-                  <span>{{ plural(agency.totalClients ?? 0, 'client', 'clients') }}</span>
-                </li>
-              }
-            </ul>
-
-            <div class="ag-card__actions">
-              <a class="ag-btn" [routerLink]="['/agencies', agency._id]">
-                Voir l'agence
-                <i class="material-icons" aria-hidden="true">arrow_forward</i>
-              </a>
-            </div>
-          </article>
+          <app-agency-card
+            [agency]="agency"
+            [subscribed]="isSubscribed(agency)"
+            [showClientCount]="canSeeClientCount(agency)"
+            [layout]="viewMode === 'list' ? 'list' : 'grid'"
+          />
         }
       </div>
     } @else {

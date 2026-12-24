@@ -1,0 +1,56 @@
+<article class="agc" [class.agc--subscribed]="subscribed">
+  <div class="agc__head">
+    <span class="agc__avatar" [style.background]="avatarColor(agency._id)" aria-hidden="true">
+      {{ initials(agency.name) }}
+    </span>
+    <div class="agc__title">
+      <h3>
+        <a [routerLink]="['/agencies', agency._id]" [title]="agency.name">{{ agency.name }}</a>
+      </h3>
+      <div class="agc__rating">
+        @if (agency.rating) {
+          <span class="agc__stars" [attr.aria-label]="'Note ' + (agency.rating | number: '1.1-1') + ' sur 5'">
+            @for (icon of stars; track $index) {
+              <i class="material-icons" aria-hidden="true">{{ icon }}</i>
+            }
+          </span>
+          <span class="agc__rating-value">{{ agency.rating | number: '1.1-1' }}</span>
+          @if (agency.ratingsCount) {
+            <span>({{ plural(agency.ratingsCount, 'avis', 'avis') }})</span>
+          }
+        } @else {
+          <span class="agc__rating-none">Pas encore d'avis</span>
+        }
+      </div>
+    </div>
+    @if (subscribed) {
+      <span class="agc__badge" title="Vous êtes abonné(e) à cette agence">
+        <i class="material-icons" aria-hidden="true">verified</i>Mon agence
+      </span>
+    }
+  </div>
+
+  <p class="agc__desc" [class.agc__desc--empty]="!agency.agencyDescription">
+    {{ agency.agencyDescription || "Aucune description fournie par l'agence." }}
+  </p>
+
+  <ul class="agc__meta">
+    <li>
+      <i class="material-icons" aria-hidden="true">location_on</i>
+      <span>{{ address || 'Adresse non renseignée' }}</span>
+    </li>
+    @if (showClientCount) {
+      <li>
+        <i class="material-icons" aria-hidden="true">people</i>
+        <span>{{ plural(agency.totalClients ?? 0, 'client', 'clients') }}</span>
+      </li>
+    }
+  </ul>
+
+  <div class="agc__actions">
+    <a class="agc__btn" [routerLink]="['/agencies', agency._id]">
+      Voir l'agence
+      <i class="material-icons" aria-hidden="true">arrow_forward</i>
+    </a>
+  </div>
+</article>

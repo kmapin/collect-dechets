@@ -1,5 +1,4 @@
 import { Component, OnInit } from '@angular/core';
-import { DecimalPipe } from '@angular/common';
 
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -10,14 +9,12 @@ import { catchError } from 'rxjs/operators';
 import { Arrondissement, City, Quartier, Sector } from '../../models/countries-org.model';
 import { TerritoryHttpService } from '../../services/territory-http.service';
 import { AuthService } from '../../services/auth.service';
-import { PaginatorModule } from 'primeng/paginator';
-import { MatIconModule } from '@angular/material/icon';
 import { TerritorySelectComponent, toTerritoryOptions } from '../../shared/territory-select/territory-select';
-import { chatAvatarColor, chatInitials } from '../../shared/chat-format.util';
+import { AgencyCardComponent } from '../../shared/agency-card/agency-card';
 
 @Component({
   selector: 'app-agencies',
-  imports: [RouterModule, FormsModule, PaginatorModule, MatIconModule, TerritorySelectComponent, DecimalPipe],
+  imports: [RouterModule, FormsModule, TerritorySelectComponent, AgencyCardComponent],
   templateUrl: './agencies.html',
   styleUrl: './agencies.css'
 })
@@ -312,25 +309,7 @@ applyFilters(): void {
     return Array(Math.floor(rating)).fill(0);
   }
 
-  // ── Présentation des cartes ──────────────────────────────────────────────
-  readonly initials = chatInitials;
-  readonly avatarColor = chatAvatarColor;
-
-  /** 5 icônes d'étoile (pleine / demi / vide) pour une note sur 5. */
-  starIcons(rating: number | null | undefined): string[] {
-    const r = Math.max(0, Math.min(5, Number(rating) || 0));
-    return [0, 1, 2, 3, 4].map((i) => (r >= i + 1 ? 'star' : r >= i + 0.5 ? 'star_half' : 'star_border'));
-  }
-
-  /** Adresse lisible : seuls les niveaux renseignés, sans « - » de remplissage. */
-  formatAddress(agency: Agency): string {
-    const a: any = agency?.address || {};
-    const parts = [a.neighborhood, a.sector, a.arrondissement, a.city]
-      .map((p) => (typeof p === 'string' ? p.trim() : ''))
-      .filter((p) => p && p !== '-');
-    return [...new Set(parts)].join(', ');
-  }
-
+  // ── Présentation (la carte elle-même : shared/agency-card) ──────────────
   isSubscribed(agency: Agency): boolean {
     const id = agency?._id;
     return !!id && (this.currentUser?.subscribedAgencyId === id || this.currentUser?.agencyId === id);
