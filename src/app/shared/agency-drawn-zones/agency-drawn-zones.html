@@ -46,7 +46,7 @@
             <li [class.active]="selected() === i">
               <span class="adz-dot" [style.background]="color(i)"></span>
               @if (editable) {
-                <input type="text" [ngModel]="zone.name" (ngModelChange)="rename(i, $event)" [maxlength]="maxName"
+                <input autocomplete="no-autofill" type="text" [ngModel]="zone.name" (ngModelChange)="rename(i, $event)" [maxlength]="maxName"
                   aria-label="Nom de la zone" />
               } @else {
                 <span class="adz-name">{{ zone.name }}</span>

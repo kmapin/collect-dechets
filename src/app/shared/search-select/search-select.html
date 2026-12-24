@@ -35,7 +35,7 @@
         [placeholder]="searchPlaceholder"
         [attr.aria-label]="searchPlaceholder"
         [attr.aria-controls]="listId"
-        autocomplete="off"
+        autocomplete="select-search"
         (keydown)="onSearchKeydown($event)"
       />
       @if (search) {

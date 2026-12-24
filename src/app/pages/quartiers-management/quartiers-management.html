@@ -34,7 +34,7 @@
     <ng-container *ngIf="!isLoading && !erreur">
       <div class="qm-search">
         <i class="material-icons">search</i>
-        <input type="text" placeholder="Rechercher un quartier, secteur, arrondissement, ville..." [(ngModel)]="search" (ngModelChange)="filterer()" />
+        <input autocomplete="no-autofill" type="text" placeholder="Rechercher un quartier, secteur, arrondissement, ville..." [(ngModel)]="search" (ngModelChange)="filterer()" />
       </div>
 
       <div class="qm-table-wrap">

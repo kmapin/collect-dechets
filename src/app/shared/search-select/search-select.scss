@@ -54,28 +54,43 @@
 }
 
 // Champs de formulaire (même gabarit que .form-group select / territory-select « form »).
+// Gabarit commun des champs : variables --field-* de styles.scss.
 :host(.ss-host--form) {
-  --_ss-h: 56px;
-  --_ss-r: 12px;
-  --_ss-fs: 1rem;
+  --_ss-h: var(--field-height, 48px);
+  --_ss-r: var(--field-radius, 10px);
+  --_ss-fs: var(--field-font-size, 0.95rem);
   display: block;
   width: 100%;
 
   .ss-trigger {
-    padding: 0 12px 0 16px;
-    border: 2px solid var(--medium-gray, #e2e8f0);
+    padding: 0 12px 0 var(--field-padding-x, 14px);
+    border: var(--field-border-width, 1px) solid var(--field-border-color, #d1d5db);
+    background-color: var(--field-bg, #fff);
+    color: var(--field-color, #212121);
     font-family: 'Inter', sans-serif;
+
+    &:hover:not(:disabled) {
+      border-color: var(--field-border-hover, #9ca3af);
+    }
+
+    &:disabled {
+      background-color: var(--field-disabled-bg, #f3f4f6);
+    }
+  }
+
+  .ss-trigger--placeholder .ss-label {
+    color: var(--field-placeholder, #9ca3af);
   }
 
   .ss-trigger:focus-visible {
-    border-color: var(--primary-color, #3b82f6);
-    box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.1);
+    border-color: var(--field-focus-color, #3b82f6);
+    box-shadow: var(--field-focus-ring, 0 0 0 3px rgba(59, 130, 246, 0.15));
   }
 }
 
 :host(.ss-host--form.ss-host--open) .ss-trigger {
-  border-color: var(--primary-color, #3b82f6);
-  box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.1);
+  border-color: var(--field-focus-color, #3b82f6);
+  box-shadow: var(--field-focus-ring, 0 0 0 3px rgba(59, 130, 246, 0.15));
 }
 
 :host(.ng-invalid.ng-touched) .ss-trigger {

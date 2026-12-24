@@ -206,15 +206,15 @@
 .form-group-modern textarea,
 .form-control {
   width: 100%;
-  height: 44px;
-  padding: 0 12px;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: #fff;
+  min-height: var(--field-height);
+  padding: var(--field-padding-y) var(--field-padding-x);
+  border: var(--field-border-width) solid var(--field-border-color);
+  border-radius: var(--field-radius);
+  background-color: var(--field-bg);
+  color: var(--field-color);
   font-family: 'Inter', sans-serif;
-  font-size: 0.92rem;
-  color: #0f172a;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  font-size: var(--field-font-size);
+  transition: var(--field-transition);
 }
 
 .form-group-modern textarea,
@@ -230,8 +230,8 @@ textarea.form-control {
 .form-group-modern textarea:focus,
 .form-control:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: var(--field-focus-color);
+  box-shadow: var(--field-focus-ring);
 }
 
 .required { color: #dc2626; }

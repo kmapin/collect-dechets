@@ -515,7 +515,7 @@
             <div class="sec-filters">
               <div class="sec-search">
                 <mat-icon>search</mat-icon>
-                <input type="text" placeholder="Client, lieu de collecte…" [ngModel]="collecteSearch()" (ngModelChange)="onCollecteSearchChange($event)" />
+                <input autocomplete="no-autofill" type="text" placeholder="Client, lieu de collecte…" [ngModel]="collecteSearch()" (ngModelChange)="onCollecteSearchChange($event)" />
               </div>
               <div class="sec-filter-pills" role="tablist" aria-label="Filtrer par statut">
                 <button type="button" [class.active]="collecteStatusFilter() === 'all'" (click)="changeCollecteStatusFilter('all')">Toutes</button>

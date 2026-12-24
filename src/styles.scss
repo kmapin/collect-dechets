@@ -152,6 +152,26 @@ select:not(.p-inputtext):focus {
   --surface-800: #1f2937;
   --surface-900: #111827;
   --message-send: #5ebe9a;
+
+  /* Gabarit unique des champs de formulaire (input, select, textarea, territory-select
+     et search-select en mode « form ») : toute page doit passer par ces variables
+     plutôt que redéfinir hauteur, bordure ou rayon, pour qu'un même formulaire n'ait
+     jamais deux styles de champ. */
+  --field-height: 48px;
+  --field-padding-y: 12px;
+  --field-padding-x: 14px;
+  --field-border-width: 1px;
+  --field-border-color: var(--surface-300);
+  --field-border-hover: var(--surface-400);
+  --field-radius: 10px;
+  --field-font-size: 0.95rem;
+  --field-bg: #ffffff;
+  --field-color: var(--text-primary);
+  --field-placeholder: var(--surface-400);
+  --field-focus-color: var(--primary-color);
+  --field-focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  --field-disabled-bg: var(--surface-100);
+  --field-transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 
 * {
@@ -454,18 +474,39 @@ body.signalement-drawer-open .card {
 
 .form-control {
   width: 100%;
-  padding: 16px;
-  border: 2px solid var(--medium-gray);
-  border-radius: 12px;
+  min-height: var(--field-height);
+  padding: var(--field-padding-y) var(--field-padding-x);
+  border: var(--field-border-width) solid var(--field-border-color);
+  border-radius: var(--field-radius);
+  background-color: var(--field-bg);
+  color: var(--field-color);
   font-family: 'Inter', sans-serif;
-  font-size: 1rem;
-  transition: all 0.3s ease;
+  font-size: var(--field-font-size);
+  transition: var(--field-transition);
+}
+
+.form-control::placeholder {
+  color: var(--field-placeholder);
+}
+
+.form-control:hover:not(:disabled):not(:focus) {
+  border-color: var(--field-border-hover);
 }
 
 .form-control:focus {
   outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.1);
+  border-color: var(--field-focus-color);
+  box-shadow: var(--field-focus-ring);
+}
+
+.form-control:disabled {
+  background-color: var(--field-disabled-bg);
+  cursor: not-allowed;
+}
+
+textarea.form-control {
+  min-height: 88px;
+  resize: vertical;
 }
 
 .form-label {

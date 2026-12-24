@@ -33,7 +33,7 @@
     @if (!isLoading && !erreur) {
       <div class="sl-search">
         <i class="material-icons">search</i>
-        <input type="text" placeholder="Rechercher un lieu..." [ngModel]="search" (ngModelChange)="search = $event; filterer()" />
+        <input autocomplete="no-autofill" type="text" placeholder="Rechercher un lieu..." [ngModel]="search" (ngModelChange)="search = $event; filterer()" />
       </div>
 
       @if (filteredLocations.length) {
@@ -115,7 +115,7 @@
             <div class="sl-form-row">
               <div class="sl-form-group">
                 <label for="sl-name">Nom du lieu *</label>
-                <input id="sl-name" type="text" placeholder="ex. Boutique centre-ville" [ngModel]="form.name" (ngModelChange)="setField('name', $event)" />
+                <input autocomplete="no-autofill" id="sl-name" type="text" placeholder="ex. Boutique centre-ville" [ngModel]="form.name" (ngModelChange)="setField('name', $event)" />
               </div>
               <div class="sl-form-group">
                 <label for="sl-type">Type de lieu *</label>
@@ -198,21 +198,21 @@
             <div class="sl-form-row">
               <div class="sl-form-group">
                 <label for="sl-street">Rue (optionnel)</label>
-                <input id="sl-street" type="text" [ngModel]="form.street" (ngModelChange)="setField('street', $event)" />
+                <input autocomplete="no-autofill" id="sl-street" type="text" [ngModel]="form.street" (ngModelChange)="setField('street', $event)" />
               </div>
               <div class="sl-form-group">
                 <label for="sl-doorNumber">Numéro de porte (optionnel)</label>
-                <input id="sl-doorNumber" type="text" [ngModel]="form.doorNumber" (ngModelChange)="setField('doorNumber', $event)" />
+                <input autocomplete="no-autofill" id="sl-doorNumber" type="text" [ngModel]="form.doorNumber" (ngModelChange)="setField('doorNumber', $event)" />
               </div>
             </div>
             <div class="sl-form-row">
               <div class="sl-form-group">
                 <label for="sl-doorColor">Couleur de porte (optionnel)</label>
-                <input id="sl-doorColor" type="text" [ngModel]="form.doorColor" (ngModelChange)="setField('doorColor', $event)" />
+                <input autocomplete="no-autofill" id="sl-doorColor" type="text" [ngModel]="form.doorColor" (ngModelChange)="setField('doorColor', $event)" />
               </div>
               <div class="sl-form-group">
                 <label for="sl-postalCode">Code postal (optionnel)</label>
-                <input id="sl-postalCode" type="text" [ngModel]="form.postalCode" (ngModelChange)="setField('postalCode', $event)" />
+                <input autocomplete="no-autofill" id="sl-postalCode" type="text" [ngModel]="form.postalCode" (ngModelChange)="setField('postalCode', $event)" />
               </div>
             </div>
             <div class="sl-form-group">

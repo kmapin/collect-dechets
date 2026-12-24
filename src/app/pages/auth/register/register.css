@@ -182,6 +182,7 @@
 }
 
 .account-type-card {
+  position: relative;
   display: flex;
   width: 100%;
   min-height: 176px;
@@ -200,10 +201,32 @@
   border-color: var(--primary-color);
 }
 
+/* Sélection : fond teinté clair + coche, plutôt qu'un dégradé plein sur lequel
+   la description grise devenait illisible. */
 .account-type-option.selected .account-type-card {
   border-color: var(--primary-color);
-  background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+  background: color-mix(in srgb, var(--primary-color) 7%, var(--white));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 14%, transparent);
+}
+
+.account-type-option.selected .account-type-card::after {
+  content: "✓";
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary-color);
   color: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 22px;
+  text-align: center;
+}
+
+.account-type-option.selected .account-type-title {
+  color: var(--primary-color);
 }
 
 .account-type-option input:focus-visible + .account-type-card {
@@ -315,21 +338,21 @@
 
 .form-control {
   width: 100%;
-  min-height: 48px;
-  padding: 12px 14px;
-  border: 1px solid var(--medium-gray);
-  border-radius: 8px;
-  background: var(--white);
-  color: var(--text-primary);
-  font-family: inherit;
-  font-size: 1rem;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  min-height: var(--field-height);
+  padding: var(--field-padding-y) var(--field-padding-x);
+  border: var(--field-border-width) solid var(--field-border-color);
+  border-radius: var(--field-radius);
+  background-color: var(--field-bg);
+  color: var(--field-color);
+  font-family: 'Inter', sans-serif;
+  font-size: var(--field-font-size);
+  transition: var(--field-transition);
 }
 
 .form-control:focus {
   outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 14%, transparent);
+  border-color: var(--field-focus-color);
+  box-shadow: var(--field-focus-ring);
 }
 
 .form-control:disabled {
@@ -642,8 +665,51 @@ app-territory-select {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .account-types {
+    gap: 12px;
+  }
+
+  /* Mobile : icône à gauche, texte à droite — deux cartes compactes au lieu de
+     deux grands blocs centrés. */
   .account-type-card {
-    min-height: 150px;
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 14px;
+    row-gap: 2px;
+    align-items: center;
+    justify-content: stretch;
+    min-height: 0;
+    padding: 14px 40px 14px 14px;
+    text-align: left;
+  }
+
+  .account-type-card > i {
+    grid-row: 1 / span 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--primary-color) 10%, var(--white));
+    font-size: 24px;
+  }
+
+  .account-type-title {
+    margin: 0;
+    font-size: 1rem;
+  }
+
+  .account-type-description {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .account-type-option.selected .account-type-card::after {
+    top: 50%;
+    right: 12px;
+    transform: translateY(-50%);
   }
 
   .step-navigation {

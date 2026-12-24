@@ -67,20 +67,23 @@
 .form-group select,
 .form-group textarea {
   width: 100%;
-  padding: 16px;
-  border: 2px solid var(--medium-gray);
-  border-radius: 12px;
-  font-family: "Inter", sans-serif;
-  font-size: 1rem;
-  transition: all 0.3s ease;
+  min-height: var(--field-height);
+  padding: var(--field-padding-y) var(--field-padding-x);
+  border: var(--field-border-width) solid var(--field-border-color);
+  border-radius: var(--field-radius);
+  background-color: var(--field-bg);
+  color: var(--field-color);
+  font-family: 'Inter', sans-serif;
+  font-size: var(--field-font-size);
+  transition: var(--field-transition);
 }
 
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.1);
+  border-color: var(--field-focus-color);
+  box-shadow: var(--field-focus-ring);
 }
 
 .form-group textarea {

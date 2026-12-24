@@ -24,6 +24,7 @@
       [placeholder]="selectedOptions.length ? '' : placeholder"
       [(ngModel)]="search"
       [disabled]="disabled"
+      autocomplete="multi-select-search"
       (focus)="openDropdown()"
       (blur)="closeDropdown()"
     />

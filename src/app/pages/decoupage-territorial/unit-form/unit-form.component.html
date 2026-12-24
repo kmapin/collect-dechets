@@ -89,7 +89,7 @@
 
       <div class="form-field">
         <label>Nom de l'unité <span class="required">*</span></label>
-        <input
+        <input autocomplete="no-autofill"
           type="text"
           [value]="name()"
           (input)="name.set($any($event.target).value)"

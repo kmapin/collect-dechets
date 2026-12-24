@@ -1942,12 +1942,15 @@ input.filter-select {
 .form-group textarea,
 .form-input {
   width: 100%;
-  padding: 16px;
-  border: 2px solid var(--medium-gray);
-  border-radius: 12px;
-  font-family: "Inter", sans-serif;
-  font-size: 1rem;
-  transition: all 0.3s ease;
+  min-height: var(--field-height);
+  padding: var(--field-padding-y) var(--field-padding-x);
+  border: var(--field-border-width) solid var(--field-border-color);
+  border-radius: var(--field-radius);
+  background-color: var(--field-bg);
+  color: var(--field-color);
+  font-family: 'Inter', sans-serif;
+  font-size: var(--field-font-size);
+  transition: var(--field-transition);
 }
 
 
@@ -1958,21 +1961,23 @@ input.filter-select {
   margin-top: 16px;
 }
 
+// Même gabarit que les autres champs du formulaire (variables --field-*).
 ::ng-deep .agent-address-section .ts-input {
-  padding: 16px 30px 16px 16px !important;
-  border: 2px solid var(--medium-gray) !important;
-  border-radius: 12px !important;
+  min-height: var(--field-height) !important;
+  padding: var(--field-padding-y) 36px var(--field-padding-y) var(--field-padding-x) !important;
+  border: var(--field-border-width) solid var(--field-border-color) !important;
+  border-radius: var(--field-radius) !important;
   font-family: "Inter", sans-serif !important;
-  font-size: 1rem !important;
+  font-size: var(--field-font-size) !important;
 
   &:focus {
-    border-color: var(--primary-color) !important;
-    box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.1) !important;
+    border-color: var(--field-focus-color) !important;
+    box-shadow: var(--field-focus-ring) !important;
   }
 
   &--disabled,
   &:disabled {
-    background: var(--light-gray, #f3f4f6) !important;
+    background: var(--field-disabled-bg) !important;
   }
 }
 
@@ -2004,8 +2009,8 @@ input.filter-select {
 .form-group textarea:focus,
 .form-input:focus {
   outline: none;
-  border-color: var(--primary-color);
-  box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.1);
+  border-color: var(--field-focus-color);
+  box-shadow: var(--field-focus-ring);
 }
 
 .recipients-checkboxes {

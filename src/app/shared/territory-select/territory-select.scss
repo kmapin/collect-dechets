@@ -18,17 +18,40 @@
     border-color: #3b82f6;
   }
 
+  // Gabarit commun des champs (variables --field-* de styles.scss).
   &--form {
-    padding: 16px 40px 16px 16px;
-    border-color: var(--medium-gray);
-    border-radius: 12px;
+    min-height: var(--field-height, 48px);
+    padding: var(--field-padding-y, 12px) 36px var(--field-padding-y, 12px) var(--field-padding-x, 14px);
+    border: var(--field-border-width, 1px) solid var(--field-border-color, #d1d5db);
+    border-radius: var(--field-radius, 10px);
+    background-color: var(--field-bg, #fff);
+    color: var(--field-color, #212121);
     font-family: 'Inter', sans-serif;
-    font-size: 1rem;
-    transition: all 0.3s ease;
+    font-size: var(--field-font-size, 0.95rem);
+    transition: var(--field-transition, border-color 0.15s ease, box-shadow 0.15s ease);
+
+    &::placeholder {
+      color: var(--field-placeholder, #9ca3af);
+    }
+
+    // Valeur choisie : affichée via le placeholder (le champ sert à la recherche),
+    // donc en couleur de texte normale — sinon elle ressemble à un champ vide.
+    &.ts-input--has-value::placeholder {
+      color: var(--field-color, #212121);
+    }
+
+    &:hover:not(:disabled):not(:focus) {
+      border-color: var(--field-border-hover, #9ca3af);
+    }
 
     &:focus {
-      border-color: var(--primary-color);
-      box-shadow: 0 0 0 3px rgba(0, 188, 212, 0.1);
+      border-color: var(--field-focus-color, #3b82f6);
+      box-shadow: var(--field-focus-ring, 0 0 0 3px rgba(59, 130, 246, 0.15));
+    }
+
+    &.ts-input--disabled,
+    &:disabled {
+      background-color: var(--field-disabled-bg, #f3f4f6);
     }
   }
 
