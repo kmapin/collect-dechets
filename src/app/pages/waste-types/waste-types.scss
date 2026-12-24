@@ -34,7 +34,8 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 20px;
-  align-items: start;
+  // Cartes d'une même rangée à la même hauteur (stretch, valeur par défaut de la grille).
+  align-items: stretch;
 }
 
 .wt-card {
@@ -176,6 +177,8 @@
 }
 
 .wt-card__tips {
+  // Bloc « Conseils » calé en bas de la carte : les fins de cartes restent alignées.
+  margin-top: auto;
   padding: 14px 16px;
   border: 0;
   border-radius: 12px;
