@@ -120,6 +120,23 @@ export interface MunicipalityStatistics {
   monthlyClientPercentage: number;
 }
 
+const AGENCIES_VIEW_KEY = "municipality.agenciesView";
+const INCIDENTS_VIEW_KEY = "municipality.incidentsView";
+
+/** Affichage mémorisé dans le navigateur (cartes ou tableau). */
+function readView<T extends string>(key: string, values: readonly T[], fallback: T): T {
+  try {
+    const v = localStorage.getItem(key) as T | null;
+    return v && values.includes(v) ? v : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveView(key: string, value: string): void {
+  try { localStorage.setItem(key, value); } catch { /* stockage indisponible : choix non mémorisé */ }
+}
+
 export interface AgencyAudit {
   id: string;
   name: string;
@@ -170,6 +187,7 @@ export interface GroupedZoneStatistics {
   styleUrls: ['./municipality-dashboard.scss', './municipality-dashboard-ui.scss']
 })
 export class MunicipalityDashboard  implements OnInit, OnDestroy {
+
   readonly toTerritoryOptions = toTerritoryOptions;
   readonly toTerritoryOptionsById = toTerritoryOptionsById;
   currentUser: RegisterUserData | null = null;
@@ -230,6 +248,20 @@ export class MunicipalityDashboard  implements OnInit, OnDestroy {
 
   // Filters
   agenciesFilter = "";
+  /** Affichage de l'onglet « Agences », mémorisé dans le navigateur. */
+  agenciesView: "cards" | "table" = readView(AGENCIES_VIEW_KEY, ["cards", "table"] as const, "cards");
+  /** Affichage de l'onglet « Incidents », mémorisé dans le navigateur. */
+  incidentsView: "card" | "table" = readView(INCIDENTS_VIEW_KEY, ["card", "table"] as const, "table");
+
+  setAgenciesView(view: "cards" | "table"): void {
+    this.agenciesView = view;
+    saveView(AGENCIES_VIEW_KEY, view);
+  }
+
+  setIncidentsView(view: "card" | "table"): void {
+    this.incidentsView = view;
+    saveView(INCIDENTS_VIEW_KEY, view);
+  }
   complianceFilter = "all";
   statisticsPeriod = signal<StatisticsPeriod>("month");
   isRefreshingStatistics = false;
@@ -440,7 +472,9 @@ export class MunicipalityDashboard  implements OnInit, OnDestroy {
 
         const requests: Observable<{ agency: any; stats: any }>[] = list.map((agency: any) =>
           this.agencyService.getAgencyStats$(agency?._id).pipe(
-            map((res: any) => ({ agency, stats: res?.success !== false ? (res?.data ?? null) : null }))
+            map((res: any) => ({ agency, stats: res?.success !== false ? (res?.data ?? null) : null })),
+            // Une agence dont les statistiques échouent ne doit pas vider toute la liste.
+            catchError(() => of({ agency, stats: null }))
           )
         );
 
@@ -451,11 +485,13 @@ export class MunicipalityDashboard  implements OnInit, OnDestroy {
             id: agency?._id,
             name: agency?.name,
             status: agency?.status || "inactive",
-            clients: agency?.clients?.length || 0,
-            collectors: agency?.employees?.length || 0,
-            zones: agency?.zoneActivite?.length || 0,
+            // Chiffres calculés par le serveur (GET /state_agencies/:id/stats) : le modèle Agency
+            // ne contient ni clients ni employés, d'où les 0 affichés auparavant.
+            clients: stats?.totalClientsActifs ?? 0,
+            collectors: stats?.totalCollecteurs ?? 0,
+            zones: stats?.totalZone ?? agency?.zoneActivite?.length ?? 0,
             userId: agency?.userId,
-            lastAudit: latestAudits[agency?._id]?.createdAt ? new Date(latestAudits[agency?._id].createdAt) : null,
+            lastAudit: latestAudits[agency?._id]?.createdAt ? new Date(latestAudits[agency?._id].createdAt) : (stats?.lastAuditAt ? new Date(stats.lastAuditAt) : null),
             collectionsToday: stats?.collectionsToday ?? 0,
             completionRate: stats?.completionRate ?? 0,
             complianceScore: stats?.complianceScore ?? null,

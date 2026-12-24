@@ -4,6 +4,7 @@ import * as L from 'leaflet';
 Chart.register(...registerables);
 import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
+import { DashboardShortcut, DashboardShortcutsComponent } from "../../../shared/dashboard-shortcuts/dashboard-shortcuts";
 import { FormsModule } from "@angular/forms";
 import { SearchSelectComponent, SearchSelectOption } from "../../../shared/search-select/search-select";
 import { TerritoryAddressComponent, TerritoryAddressValue } from "../../../shared/territory-address/territory-address";
@@ -239,6 +240,7 @@ interface User {
     ScrollLockDirective,
     SearchSelectComponent,
     TerritoryAddressComponent,
+    DashboardShortcutsComponent,
   ],
   providers: [ExportClientService],
   templateUrl: "./admin-dashboard.html",
@@ -248,6 +250,23 @@ interface User {
 })
 export class AdminDashboard implements OnInit, OnDestroy {
   readonly toTerritoryOptions = toTerritoryOptions;
+
+  /** Raccourcis affichés sous l'en-tête. Sans `route`, la carte déclenche onShortcut(). */
+  readonly shortcuts: DashboardShortcut[] = [
+    { id: 'communication', label: 'Nouvelle communication', hint: 'Envoyer un message aux utilisateurs', icon: 'campaign' },
+    { id: 'notifications', label: 'Notifications', hint: 'Régler les notifications', icon: 'notifications', route: '/notification-settings' },
+    { id: 'fees', label: 'Frais plateforme', hint: 'Configurer les frais', icon: 'payments', route: '/fee-config-settings' },
+    { id: 'territorial', label: 'Découpage territorial', hint: 'Régions, communes et quartiers', icon: 'add_location_alt', route: '/territorial' },
+    { id: 'roles', label: 'Droits & administration', hint: 'Accès financiers et administrateurs', icon: 'admin_panel_settings', route: '/dashboard/admin/roles-access' },
+    { id: 'waste-types', label: 'Types de déchets', hint: 'Fiches et consignes de tri', icon: 'recycling', route: '/dashboard/admin/waste-types' },
+    { id: 'contact', label: 'Messages de contact', hint: 'Demandes reçues du site', icon: 'mail', route: '/dashboard/admin/contact-messages' },
+    { id: 'newsletter', label: 'Newsletter', hint: 'Abonnés et export', icon: 'mark_email_unread', route: '/dashboard/admin/newsletter' },
+  ];
+
+  onShortcut(id: string): void {
+    if (id === 'communication') this.showCommunicationModal = true;
+  }
+
 
   // ── Chart.js references ───────────────────────────────────
   @ViewChild('incidentsChart') incidentsChartRef!: ElementRef<HTMLCanvasElement>;

@@ -3,6 +3,7 @@ import { BarcodeFormat } from "@zxing/library";
 import { AfterViewChecked, Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router, RouterModule, TitleStrategy } from "@angular/router";
+import { DashboardShortcut, DashboardShortcutsComponent } from "../../../shared/dashboard-shortcuts/dashboard-shortcuts";
 import { FormsModule } from "@angular/forms";
 import { SearchSelectComponent, toSearchOptions } from "../../../shared/search-select/search-select";
 import { AuthService } from "../../../services/auth.service";
@@ -62,13 +63,45 @@ interface Subscription {
 
 @Component({
   selector: 'app-client-dashboard',
-  imports: [CommonModule, RouterModule, FormsModule, Signalement, ScrollLockDirective, SearchSelectComponent],
+  imports: [DashboardShortcutsComponent, CommonModule, RouterModule, FormsModule, Signalement, ScrollLockDirective, SearchSelectComponent],
   providers: [ExportClientService],
   templateUrl: './client-dashboard.html',
   // Seconde feuille : habillage commun des tableaux de bord (shared/styles/_dashboard-ui.scss).
   styleUrls: ['./client-dashboard.scss', './client-dashboard-ui.scss']
 })
 export class ClientDashboard  implements OnInit, AfterViewChecked, OnDestroy {
+  private shortcutsCache?: { key: string; value: DashboardShortcut[] };
+
+  /** Raccourcis sous l'en-tête, recalculés seulement quand leurs données changent. */
+  get shortcuts(): DashboardShortcut[] {
+    const unread = Number(this.unreadMessageCount) || 0;
+    const key = unread + '|' + this.mesAgences.map((a) => a._id + ':' + a.name).join(',');
+    if (this.shortcutsCache?.key === key) return this.shortcutsCache.value;
+    const items: DashboardShortcut[] = [
+      { id: 'messages', label: 'Mes messages', hint: 'Échanger avec votre agence', icon: 'chat', badge: unread },
+    ];
+    if (this.mesAgences.length === 1) {
+      const a = this.mesAgences[0];
+      items.push({ id: 'agency', label: 'Mon agence', hint: a.name, icon: 'business', route: ['/agencies', a._id], state: { fromDashboard: true } });
+    } else if (this.mesAgences.length > 1) {
+      items.push({
+        id: 'agency', label: `Mes agences (${this.mesAgences.length})`, hint: 'Choisir une agence', icon: 'business',
+        menu: this.mesAgences.map((a) => ({ label: a.name, route: ['/agencies', a._id], state: { fromDashboard: true } })),
+      });
+    }
+    items.push(
+      { id: 'express', label: 'Collecte express', hint: 'Demander un passage', icon: 'local_shipping' },
+      { id: 'profile', label: 'Mon profil', hint: 'Coordonnées et sécurité', icon: 'person', route: '/profile' },
+    );
+    this.shortcutsCache = { key, value: items };
+    return items;
+  }
+
+  onShortcut(id: string): void {
+    if (id === 'messages') this.scrollToChat();
+    else if (id === 'express') this.openSpontaneousRequestModal();
+  }
+
   @ViewChild("scrollMe") private myScrollContainer!: ElementRef;
   currentUser!: any;
   collectionHistory: any[] = [];

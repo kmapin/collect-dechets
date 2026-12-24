@@ -9,30 +9,13 @@
             votre tournée du {{ today | date : "dd MMMM yyyy" }}
           </p>
         </div>
-        <div class="quick-actions">
-          <button
-            class="btn btn-primary"
-            (click)="startRoute()"
-            [disabled]="routeStarted"
-            >
-            <i class="material-icons">play_arrow</i>
-            {{ routeStarted ? "Tournée en cours" : "Démarrer la tournée" }}
-          </button>
-          <button class="btn btn-secondary" (click)="showIncidentModal = true">
-            <i class="material-icons">report_problem</i>
-            Signaler un incident
-          </button>
-          <button class="btn btn-secondary qr-btn" (click)="openQrScanner()">
-            <i class="material-icons">qr_code</i>
-            Scanner QR
-          </button>
-        </div>
       </div>
     </div>
   </div>
 
   <div class="container">
     <div class="dashboard-content">
+      <app-dashboard-shortcuts [items]="shortcuts" (action)="onShortcut($event)" />
       <!-- Statistiques de la tournée -->
       <div class="stats-grid">
         <div class="stat-card card">

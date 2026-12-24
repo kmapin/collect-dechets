@@ -2,6 +2,7 @@ import { Component, OnInit, ViewChild, ElementRef } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { RouterModule } from "@angular/router";
+import { DashboardShortcut, DashboardShortcutsComponent } from "../../../shared/dashboard-shortcuts/dashboard-shortcuts";
 import { SearchSelectComponent, toSearchOptions } from "../../../shared/search-select/search-select";
 import { CollectionService } from "../../../services/collection.service";
 import { NotificationService } from "../../../services/notification.service";
@@ -77,11 +78,36 @@ const INCIDENT_TYPE_TO_SIGNALEMENT_TYPE: Record<string, CreateSignalementPayload
 
 @Component({
   selector: 'app-collector-dashboard',
-  imports: [CommonModule, FormsModule, RouterModule, ZXingScannerModule, ScrollLockDirective, SearchSelectComponent],
+  imports: [DashboardShortcutsComponent, CommonModule, FormsModule, RouterModule, ZXingScannerModule, ScrollLockDirective, SearchSelectComponent],
   templateUrl: './collector-dashboard.html',
   styleUrl: './collector-dashboard.css'
 })
 export class CollectorDashboard  implements OnInit {
+  private shortcutsCache?: { key: string; value: DashboardShortcut[] };
+
+  /** Raccourcis sous l'en-tête, recalculés seulement quand la tournée change d'état. */
+  get shortcuts(): DashboardShortcut[] {
+    const key = String(this.routeStarted);
+    if (this.shortcutsCache?.key === key) return this.shortcutsCache.value;
+    const value: DashboardShortcut[] = [
+      {
+        id: 'start', label: this.routeStarted ? 'Tournée en cours' : 'Démarrer la tournée',
+        hint: this.routeStarted ? 'Bonne tournée !' : 'Lancer le suivi de la journée',
+        icon: this.routeStarted ? 'directions_run' : 'play_arrow', disabled: this.routeStarted,
+      },
+      { id: 'incident', label: 'Signaler un incident', hint: 'Problème sur le terrain', icon: 'report_problem' },
+      { id: 'qr', label: 'Scanner un QR code', hint: 'Valider une collecte', icon: 'qr_code_scanner' },
+    ];
+    this.shortcutsCache = { key, value };
+    return value;
+  }
+
+  onShortcut(id: string): void {
+    if (id === 'start') this.startRoute();
+    else if (id === 'incident') this.showIncidentModal = true;
+    else if (id === 'qr') this.openQrScanner();
+  }
+
   currentUser: RegisterUserData | null = null;
   today = new Date();
   selectedView = "today";

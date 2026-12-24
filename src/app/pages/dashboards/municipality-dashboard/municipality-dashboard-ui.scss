@@ -35,9 +35,366 @@
   box-shadow: dui.$shadow;
 }
 
-.agency-audit-card { @include dui.soft-card; }
+// ── Carte agence (onglet « Agences ») ────────────────────────────────────────
+.agencies-grid { gap: 16px; align-items: stretch; }
 
-.agencies-grid { gap: 16px; }
+.mda-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid dui.$border;
+  border-radius: dui.$radius;
+  background: #fff;
+  box-shadow: dui.$shadow;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover { border-color: #cbd5e1; box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07); }
+
+  &__head { display: flex; align-items: flex-start; gap: 12px; }
+
+  &__avatar {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 1.1rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  &--muted &__avatar { background: #f1f5f9; color: #64748b; }
+
+  &__id {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 0;
+
+    h4 {
+      max-width: 100%;
+      margin: 0;
+      overflow: hidden;
+      font-size: 1.05rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: dui.$text;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  &__foot {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid dui.$border-soft;
+  }
+}
+
+.mda-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+
+  &--active { background: #dcfce7; color: #15803d; }
+  &--inactive { background: #f1f5f9; color: #64748b; }
+  &--deleted { background: #fee2e2; color: #b91c1c; }
+}
+
+// Score de conformité : couleur seulement quand il existe une donnée.
+.mda-score {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+
+  &__label { font-size: 0.72rem; font-weight: 600; color: dui.$muted; text-transform: uppercase; letter-spacing: 0.04em; }
+  strong { font-size: 1.35rem; font-weight: 700; line-height: 1.1; color: dui.$text; }
+
+  &--excellent strong { color: #15803d; }
+  &--good strong { color: #b45309; }
+  &--poor strong { color: #b91c1c; }
+  &--unknown strong { color: #cbd5e1; }
+}
+
+.mda-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid dui.$border-soft;
+  border-radius: 12px;
+  background: dui.$border-soft;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: 10px 12px;
+    background: #fbfcfe;
+  }
+
+  dt {
+    overflow: hidden;
+    font-size: 0.74rem;
+    color: dui.$muted;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  dd {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin: 0;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: dui.$text;
+
+    .material-icons { font-size: 16px; color: #f59e0b; }
+    small { font-size: 0.78rem; font-weight: 500; color: dui.$muted; }
+  }
+
+  .mda-na { color: #cbd5e1; font-weight: 600; }
+}
+
+.mda-issues {
+  padding: 10px 12px;
+  border: 1px solid #fde68a;
+  border-radius: 12px;
+  background: #fffbeb;
+  font-size: 0.84rem;
+  color: #92400e;
+
+  strong { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 0.82rem; }
+  .material-icons { font-size: 17px; }
+  ul { margin: 0; padding-left: 20px; }
+  li + li { margin-top: 2px; }
+}
+
+.mda-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  font-size: 0.8rem;
+  color: dui.$muted;
+
+  span { display: inline-flex; align-items: center; gap: 6px; }
+  .material-icons { font-size: 16px; color: #94a3b8; }
+}
+
+.mda-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.mda-btn {
+  display: inline-flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid dui.$border;
+  border-radius: 10px;
+  background: #fff;
+  color: dui.$text-2;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  .material-icons { font-size: 18px; }
+
+  &:focus-visible { outline: 2px solid dui.$blue; outline-offset: 2px; }
+
+  &--ghost:hover { background: #f8fafc; border-color: #cbd5e1; color: dui.$text; }
+
+  &--primary {
+    border-color: #2563eb;
+    background: #2563eb;
+    color: #fff;
+
+    &:hover { border-color: #1d4ed8; background: #1d4ed8; }
+  }
+}
+
+@media (max-width: 640px) {
+  .mda-card { padding: 16px; }
+  .mda-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mda-btn { flex: 1 1 calc(50% - 4px); }
+  .mda-btn--primary { flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mda-card, .mda-btn { transition: none; }
+}
+// ── Choix d'affichage cartes / tableau ───────────────────────────────────────
+.mda-view {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid dui.$border;
+  border-radius: 10px;
+  background: #fff;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: dui.$muted;
+    font: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    .material-icons { font-size: 18px; }
+    &:hover { color: dui.$text; }
+    &:focus-visible { outline: 2px solid dui.$blue; outline-offset: 1px; }
+    &.active { background: #eff6ff; color: #1d4ed8; }
+  }
+}
+
+// ── Vue tableau ──────────────────────────────────────────────────────────────
+.mda-table-wrap {
+  overflow-x: auto;
+  border: 1px solid dui.$border;
+  border-radius: dui.$radius;
+  background: #fff;
+  box-shadow: dui.$shadow;
+}
+
+.mda-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+
+  th {
+    padding: 11px 14px;
+    border-bottom: 1px solid dui.$border;
+    background: #f8fafc;
+    color: dui.$muted;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid dui.$border-soft;
+    color: dui.$text-2;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fbfcfe; }
+
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mda-na { color: #94a3b8; }
+
+  &__agency {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 200px;
+
+    strong {
+      max-width: 260px;
+      overflow: hidden;
+      color: dui.$text;
+      font-weight: 600;
+      text-overflow: ellipsis;
+    }
+  }
+
+  &__issues {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 1px 7px 1px 4px;
+    border-radius: 999px;
+    background: #fffbeb;
+    color: #b45309;
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: help;
+
+    .material-icons { font-size: 15px; }
+  }
+
+  &__date { color: dui.$muted; }
+
+  &__actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+}
+
+.mda-row--muted .mda-table__agency strong { color: dui.$muted; }
+
+.mda-card__avatar--sm { width: 32px; height: 32px; border-radius: 9px; font-size: 0.86rem; }
+.mda-row--muted .mda-card__avatar { background: #f1f5f9; color: #64748b; }
+
+.mda-score--inline { display: inline-flex; strong { font-size: 0.9rem; } }
+
+.mda-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid dui.$border;
+  border-radius: 8px;
+  background: #fff;
+  color: dui.$muted;
+  cursor: pointer;
+
+  .material-icons { font-size: 18px; }
+  &:hover { background: #f8fafc; border-color: #cbd5e1; color: dui.$text; }
+  &:focus-visible { outline: 2px solid dui.$blue; outline-offset: 2px; }
+}
+
+.mda-btn--sm { flex: 0 0 auto; height: 32px; padding: 0 12px; font-size: 0.82rem; .material-icons { font-size: 16px; } }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .mda-view { margin-left: 0; button span { display: none; } }
+}
 
 // Titres de carte (« Performance globale », « Graphiques de performance »…).
 .overview-section h3,

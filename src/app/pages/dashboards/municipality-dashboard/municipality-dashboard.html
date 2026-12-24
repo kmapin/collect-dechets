@@ -10,11 +10,10 @@
           </p>
         </div>
         <div class="quick-actions">
-          <button class="qa-btn" [disabled]="isGeneratingReport" [attr.aria-busy]="isGeneratingReport"
-            (click)="generateGlobalReport()">
-            <i class="material-icons" [class.spin]="isGeneratingReport">{{ isGeneratingReport ? 'autorenew' :
-              'assessment' }}</i>
-            {{ isGeneratingReport ? 'Génération…' : 'Rapport Global' }}
+          <button type="button" class="report-btn" (click)="generateGlobalReport()"
+            [disabled]="isGeneratingReport" [attr.aria-busy]="isGeneratingReport">
+            <i class="material-icons" [class.spin]="isGeneratingReport" aria-hidden="true">{{ isGeneratingReport ? 'autorenew' : 'download' }}</i>
+            {{ isGeneratingReport ? 'Génération du rapport…' : 'Télécharger le rapport global' }}
           </button>
         </div>
       </div>
@@ -337,106 +336,163 @@
                 <option value="inactive">Inactives</option>
                 <option value="deleted">Supprimées</option>
               </select>
+              <div class="mda-view" role="group" aria-label="Affichage des agences">
+                <button type="button" [class.active]="agenciesView === 'cards'" [attr.aria-pressed]="agenciesView === 'cards'"
+                  (click)="setAgenciesView('cards')" title="Affichage en cartes">
+                  <i class="material-icons" aria-hidden="true">grid_view</i><span>Cartes</span>
+                </button>
+                <button type="button" [class.active]="agenciesView === 'table'" [attr.aria-pressed]="agenciesView === 'table'"
+                  (click)="setAgenciesView('table')" title="Affichage en tableau">
+                  <i class="material-icons" aria-hidden="true">table_rows</i><span>Tableau</span>
+                </button>
+              </div>
           </div>
-          <div class="agencies-grid">
-            <!-- État vide pour les agences -->
-            @if (!filteredAgencies.length) {
+          @if (!filteredAgencies.length) {
             <div class="empty-state">
               <i class="material-icons">business</i>
               <h3>Aucune agence trouvée</h3>
               <p>Aucune agence ne correspond aux critères sélectionnés pour le moment.</p>
             </div>
-            }
-            @for (agency of filteredAgencies; track agency) {
-            <div class="agency-audit-card card">
-              <div class="agency-audit-header">
-                <div class="agency-basic-info">
-                  <h4>{{ agency.name }}</h4>
-                  <span class="status-badge" [class]="'status-' + agency.status">
-                    {{ getAgencyStatusText(agency.status) }}
+          } @else if (agenciesView === 'table') {
+            <div class="mda-table-wrap">
+              <table class="mda-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Agence</th>
+                    <th scope="col">Statut</th>
+                    <th scope="col" class="num">Conformité</th>
+                    <th scope="col" class="num">Clients</th>
+                    <th scope="col" class="num">Collecteurs</th>
+                    <th scope="col" class="num">Zones</th>
+                    <th scope="col" class="num">Collectes du jour</th>
+                    <th scope="col" class="num" title="Part des collectes réalisées, toutes dates confondues">Taux de réalisation</th>
+                    <th scope="col" class="num">Note</th>
+                    <th scope="col">Dernier audit</th>
+                    <th scope="col"><span class="sr-only">Actions</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (agency of filteredAgencies; track agency.id) {
+                    <tr [class.mda-row--muted]="agency.status !== 'active'">
+                      <td>
+                        <div class="mda-table__agency">
+                          <span class="mda-card__avatar mda-card__avatar--sm" aria-hidden="true">{{ agency.name.charAt(0) }}</span>
+                          <strong [title]="agency.name">{{ agency.name }}</strong>
+                          @if (agency.issues.length > 0) {
+                            <span class="mda-table__issues" [title]="agency.issues.join(' · ')"
+                              [attr.aria-label]="agency.issues.length + ' point(s) d\'attention'">
+                              <i class="material-icons" aria-hidden="true">warning_amber</i>{{ agency.issues.length }}
+                            </span>
+                          }
+                        </div>
+                      </td>
+                      <td><span [class]="'mda-pill mda-pill--' + agency.status">{{ getAgencyStatusText(agency.status) }}</span></td>
+                      <td class="num">
+                        <span [class]="'mda-score mda-score--inline mda-score--' + getComplianceClass(agency.complianceScore)">
+                          <strong>{{ agency.complianceScore !== null ? agency.complianceScore + ' %' : '—' }}</strong>
+                        </span>
+                      </td>
+                      <td class="num">{{ agency.clients | number }}</td>
+                      <td class="num">{{ agency.collectors | number }}</td>
+                      <td class="num">{{ agency.zones | number }}</td>
+                      <td class="num">{{ agency.collectionsToday | number }}</td>
+                      <td class="num">{{ agency.completionRate }} %</td>
+                      <td class="num">
+                        @if (agency.rating !== null) { {{ agency.rating | number:'1.1-1':'fr-FR' }}/5 } @else { <span class="mda-na">—</span> }
+                      </td>
+                      <td class="mda-table__date">
+                        @if (agency.lastAudit) { {{ agency.lastAudit | date : 'dd/MM/yyyy' }} } @else { <span class="mda-na">Jamais</span> }
+                      </td>
+                      <td>
+                        <div class="mda-table__actions">
+                          <button type="button" class="mda-icon-btn" (click)="viewAgencyDetails(agency.id)" title="Détails" [attr.aria-label]="'Détails de ' + agency.name">
+                            <i class="material-icons" aria-hidden="true">visibility</i>
+                          </button>
+                          <button type="button" class="mda-icon-btn" (click)="contactAgency(agency.id)" title="Contacter" [attr.aria-label]="'Contacter ' + agency.name">
+                            <i class="material-icons" aria-hidden="true">chat_bubble_outline</i>
+                          </button>
+                          <button type="button" class="mda-btn mda-btn--primary mda-btn--sm" (click)="auditAgency(agency.id)">
+                            <i class="material-icons" aria-hidden="true">fact_check</i>Auditer
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          } @else {
+          <div class="agencies-grid">
+            @for (agency of filteredAgencies; track agency.id) {
+            @let tone = getComplianceClass(agency.complianceScore);
+            <article class="mda-card" [class.mda-card--muted]="agency.status !== 'active'">
+              <header class="mda-card__head">
+                <span class="mda-card__avatar" aria-hidden="true">{{ agency.name.charAt(0) }}</span>
+                <div class="mda-card__id">
+                  <h4 [title]="agency.name">{{ agency.name }}</h4>
+                  <span class="mda-pill" [class]="'mda-pill mda-pill--' + agency.status">{{ getAgencyStatusText(agency.status) }}</span>
+                </div>
+                <div class="mda-score" [class]="'mda-score mda-score--' + tone"
+                  [attr.title]="agency.complianceScore === null ? 'Aucune donnée de conformité pour le moment' : null">
+                  <span class="mda-score__label">Conformité</span>
+                  <strong>{{ agency.complianceScore !== null ? agency.complianceScore + ' %' : '—' }}</strong>
+                </div>
+              </header>
+
+              <dl class="mda-stats">
+                <div><dt>Clients</dt><dd>{{ agency.clients | number }}</dd></div>
+                <div><dt>Collecteurs</dt><dd>{{ agency.collectors | number }}</dd></div>
+                <div><dt>Zones</dt><dd>{{ agency.zones | number }}</dd></div>
+                <div><dt>Collectes du jour</dt><dd>{{ agency.collectionsToday | number }}</dd></div>
+                <div title="Part des collectes réalisées, toutes dates confondues"><dt>Taux de réalisation</dt><dd>{{ agency.completionRate }} %</dd></div>
+                <div>
+                  <dt>Note</dt>
+                  <dd>
+                    @if (agency.rating !== null) {
+                      <i class="material-icons" aria-hidden="true">star</i>{{ agency.rating | number:'1.1-1':'fr-FR' }}<small>/5</small>
+                    } @else {
+                      <span class="mda-na">—</span>
+                    }
+                  </dd>
+                </div>
+              </dl>
+
+              @if (agency.issues.length > 0) {
+                <div class="mda-issues" role="note">
+                  <strong><i class="material-icons" aria-hidden="true">warning_amber</i>Points d'attention</strong>
+                  <ul>
+                    @for (issue of agency.issues; track issue) { <li>{{ issue }}</li> }
+                  </ul>
+                </div>
+              }
+
+              <footer class="mda-card__foot">
+                <div class="mda-meta">
+                  <span>
+                    <i class="material-icons" aria-hidden="true">event_available</i>
+                    @if (agency.lastAudit) { Audit du {{ agency.lastAudit | date : 'dd/MM/yyyy' }} } @else { Jamais auditée }
+                  </span>
+                  <span>
+                    <i class="material-icons" aria-hidden="true">payments</i>
+                    {{ agency.revenue !== null ? (agency.revenue | number : '1.0-0') + ' FCFA/mois' : 'Revenus non communiqués' }}
                   </span>
                 </div>
-                <div class="agency-compliance">
-                  <div class="compliance-score" [class]="getComplianceClass(agency.complianceScore)">
-                    {{ agency.complianceScore !== null ? agency.complianceScore + '%' : '' }}
-                  </div>
-                  <div class="compliance-label">
-                    Conformité
-                  </div>
+                <div class="mda-actions">
+                  <button type="button" class="mda-btn mda-btn--ghost" (click)="viewAgencyDetails(agency.id)">
+                    <i class="material-icons" aria-hidden="true">visibility</i>Détails
+                  </button>
+                  <button type="button" class="mda-btn mda-btn--ghost" (click)="contactAgency(agency.id)">
+                    <i class="material-icons" aria-hidden="true">chat_bubble_outline</i>Contacter
+                  </button>
+                  <button type="button" class="mda-btn mda-btn--primary" (click)="auditAgency(agency.id)">
+                    <i class="material-icons" aria-hidden="true">fact_check</i>Auditer
+                  </button>
                 </div>
-              </div>
-              <div class="agency-metrics">
-                <div class="metric-row">
-                  <div class="metric">
-                    <i class="material-icons">people</i>
-                    <span>{{ agency.clients }} {{agency.clients > 1 ? 'clients' : 'client'}}</span>
-                  </div>
-                  <div class="metric">
-                    <i class="material-icons">person</i>
-                    <span>{{ agency.collectors }} {{agency.collectors > 1 ? 'collecteurs' : 'collecteur'}}</span>
-                  </div>
-                  <div class="metric">
-                    <i class="material-icons">map</i>
-                    <span>{{ agency.zones }} {{agency.zones > 1 ? 'zones' : 'zone'}}</span>
-                  </div>
-                </div>
-                <div class="metric-row">
-                  <div class="metric">
-                    <i class="material-icons">local_shipping</i>
-                    <span>{{ agency.collectionsToday }} {{ agency.collectionsToday > 1 ? 'collectes' :
-                      'collecte'}}</span>
-                  </div>
-                  <div class="metric">
-                    <i class="material-icons">check_circle</i>
-                    <span>{{ agency.completionRate }}% réalisées</span>
-                  </div>
-                  <div class="metric">
-                    <i class="material-icons">star</i>
-                    <span>{{ agency.rating !== null ? (agency.rating | number:'1.1-1':'fr-FR') + '/5' : 'Note non disponible' }}</span>
-                  </div>
-                </div>
-              </div>
-              @if (agency.issues.length > 0) {
-              <div class="agency-issues">
-                <h5>Problèmes identifiés</h5>
-                <div class="issues-list">
-                  @for (issue of agency.issues; track issue) {
-                  <div class="issue-item">
-                    <i class="material-icons">warning</i>
-                    <span>{{ issue }}</span>
-                  </div>
-                  }
-                </div>
-              </div>
-              }
-              <div class="agency-actions">
-                <button class="btn btn-secondary" (click)="viewAgencyDetails(agency.id)">
-                  <i class="material-icons">visibility</i>
-                  Détails
-                </button>
-                <button class="btn btn-accent" (click)="contactAgency(agency.id)">
-                  <i class="material-icons">message</i>
-                  Contacter
-                </button>
-                <button class="btn btn-primary" (click)="auditAgency(agency.id)">
-                  <i class="material-icons">fact_check</i>
-                  Auditer
-                </button>
-              </div>
-              <div class="agency-footer">
-                <span class="last-audit">
-                  @if (agency.lastAudit) {
-                    Dernier audit : {{ agency.lastAudit | date : "dd/MM/yyyy" }}
-                  } @else {
-                    Jamais auditée
-                  }
-                </span>
-                <span class="revenue">{{ agency.revenue !== null ? (agency.revenue | number : "1.0-0") + ' FCFA/mois' :
-                  'Revenus non disponibles' }}</span>
-              </div>
-            </div>
+              </footer>
+            </article>
             }
           </div>
+          }
         </div>
         @if (auditTarget) {
           <app-agency-audit-panel
@@ -808,9 +864,21 @@
                 <option value="Medium">Moyenne</option>
                 <option value="Low">Faible</option>
               </select>
+              @if (incidents.length > 0) {
+              <div class="mda-view" role="group" aria-label="Affichage des incidents">
+                <button type="button" [class.active]="incidentsView === 'card'" [attr.aria-pressed]="incidentsView === 'card'"
+                  (click)="setIncidentsView('card')" title="Affichage en cartes">
+                  <i class="material-icons" aria-hidden="true">grid_view</i><span>Cartes</span>
+                </button>
+                <button type="button" [class.active]="incidentsView === 'table'" [attr.aria-pressed]="incidentsView === 'table'"
+                  (click)="setIncidentsView('table')" title="Affichage en tableau">
+                  <i class="material-icons" aria-hidden="true">table_rows</i><span>Tableau</span>
+                </button>
+              </div>
+              }
           </div>
           @if (filteredIncidents.length > 0 || incidents.length === 0) {
-          <app-signalement [incidents]="filteredIncidents" [currentUser]="currentUser"
+          <app-signalement [incidents]="filteredIncidents" [currentUser]="currentUser" [viewMode]="incidentsView"
             [resolvingIncidentIds]="resolvingIncidentEnCours" [assigningIncidentIds]="reportAssignmentEnCours"
             (isLoadingIncidents)="isLoadingIncidents = $event" (assignReportToTeam)="onAssignReport($event)"
             (resolvedIncident)="onResolvedIncident($event)"></app-signalement>

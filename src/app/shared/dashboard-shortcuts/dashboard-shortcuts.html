@@ -1,0 +1,44 @@
+<nav class="dsc" [style.--dsc-cols]="columns()" [attr.aria-label]="label()">
+  @for (s of items(); track s.id) {
+    <ng-template #body>
+      <span class="dsc-card__icon" aria-hidden="true">
+        <i class="material-icons" [class.dsc-spin]="s.busy">{{ s.busy ? 'autorenew' : s.icon }}</i>
+      </span>
+      <span class="dsc-card__text">
+        <strong>{{ s.label }}</strong>
+        @if (s.hint) { <small>{{ s.hint }}</small> }
+      </span>
+      @if (s.badge) {
+        <span class="dsc-card__badge" [attr.aria-label]="s.badge + ' non lu(s)'">{{ s.badge > 99 ? '99+' : s.badge }}</span>
+      }
+      <span class="dsc-card__go" aria-hidden="true">
+        <i class="material-icons">{{ s.menu?.length ? (openMenu() === s.id ? 'expand_less' : 'expand_more') : 'chevron_right' }}</i>
+      </span>
+    </ng-template>
+
+    @if (s.route && !s.disabled) {
+      <a class="dsc-card" [routerLink]="s.route" [queryParams]="s.queryParams" [state]="s.state">
+        <ng-container [ngTemplateOutlet]="body" />
+      </a>
+    } @else {
+      <div class="dsc-cell">
+        <button type="button" class="dsc-card" (click)="onClick(s, $event)"
+          [disabled]="s.disabled || s.busy" [attr.aria-busy]="s.busy || null"
+          [attr.aria-expanded]="s.menu?.length ? openMenu() === s.id : null"
+          [attr.aria-haspopup]="s.menu?.length ? 'menu' : null">
+          <ng-container [ngTemplateOutlet]="body" />
+        </button>
+        @if (s.menu?.length && openMenu() === s.id) {
+          <div class="dsc-menu" role="menu" (click)="$event.stopPropagation()">
+            @for (m of s.menu; track $index) {
+              <a role="menuitem" [routerLink]="m.route" [state]="m.state" (click)="closeMenu()">
+                <i class="material-icons" aria-hidden="true">{{ m.icon || s.icon }}</i>
+                <span>{{ m.label }}</span>
+              </a>
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+</nav>

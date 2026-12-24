@@ -26,6 +26,7 @@ import { ServiceLocationService } from "../../../services/service-location.servi
 import { ServiceLocation } from "../../../models/service-location.model";
 import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
+import { DashboardShortcut, DashboardShortcutsComponent } from "../../../shared/dashboard-shortcuts/dashboard-shortcuts";
 import {
   FormBuilder,
   FormGroup,
@@ -262,7 +263,7 @@ export enum CollectionStatus1 {
 }
 @Component({
   selector: "app-agency-dashboard",
-  imports: [
+  imports: [DashboardShortcutsComponent, 
     AgencyDrawnZones,
     CommonModule,
     RouterModule,
@@ -328,6 +329,22 @@ export enum CollectionStatus1 {
   encapsulation: ViewEncapsulation.None
 })
 export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
+  /** Raccourcis affichés sous l'en-tête. Sans `route`, la carte déclenche onShortcut(). */
+  readonly shortcuts: DashboardShortcut[] = [
+    { id: 'employees', label: 'Ajouter un employé', hint: "Gérer l'équipe de l'agence", icon: 'person_add', route: '/dashboard/agency/administration/employees' },
+    { id: 'tarif', label: 'Ajouter un tarif', hint: 'Créer une zone tarifaire', icon: 'add_circle' },
+    { id: 'planning', label: 'Plannings & équipes', hint: 'Organiser les tournées', icon: 'event_note', route: '/planning' },
+    { id: 'portal', label: 'Portail agence', hint: 'Votre page publique', icon: 'storefront' },
+    { id: 'finance', label: 'Finance', hint: 'Paiements et portefeuille', icon: 'account_balance_wallet', route: '/dashboard/financial' },
+    { id: 'administration', label: 'Administration', hint: 'Employés, rôles et accès', icon: 'admin_panel_settings', route: '/dashboard/agency/administration' },
+    { id: 'notifications', label: 'Notifications', hint: 'Régler les notifications', icon: 'notifications', route: '/notification-settings' },
+  ];
+
+  onShortcut(id: string): void {
+    if (id === 'tarif') this.openZoneModal();
+    else if (id === 'portal') this.navigateToAgencyDetails();
+  }
+
   readonly toTerritoryOptions = toTerritoryOptions;
   readonly toTerritoryOptionsById = toTerritoryOptionsById;
   readonly toSearchOptions = toSearchOptions;

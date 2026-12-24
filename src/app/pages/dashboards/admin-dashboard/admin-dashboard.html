@@ -9,47 +9,14 @@
             {{ currentUser?.firstName }} {{ currentUser?.lastName }}
           </p>
         </div>
-        <div class="quick-actions">
-          <button class="qa-btn" (click)="showCommunicationModal = true">
-            <i class="material-icons">campaign</i>
-            Nouvelle Communication
-          </button>
-          <button class="qa-btn" routerLink="/notification-settings">
-            <i class="material-icons">settings</i>
-            Notifications
-          </button>
-          <button class="qa-btn" routerLink="/fee-config-settings">
-            <i class="material-icons">payments</i>
-            Frais plateforme
-          </button>
-          <!-- <button class="qa-btn" routerLink="/quartiers"> -->
-          <button class="qa-btn" routerLink="/territorial">
-            <i class="material-icons">add_location_alt</i>
-            Découpage territorial
-          </button>
-          <button class="qa-btn" routerLink="/dashboard/admin/roles-access">
-            <i class="material-icons">admin_panel_settings</i>
-            Droits financiers & Administration
-          </button>
-          <button class="qa-btn" routerLink="/dashboard/admin/waste-types">
-            <i class="material-icons">recycling</i>
-            Types de déchets
-          </button>
-          <button class="qa-btn" routerLink="/dashboard/admin/contact-messages">
-            <i class="material-icons">mail</i>
-            Messages de contact
-          </button>
-          <button class="qa-btn" routerLink="/dashboard/admin/newsletter">
-            <i class="material-icons">mark_email_unread</i>
-            Newsletter
-          </button>
-        </div>
       </div>
     </div>
   </div>
 
   <div class="container">
     <div class="dashboard-content">
+      <app-dashboard-shortcuts label="Raccourcis d'administration" [columns]="3" [items]="shortcuts" (action)="onShortcut($event)" />
+
       <!-- Statistiques principales -->
       <!-- Indicateur de chargement pour les statistiques -->
       <app-loading-spinner *ngIf="isLoadingStatistics" message="Chargement des statistiques..." size="large">

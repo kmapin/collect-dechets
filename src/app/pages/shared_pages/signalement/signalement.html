@@ -156,6 +156,13 @@
           </span>
         }
 
+        @if (!hideClientColumn && incident.clientId?._id) {
+          <div class="sig-person sig-card-assignee">
+            <span class="sig-avatar">{{ (incident.clientId?.firstName || '?')[0] | uppercase }}</span>
+            <span>{{ incident.clientId?.firstName }} {{ incident.clientId?.lastName }}</span>
+          </div>
+        }
+
         @if (incident.resolutionTeamId?._id) {
           <div class="sig-person sig-person--assigned sig-card-assignee">
             <span class="sig-avatar sig-avatar--green">
