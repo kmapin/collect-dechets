@@ -4,6 +4,7 @@ import { Router, RouterModule } from "@angular/router";
 import { FormsModule } from "@angular/forms";
 import { forkJoin, Observable, Subscription, of } from "rxjs";
 import { catchError, map } from "rxjs/operators";
+import { ViewMode, ViewToggleComponent, readViewMode, saveViewMode } from "../../../shared/view-toggle/view-toggle";
 import { AgencyAuditService, AgencyAuditRecord, LatestAudit } from "../../../services/agency-audit.service";
 import { AgencyAuditPanel } from "../../../shared/agency-audit-panel/agency-audit-panel";
 import { AuthService } from "../../../services/auth.service";
@@ -123,20 +124,6 @@ export interface MunicipalityStatistics {
 const AGENCIES_VIEW_KEY = "municipality.agenciesView";
 const INCIDENTS_VIEW_KEY = "municipality.incidentsView";
 
-/** Affichage mémorisé dans le navigateur (cartes ou tableau). */
-function readView<T extends string>(key: string, values: readonly T[], fallback: T): T {
-  try {
-    const v = localStorage.getItem(key) as T | null;
-    return v && values.includes(v) ? v : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function saveView(key: string, value: string): void {
-  try { localStorage.setItem(key, value); } catch { /* stockage indisponible : choix non mémorisé */ }
-}
-
 export interface AgencyAudit {
   id: string;
   name: string;
@@ -181,7 +168,7 @@ export interface GroupedZoneStatistics {
 
 @Component({
   selector: 'app-municipality-dashboard',
-  imports: [CommonModule, RouterModule, FormsModule, Signalement, MiniChart, CoverageMap, TerritorySelectComponent, AgencyAuditPanel],
+  imports: [CommonModule, RouterModule, FormsModule, Signalement, ViewToggleComponent, MiniChart, CoverageMap, TerritorySelectComponent, AgencyAuditPanel],
   templateUrl: './municipality-dashboard.html',
   // Seconde feuille : habillage commun des onglets (socle partagé avec l'admin et l'agence).
   styleUrls: ['./municipality-dashboard.scss', './municipality-dashboard-ui.scss']
@@ -249,18 +236,18 @@ export class MunicipalityDashboard  implements OnInit, OnDestroy {
   // Filters
   agenciesFilter = "";
   /** Affichage de l'onglet « Agences », mémorisé dans le navigateur. */
-  agenciesView: "cards" | "table" = readView(AGENCIES_VIEW_KEY, ["cards", "table"] as const, "cards");
+  agenciesView: ViewMode = readViewMode(AGENCIES_VIEW_KEY, "card");
   /** Affichage de l'onglet « Incidents », mémorisé dans le navigateur. */
-  incidentsView: "card" | "table" = readView(INCIDENTS_VIEW_KEY, ["card", "table"] as const, "table");
+  incidentsView: ViewMode = readViewMode(INCIDENTS_VIEW_KEY, "table");
 
-  setAgenciesView(view: "cards" | "table"): void {
+  setAgenciesView(view: ViewMode): void {
     this.agenciesView = view;
-    saveView(AGENCIES_VIEW_KEY, view);
+    saveViewMode(AGENCIES_VIEW_KEY, view);
   }
 
-  setIncidentsView(view: "card" | "table"): void {
+  setIncidentsView(view: ViewMode): void {
     this.incidentsView = view;
-    saveView(INCIDENTS_VIEW_KEY, view);
+    saveViewMode(INCIDENTS_VIEW_KEY, view);
   }
   complianceFilter = "all";
   statisticsPeriod = signal<StatisticsPeriod>("month");

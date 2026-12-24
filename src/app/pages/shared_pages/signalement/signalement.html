@@ -181,9 +181,22 @@
             <button class="sig-action-btn sig-action-btn--gray" (click)="openIncidentDrawer(incident)" title="Voir détails">
               <i class="material-icons">visibility</i>
             </button>
-            <button class="sig-action-btn sig-action-btn--blue" (click)="contactAgencyForIncident(incident?.agencyId?._id)" title="Contacter l'agence">
-              <i class="material-icons">phone</i>
-            </button>
+            <!-- Mêmes actions que la vue tableau, selon le rôle. -->
+            @if (incident.agencyId && currentUser?.role === 'manager') {
+              <button class="sig-action-btn sig-action-btn--blue" [disabled]="assigningIncidentIds.has(incident._id)" (click)="openTeamPicker(incident)" [title]="incident.resolutionTeamId?._id ? 'Réaffecter' : 'Assigner'">
+                <i class="material-icons">assignment_ind</i>
+              </button>
+              @if (incident.status !== 'resolved') {
+                <button class="sig-action-btn sig-action-btn--green" [disabled]="resolvingIncidentIds.has(incident._id)" (click)="resolveIncident(incident._id)" title="Résoudre">
+                  <i class="material-icons">check_circle</i>
+                </button>
+              }
+            }
+            @if (currentUser?.role !== 'manager') {
+              <button class="sig-action-btn sig-action-btn--blue" (click)="contactAgencyForIncident(incident?.agencyId?._id)" title="Contacter l'agence">
+                <i class="material-icons">phone</i>
+              </button>
+            }
             @if (incident.photos && incident.photos.length) {
               <button class="sig-action-btn sig-action-btn--gray" (click)="showPictures(); openImageModal(incident.photos[0], incident)" title="Voir photos">
                 <i class="material-icons">photo_library</i>

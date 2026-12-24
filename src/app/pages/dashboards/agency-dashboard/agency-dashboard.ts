@@ -27,6 +27,7 @@ import { ServiceLocation } from "../../../models/service-location.model";
 import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { DashboardShortcut, DashboardShortcutsComponent } from "../../../shared/dashboard-shortcuts/dashboard-shortcuts";
+import { ViewMode, ViewToggleComponent, readViewMode, saveViewMode } from "../../../shared/view-toggle/view-toggle";
 import {
   FormBuilder,
   FormGroup,
@@ -263,7 +264,7 @@ export enum CollectionStatus1 {
 }
 @Component({
   selector: "app-agency-dashboard",
-  imports: [DashboardShortcutsComponent, 
+  imports: [DashboardShortcutsComponent, ViewToggleComponent, 
     AgencyDrawnZones,
     CommonModule,
     RouterModule,
@@ -358,6 +359,13 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
 
   currentUser: RegisterUserData | null = null;
   agencyReports: Incident[] = [];
+  /** Affichage des signalements (cartes ou tableau), mémorisé dans le navigateur. */
+  reportsView: ViewMode = readViewMode("agency.reportsView", "table");
+
+  setReportsView(view: ViewMode): void {
+    this.reportsView = view;
+    saveViewMode("agency.reportsView", view);
+  }
 
   // Avis clients (note + commentaire) — onglet "Avis clients", GET /collectes/ratings.
   agencyRatings: any[] = [];

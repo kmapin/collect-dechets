@@ -336,16 +336,7 @@
                 <option value="inactive">Inactives</option>
                 <option value="deleted">Supprimées</option>
               </select>
-              <div class="mda-view" role="group" aria-label="Affichage des agences">
-                <button type="button" [class.active]="agenciesView === 'cards'" [attr.aria-pressed]="agenciesView === 'cards'"
-                  (click)="setAgenciesView('cards')" title="Affichage en cartes">
-                  <i class="material-icons" aria-hidden="true">grid_view</i><span>Cartes</span>
-                </button>
-                <button type="button" [class.active]="agenciesView === 'table'" [attr.aria-pressed]="agenciesView === 'table'"
-                  (click)="setAgenciesView('table')" title="Affichage en tableau">
-                  <i class="material-icons" aria-hidden="true">table_rows</i><span>Tableau</span>
-                </button>
-              </div>
+              <app-view-toggle label="Affichage des agences" [view]="agenciesView" (viewChange)="setAgenciesView($event)" />
           </div>
           @if (!filteredAgencies.length) {
             <div class="empty-state">
@@ -865,16 +856,7 @@
                 <option value="Low">Faible</option>
               </select>
               @if (incidents.length > 0) {
-              <div class="mda-view" role="group" aria-label="Affichage des incidents">
-                <button type="button" [class.active]="incidentsView === 'card'" [attr.aria-pressed]="incidentsView === 'card'"
-                  (click)="setIncidentsView('card')" title="Affichage en cartes">
-                  <i class="material-icons" aria-hidden="true">grid_view</i><span>Cartes</span>
-                </button>
-                <button type="button" [class.active]="incidentsView === 'table'" [attr.aria-pressed]="incidentsView === 'table'"
-                  (click)="setIncidentsView('table')" title="Affichage en tableau">
-                  <i class="material-icons" aria-hidden="true">table_rows</i><span>Tableau</span>
-                </button>
-              </div>
+              <app-view-toggle label="Affichage des incidents" [view]="incidentsView" (viewChange)="setIncidentsView($event)" />
               }
           </div>
           @if (filteredIncidents.length > 0 || incidents.length === 0) {

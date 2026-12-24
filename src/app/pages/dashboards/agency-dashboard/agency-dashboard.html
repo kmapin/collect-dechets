@@ -886,6 +886,7 @@
                 <option value="collecte">Liés à une collecte</option>
                 <option value="independant">Indépendants</option>
               </select>
+              <app-view-toggle label="Affichage des signalements" [view]="reportsView" (viewChange)="setReportsView($event)" />
             </div>
 
             <!-- Indicateur de chargement pour les signalements -->
@@ -896,6 +897,7 @@
               <app-signalement
                 [incidents]="agencyReports"
                 [currentUser]="currentUser"
+                [viewMode]="reportsView"
                 [resolvingIncidentIds]="resolvingIncidentEnCours"
                 [assigningIncidentIds]="reportAssignmentEnCours"
                 [serverTotal]="reportsTotal"
