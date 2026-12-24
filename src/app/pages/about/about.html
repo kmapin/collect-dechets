@@ -1,44 +1,118 @@
-    <div class="about-page">
-      <div class="page-header">
-        <div class="container">
-          <h1 class="page-title">À propos de ZéroDéchet</h1>
-          <p class="page-subtitle">
-            Découvrez notre mission, nos valeurs et notre engagement pour un environnement plus propre
+<main class="about">
+  <!-- ═══ En-tête ═══════════════════════════════════════════════════════ -->
+  <section class="about-hero" aria-labelledby="about-title">
+    <div class="container">
+      <span class="eyebrow eyebrow--light">
+        <i class="material-icons" aria-hidden="true">info</i>
+        À propos de ZéroDéchet+
+      </span>
+      <h1 id="about-title" class="about-hero__title">
+        Rendre la collecte des déchets
+        <span class="about-hero__accent">simple, fiable et suivie</span>
+      </h1>
+      <p class="about-hero__lead">
+        Découvrez notre mission, nos valeurs et notre engagement pour des villes plus propres.
+      </p>
+    </div>
+  </section>
+
+  <!-- ═══ Mission ═══════════════════════════════════════════════════════ -->
+  <section class="mission" aria-labelledby="mission-title">
+    <div class="container">
+      <div class="mission__card">
+        <div class="mission__text">
+          <span class="eyebrow">Notre mission</span>
+          <h2 id="mission-title" class="section-title">Connecter tous les acteurs de la collecte</h2>
+          <p>
+            ZéroDéchet+ facilite la gestion des déchets en connectant clients, agences de collecte
+            et autorités municipales sur une plateforme unique et intuitive.
+          </p>
+          <p>
+            Notre objectif : simplifier les démarches, optimiser les tournées de collecte et contribuer
+            durablement à un environnement plus propre.
           </p>
         </div>
-      </div>
-
-      <div class="container">
-        <div class="about-content">
-          <section class="mission-section card">
-            <h2>Notre Mission</h2>
-            <p>
-              ZéroDéchet+ facilite la gestion des déchets en connectant clients, agences de collecte
-              et autorités municipales sur une plateforme unique et intuitive. Notre objectif est de 
-              simplifier les processus, optimiser les collectes et contribuer à un environnement plus propre.
-            </p>
-          </section>
-
-          <section class="values-section card">
-            <h2>Nos Valeurs</h2>
-            <div class="values-grid">
-              <div class="value-item">
-                <i class="material-icons">eco</i>
-                <h3>Écologie</h3>
-                <p>Promouvoir des pratiques durables et respectueuses de l'environnement</p>
-              </div>
-              <div class="value-item">
-                <i class="material-icons">innovation</i>
-                <h3>Innovation</h3>
-                <p>Utiliser la technologie pour améliorer la gestion des déchets</p>
-              </div>
-              <div class="value-item">
-                <i class="material-icons">people</i>
-                <h3>Communauté</h3>
-                <p>Rassembler tous les acteurs pour un objectif commun</p>
-              </div>
-            </div>
-          </section>
-        </div>
+        <ul class="mission__pillars">
+          @for (p of pillars; track p.icon) {
+            <li>
+              <span class="mission__pillar-icon"><i class="material-icons" aria-hidden="true">{{ p.icon }}</i></span>
+              <span>{{ p.text }}</span>
+            </li>
+          }
+        </ul>
       </div>
     </div>
+  </section>
+
+  <!-- ═══ Valeurs ═══════════════════════════════════════════════════════ -->
+  <section class="values" aria-labelledby="values-title">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Nos valeurs</span>
+        <h2 id="values-title" class="section-title">Ce qui guide notre action</h2>
+      </div>
+      <div class="values__grid">
+        @for (v of values; track v.title) {
+          <article class="value">
+            <span class="value__icon"><i class="material-icons" aria-hidden="true">{{ v.icon }}</i></span>
+            <h3>{{ v.title }}</h3>
+            <p>{{ v.text }}</p>
+          </article>
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ Écosystème ════════════════════════════════════════════════════ -->
+  <section class="actors" aria-labelledby="actors-title">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Un écosystème connecté</span>
+        <h2 id="actors-title" class="section-title">Chacun son espace, un objectif commun</h2>
+        <p class="section-sub">
+          La plateforme réunit tous ceux qui participent à la collecte, de la demande du client
+          jusqu'au suivi par la commune.
+        </p>
+      </div>
+      <ol class="actors__flow">
+        @for (a of actors; track a.title; let last = $last) {
+          <li class="actor">
+            <span class="actor__icon"><i class="material-icons" aria-hidden="true">{{ a.icon }}</i></span>
+            <h3>{{ a.title }}</h3>
+            <p>{{ a.text }}</p>
+          </li>
+          @if (!last) {
+            <li class="actors__link" aria-hidden="true"><i class="material-icons">sync_alt</i></li>
+          }
+        }
+      </ol>
+    </div>
+  </section>
+
+  <!-- ═══ Appel à l'action ══════════════════════════════════════════════ -->
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="container cta__inner">
+      <div>
+        <h2 id="cta-title">Rejoignez le mouvement pour des villes plus propres</h2>
+        <p>Trouvez l'agence qui dessert votre quartier ou contactez-nous pour en savoir plus.</p>
+      </div>
+      <div class="cta__actions">
+        @if (!currentUser) {
+          <a class="btn-x btn-x--light" routerLink="/register">
+            <i class="material-icons" aria-hidden="true">person_add</i>
+            Créer un compte
+          </a>
+        } @else {
+          <a class="btn-x btn-x--light" routerLink="/agencies">
+            <i class="material-icons" aria-hidden="true">search</i>
+            Trouver une agence
+          </a>
+        }
+        <a class="btn-x btn-x--ghost" routerLink="/contact">
+          Nous contacter
+          <i class="material-icons" aria-hidden="true">arrow_forward</i>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>

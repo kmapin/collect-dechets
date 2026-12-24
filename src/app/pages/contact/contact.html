@@ -1,100 +1,190 @@
-<div class="contact-page">
-  <div class="page-header">
+<main class="contact">
+  <!-- ═══ En-tête ═══════════════════════════════════════════════════════ -->
+  <section class="contact-hero" aria-labelledby="contact-title">
     <div class="container">
-      <h1 class="page-title">Contactez-nous</h1>
-      <p class="page-subtitle">
-        Notre équipe est là pour répondre à toutes vos questions et vous accompagner
+      <span class="eyebrow eyebrow--light">
+        <i class="material-icons" aria-hidden="true">forum</i>
+        Contact
+      </span>
+      <h1 id="contact-title" class="contact-hero__title">Parlons de votre besoin</h1>
+      <p class="contact-hero__lead">
+        Une question, un problème technique ou un projet de partenariat ?
+        Notre équipe est là pour vous répondre.
       </p>
     </div>
-  </div>
+  </section>
 
   <div class="container">
-    <div class="contact-content">
-      <div class="contact-info">
-        <div class="info-card card">
-          <h3>Informations de contact</h3>
-          <div class="contact-item">
-            <i class="material-icons">phone</i>
-            <div>
-              <strong>Téléphone</strong>
-              <p>+226 02 23 17 17</p>
-            </div>
-          </div>
-          <div class="contact-item">
-            <i class="material-icons">email</i>
-            <div>
-              <strong>Email</strong>
-              <p>contact&#64;zerodechet.bf</p>
-            </div>
-          </div>
-          <div class="contact-item">
-            <i class="material-icons">location_on</i>
-            <div>
-              <strong>Adresse</strong>
-              <p>Cité Azimmo<br>Ouagadougou, Burkina Faso</p>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="contact-form-section">
+    <div class="contact-layout">
+      <!-- ═══ Formulaire ═════════════════════════════════════════════════ -->
+      <section class="contact-card contact-form-card" aria-labelledby="form-title">
         @if (sent()) {
-        <div class="contact-form card contact-sent" role="status">
-          <i class="material-icons">mark_email_read</i>
-          <h3>Message envoyé</h3>
-          <p>Merci, votre message a bien été transmis. Notre équipe vous répondra par e-mail.</p>
-          <button type="button" class="btn btn-secondary" (click)="newMessage()">Envoyer un autre message</button>
-        </div>
+          <div class="contact-sent" role="status">
+            <span class="contact-sent__icon"><i class="material-icons" aria-hidden="true">mark_email_read</i></span>
+            <h2 id="form-title">Message envoyé</h2>
+            <p>Merci, votre message a bien été transmis. Notre équipe vous répondra par e-mail.</p>
+            <div class="contact-sent__actions">
+              <button type="button" class="btn-x btn-x--outline" (click)="newMessage()">Envoyer un autre message</button>
+              <a class="btn-x btn-x--primary" routerLink="/">Retour à l'accueil</a>
+            </div>
+          </div>
         } @else {
-        <form class="contact-form card" #contactForm="ngForm" (ngSubmit)="onSubmit(contactForm)" novalidate>
-          <h3>Envoyez-nous un message</h3>
+          <form #contactForm="ngForm" (ngSubmit)="onSubmit(contactForm)" novalidate>
+            <h2 id="form-title" class="contact-card__title">Envoyez-nous un message</h2>
+            <p class="contact-card__sub">Les champs marqués <span class="req">*</span> sont obligatoires.</p>
 
-          <!-- Champ piège anti-robots : invisible pour les visiteurs, doit rester vide. -->
-          <input class="hp-field" type="text" name="website" [(ngModel)]="formData.website" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <!-- Champ piège anti-robots : invisible pour les visiteurs, doit rester vide. -->
+            <input class="hp-field" type="text" name="website" [(ngModel)]="formData.website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
-          <div class="form-row">
-            <div class="form-group">
-              <label for="firstName">Prénom *</label>
-              <input type="text" id="firstName" [(ngModel)]="formData.firstName" name="firstName" required maxlength="80">
+            <!-- Sujet -->
+            @let subjectCtrl = contactForm.controls['subject'];
+            @let subjectError = !!subjectCtrl?.invalid && (!!subjectCtrl?.touched || contactForm.submitted);
+            <fieldset class="subject-group" [class.has-error]="subjectError">
+              <legend>Sujet <span class="req">*</span></legend>
+              <div class="subject-grid">
+                @for (s of subjects; track s.value) {
+                  <label class="subject" [class.subject--active]="formData.subject === s.value">
+                    <input
+                      type="radio"
+                      name="subject"
+                      [value]="s.value"
+                      [(ngModel)]="formData.subject"
+                      required
+                    >
+                    <i class="material-icons" aria-hidden="true">{{ s.icon }}</i>
+                    <span class="subject__text">
+                      <strong>{{ s.label }}</strong>
+                      <small>{{ s.hint }}</small>
+                    </span>
+                  </label>
+                }
+              </div>
+              @if (subjectError) {
+                <p class="field-error">Choisissez le sujet de votre message.</p>
+              }
+            </fieldset>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="firstName">Prénom <span class="req">*</span></label>
+                <input type="text" id="firstName" name="firstName" autocomplete="given-name"
+                  [(ngModel)]="formData.firstName" #firstName="ngModel" required maxlength="80"
+                  [class.is-invalid]="firstName.invalid && (firstName.touched || contactForm.submitted)"
+                  [attr.aria-invalid]="firstName.invalid && (firstName.touched || contactForm.submitted)">
+                @if (firstName.invalid && (firstName.touched || contactForm.submitted)) {
+                  <p class="field-error">Indiquez votre prénom.</p>
+                }
+              </div>
+              <div class="form-group">
+                <label for="lastName">Nom <span class="req">*</span></label>
+                <input type="text" id="lastName" name="lastName" autocomplete="family-name"
+                  [(ngModel)]="formData.lastName" #lastName="ngModel" required maxlength="80"
+                  [class.is-invalid]="lastName.invalid && (lastName.touched || contactForm.submitted)"
+                  [attr.aria-invalid]="lastName.invalid && (lastName.touched || contactForm.submitted)">
+                @if (lastName.invalid && (lastName.touched || contactForm.submitted)) {
+                  <p class="field-error">Indiquez votre nom.</p>
+                }
+              </div>
             </div>
+
             <div class="form-group">
-              <label for="lastName">Nom *</label>
-              <input type="text" id="lastName" [(ngModel)]="formData.lastName" name="lastName" required maxlength="80">
+              <label for="email">E-mail <span class="req">*</span></label>
+              <input type="email" id="email" name="email" autocomplete="email" placeholder="vous@exemple.com"
+                [(ngModel)]="formData.email" #email="ngModel" required email maxlength="160"
+                [class.is-invalid]="email.invalid && (email.touched || contactForm.submitted)"
+                [attr.aria-invalid]="email.invalid && (email.touched || contactForm.submitted)">
+              @if (email.invalid && (email.touched || contactForm.submitted)) {
+                <p class="field-error">
+                  {{ email.errors?.['required'] ? 'Indiquez votre adresse e-mail.' : 'Cette adresse e-mail n’est pas valide.' }}
+                </p>
+              } @else {
+                <p class="field-hint">Nous vous répondrons à cette adresse.</p>
+              }
             </div>
-          </div>
 
-          <div class="form-group">
-            <label for="email">Email *</label>
-            <input type="email" id="email" [(ngModel)]="formData.email" name="email" required email maxlength="160">
-          </div>
+            <div class="form-group">
+              <div class="label-row">
+                <label for="message">Message <span class="req">*</span></label>
+                <span class="counter" [class.counter--warn]="formData.message.length > messageMax - 200">
+                  {{ formData.message.length }} / {{ messageMax }}
+                </span>
+              </div>
+              <textarea id="message" name="message" rows="6"
+                placeholder="Décrivez votre demande. Pour un problème de collecte, précisez votre agence et votre quartier."
+                [(ngModel)]="formData.message" #message="ngModel" required [maxlength]="messageMax"
+                [class.is-invalid]="message.invalid && (message.touched || contactForm.submitted)"
+                [attr.aria-invalid]="message.invalid && (message.touched || contactForm.submitted)"></textarea>
+              @if (message.invalid && (message.touched || contactForm.submitted)) {
+                <p class="field-error">Écrivez votre message.</p>
+              }
+            </div>
 
-          <div class="form-group">
-            <label for="subject">Sujet *</label>
-            <select id="subject" [(ngModel)]="formData.subject" name="subject" required>
-              <option value="">Sélectionnez un sujet</option>
-              <option value="general">Question générale</option>
-              <option value="technical">Support technique</option>
-              <option value="billing">Facturation</option>
-              <option value="partnership">Partenariat</option>
-            </select>
-          </div>
+            @if (error()) {
+              <div class="form-alert" role="alert">
+                <i class="material-icons" aria-hidden="true">error_outline</i>
+                {{ error() }}
+              </div>
+            }
 
-          <div class="form-group">
-            <label for="message">Message *</label>
-            <textarea id="message" [(ngModel)]="formData.message" name="message" rows="5" required maxlength="5000"></textarea>
-          </div>
-
-          @if (error()) {
-            <p class="form-error" role="alert">{{ error() }}</p>
-          }
-
-          <button type="submit" class="btn btn-primary" [disabled]="sending()">
-            <i class="material-icons">send</i>
-            {{ sending() ? 'Envoi en cours…' : 'Envoyer le message' }}
-          </button>
-        </form>
+            <div class="form-footer">
+              <p class="privacy-note">
+                <i class="material-icons" aria-hidden="true">lock</i>
+                Vos données servent uniquement à traiter votre demande.
+                <a routerLink="/privacy">Confidentialité</a>
+              </p>
+              <button type="submit" class="btn-x btn-x--primary" [disabled]="sending()">
+                @if (sending()) {
+                  <span class="spinner" aria-hidden="true"></span> Envoi en cours…
+                } @else {
+                  <i class="material-icons" aria-hidden="true">send</i> Envoyer le message
+                }
+              </button>
+            </div>
+          </form>
         }
-      </div>
+      </section>
+
+      <!-- ═══ Coordonnées + raccourcis ═══════════════════════════════════ -->
+      <aside class="contact-side">
+        <section class="contact-card" aria-labelledby="info-title">
+          <h2 id="info-title" class="contact-card__title">Nos coordonnées</h2>
+          <ul class="channels">
+            @for (c of channels; track c.label) {
+              <li>
+                <span class="channel__icon"><i class="material-icons" aria-hidden="true">{{ c.icon }}</i></span>
+                <span class="channel__text">
+                  <small>{{ c.label }}</small>
+                  @if (c.href) {
+                    <a [href]="c.href">{{ c.value }}</a>
+                  } @else {
+                    <strong>{{ c.value }}</strong>
+                  }
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section class="contact-card contact-card--soft" aria-labelledby="quick-title">
+          <h2 id="quick-title" class="contact-card__title">Avant d'écrire</h2>
+          <p class="contact-card__sub">La réponse à votre question s'y trouve peut-être déjà.</p>
+          <ul class="quick-links">
+            <li>
+              <a routerLink="/faq"><i class="material-icons" aria-hidden="true">quiz</i><span>Questions fréquentes</span><i class="material-icons" aria-hidden="true">chevron_right</i></a>
+            </li>
+            <li>
+              <a routerLink="/help"><i class="material-icons" aria-hidden="true">support_agent</i><span>Centre d'aide</span><i class="material-icons" aria-hidden="true">chevron_right</i></a>
+            </li>
+            <li>
+              <a routerLink="/waste-types"><i class="material-icons" aria-hidden="true">recycling</i><span>Guide du tri</span><i class="material-icons" aria-hidden="true">chevron_right</i></a>
+            </li>
+          </ul>
+          <p class="agency-note">
+            <i class="material-icons" aria-hidden="true">local_shipping</i>
+            <span>Collecte manquée ou problème de passage ? Votre <strong>agence de collecte</strong> est la mieux placée pour intervenir rapidement.</span>
+          </p>
+        </section>
+      </aside>
     </div>
   </div>
-</div>
+</main>

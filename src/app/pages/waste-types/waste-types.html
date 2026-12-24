@@ -1,230 +1,288 @@
-<div class="waste-types-page">
-  <div class="page-header">
+<main class="wt">
+  <!-- ═══ En-tête + recherche ═══════════════════════════════════════════ -->
+  <section class="wt-hero" aria-labelledby="wt-title">
     <div class="container">
-      <h1 class="page-title">Types de Déchets</h1>
-      <p class="page-subtitle">
-        Guide complet pour le tri et la gestion de vos déchets. Apprenez à
-        identifier, trier et présenter correctement chaque type de déchet pour
-        une collecte efficace et respectueuse de l'environnement.
+      <span class="eyebrow eyebrow--light">
+        <i class="material-icons" aria-hidden="true">recycling</i>
+        Guide du tri
+      </span>
+      <h1 id="wt-title" class="wt-hero__title">
+        Quel déchet dans quel bac ?
+      </h1>
+      <p class="wt-hero__lead">
+        Identifiez, triez et présentez correctement chaque type de déchet pour une collecte
+        efficace et respectueuse de l'environnement.
       </p>
     </div>
-  </div>
+  </section>
 
   <div class="container">
-    <!-- Navigation par catégories -->
-    <div class="categories-nav">
-      @for (category of categories; track category) {
-        <button
-          class="category-btn"
-          [class.active]="selectedCategory === category.id"
-          (click)="selectCategory(category.id)"
+    <div class="wt-search" role="search">
+      <label class="wt-search__field">
+        <i class="material-icons" aria-hidden="true">search</i>
+        <input
+          type="search"
+          name="q"
+          autocomplete="no-autofill"
+          [(ngModel)]="query"
+          placeholder="Où jeter… ? Ex. : bouteille, piles, carton"
+          aria-label="Rechercher un objet ou un type de déchet"
+        />
+        @if (query) {
+          <button type="button" class="wt-search__clear" (click)="query = ''" aria-label="Effacer la recherche">
+            <i class="material-icons" aria-hidden="true">close</i>
+          </button>
+        }
+      </label>
+
+      <div class="wt-chips" role="group" aria-label="Filtrer par catégorie">
+        @for (category of categories; track category.id) {
+          <button
+            type="button"
+            class="wt-chip"
+            [class.wt-chip--active]="selectedCategory === category.id"
+            [attr.aria-pressed]="selectedCategory === category.id"
+            (click)="selectCategory(category.id)"
           >
-          <i class="material-icons">{{ category.icon }}</i>
-          <span>{{ category.name }}</span>
-        </button>
-      }
+            <i class="material-icons" aria-hidden="true">{{ category.icon }}</i>
+            {{ category.name }}
+            @if (!loading) {
+              <span class="wt-chip__count">{{ countFor(category.id) }}</span>
+            }
+          </button>
+        }
+      </div>
     </div>
 
-    <!-- Types de déchets -->
-    <div class="waste-types-grid">
-      @for (wasteType of getFilteredWasteTypes(); track wasteType.id) {
-        <div
-          class="waste-type-card card"
-          >
-          <div
-            class="waste-type-header"
-            [style.background-color]="wasteType.color"
-            >
-            <div class="waste-type-icon">
-              @if (isMaterialIcon(wasteType.icon)) {<i class="material-icons">{{ wasteType.icon }}</i>} @else {<span class="waste-type-emoji">{{ wasteType.icon }}</span>}
-            </div>
-            <div class="waste-type-info">
-              <h3 class="waste-type-name">{{ wasteType.name }}</h3>
-              <p class="waste-type-description">{{ wasteType.description }}</p>
-            </div>
-            <div class="bin-indicator">
-              <div class="bin-icon" [style.background-color]="binSwatch(wasteType)">
-                <i class="material-icons">delete</i>
-              </div>
-              <span class="bin-label"
-                >Bac {{ getBinColorName(wasteType.binColor) }}</span
-                >
-              </div>
-            </div>
-            <div class="waste-type-content">
-              <div class="content-section">
-                <h4 class="section-title">
-                  <i class="material-icons">rule</i>
-                  Instructions de tri
-                </h4>
-                <ul class="instructions-list">
-                  @for (instruction of wasteType.instructions; track instruction) {
-                    <li>
-                      {{ instruction }}
-                    </li>
-                  }
-                </ul>
-              </div>
-              <div class="content-section">
-                <h4 class="section-title">
-                  <i class="material-icons">check_circle</i>
-                  Accepté
-                </h4>
-                <div class="items-grid accepted">
-                  @for (item of wasteType.acceptedItems; track item) {
-                    <span
-                      class="item-tag accepted"
-                      >
-                      {{ item }}
-                    </span>
-                  }
-                </div>
-              </div>
-              <div class="content-section">
-                <h4 class="section-title">
-                  <i class="material-icons">cancel</i>
-                  Refusé
-                </h4>
-                <div class="items-grid rejected">
-                  @for (item of wasteType.rejectedItems; track item) {
-                    <span
-                      class="item-tag rejected"
-                      >
-                      {{ item }}
-                    </span>
-                  }
-                </div>
-              </div>
-              <div class="content-section">
-                <h4 class="section-title">
-                  <i class="material-icons">lightbulb</i>
-                  Conseils pratiques
-                </h4>
-                <ul class="tips-list">
-                  @for (tip of wasteType.tips; track tip) {
-                    <li>{{ tip }}</li>
-                  }
-                </ul>
-              </div>
-              @if (wasteType.frequency) {
-              <div class="collection-info">
-                <div class="collection-frequency">
-                  <i class="material-icons">schedule</i>
-                  <span>Collecte {{ wasteType.frequency }}</span>
-                </div>
-              </div>
-              }
-            </div>
+    <!-- ═══ Fiches ═════════════════════════════════════════════════════ -->
+    @if (loading) {
+      <div class="wt-grid" aria-busy="true" aria-label="Chargement du guide">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="wt-card wt-card--skeleton">
+            <span class="sk sk--icon"></span>
+            <span class="sk sk--line"></span>
+            <span class="sk sk--line sk--short"></span>
+            <span class="sk sk--block"></span>
           </div>
         }
       </div>
-
-      <!-- Section informations générales -->
-      <div class="general-info-section">
-        <h2 class="section-title">Informations Générales</h2>
-
-        <div class="info-cards-grid">
-          <div class="info-card card">
-            <div class="info-icon">
-              <i class="material-icons">schedule</i>
-            </div>
-            <h3>Horaires de Sortie</h3>
-            <ul>
-              <li>Sortir les bacs la veille au soir après 19h</li>
-              <li>Ou le matin avant 7h le jour de collecte</li>
-              <li>Rentrer les bacs dans les 24h après collecte</li>
-              <li>Respecter les jours fériés (pas de collecte)</li>
-            </ul>
-          </div>
-
-          <div class="info-card card">
-            <div class="info-icon">
-              <i class="material-icons">place</i>
-            </div>
-            <h3>Emplacement des Bacs</h3>
-            <ul>
-              <li>Placer devant votre domicile, côté rue</li>
-              <li>Laisser 50cm entre chaque bac</li>
-              <li>Éviter les obstacles (voitures, poteaux)</li>
-              <li>Couvercle bien fermé et orienté vers la rue</li>
-            </ul>
-          </div>
-
-          <div class="info-card card">
-            <div class="info-icon">
-              <i class="material-icons">cleaning_services</i>
-            </div>
-            <h3>Entretien des Bacs</h3>
-            <ul>
-              <li>Nettoyer régulièrement avec de l'eau</li>
-              <li>Utiliser du vinaigre blanc pour désinfecter</li>
-              <li>Éviter les produits chimiques agressifs</li>
-              <li>Signaler tout dommage à votre agence</li>
-            </ul>
-          </div>
-
-          <div class="info-card card">
-            <div class="info-icon">
-              <i class="material-icons">report_problem</i>
-            </div>
-            <h3>Que Faire en Cas de Problème</h3>
-            <ul>
-              <li>Collecte manquée : signaler dans les 48h</li>
-              <li>Bac endommagé : demander un remplacement</li>
-              <li>Refus de collecte : vérifier le tri</li>
-              <li>Contacter votre agence pour toute question</li>
-            </ul>
-          </div>
+    } @else {
+      @let results = getFilteredWasteTypes();
+      @if (!results.length) {
+        <div class="wt-empty">
+          <i class="material-icons" aria-hidden="true">search_off</i>
+          <h2>Aucun résultat{{ query ? ' pour « ' + query + ' »' : '' }}</h2>
+          <p>Essayez un autre mot ou contactez votre agence de collecte pour savoir comment traiter ce déchet.</p>
+          <button type="button" class="btn-x btn-x--primary" (click)="clearFilters()">Afficher tout le guide</button>
         </div>
+      } @else {
+        <div class="wt-grid">
+          @for (wasteType of results; track wasteType.id) {
+            <article class="wt-card" [style.--wt]="wasteType.color">
+              <header class="wt-card__head">
+                <span class="wt-card__icon" aria-hidden="true">
+                  @if (isMaterialIcon(wasteType.icon)) {
+                    <i class="material-icons">{{ wasteType.icon }}</i>
+                  } @else {
+                    <span class="wt-card__emoji">{{ wasteType.icon }}</span>
+                  }
+                </span>
+                <div class="wt-card__title">
+                  <h2>{{ wasteType.name }}</h2>
+                  @if (wasteType.description) {
+                    <p>{{ wasteType.description }}</p>
+                  }
+                </div>
+              </header>
+
+              <div class="wt-card__meta">
+                <span class="wt-pill">
+                  <span class="wt-pill__swatch" [style.background-color]="binSwatch(wasteType)"></span>
+                  Bac {{ getBinColorName(wasteType.binColor) }}
+                </span>
+                @if (wasteType.frequency) {
+                  <span class="wt-pill">
+                    <i class="material-icons" aria-hidden="true">schedule</i>
+                    Collecte {{ wasteType.frequency }}
+                  </span>
+                }
+              </div>
+
+              @if (wasteType.acceptedItems.length || wasteType.rejectedItems.length) {
+                <div class="wt-card__items">
+                  @if (wasteType.acceptedItems.length) {
+                    <section>
+                      <h3 class="wt-sub wt-sub--ok">
+                        <i class="material-icons" aria-hidden="true">check_circle</i> Accepté
+                      </h3>
+                      <ul class="wt-tags">
+                        @for (item of wasteType.acceptedItems; track item) {
+                          <li class="wt-tag wt-tag--ok" [class.wt-tag--match]="isMatch(item)">{{ item }}</li>
+                        }
+                      </ul>
+                    </section>
+                  }
+                  @if (wasteType.rejectedItems.length) {
+                    <section>
+                      <h3 class="wt-sub wt-sub--ko">
+                        <i class="material-icons" aria-hidden="true">cancel</i> Refusé
+                      </h3>
+                      <ul class="wt-tags">
+                        @for (item of wasteType.rejectedItems; track item) {
+                          <li class="wt-tag wt-tag--ko" [class.wt-tag--match]="isMatch(item)">{{ item }}</li>
+                        }
+                      </ul>
+                    </section>
+                  }
+                </div>
+              }
+
+              @if (wasteType.instructions.length) {
+                <section class="wt-card__block">
+                  <h3 class="wt-sub">
+                    <i class="material-icons" aria-hidden="true">rule</i> Consignes de tri
+                  </h3>
+                  <ul class="wt-list">
+                    @for (instruction of wasteType.instructions; track instruction) {
+                      <li>{{ instruction }}</li>
+                    }
+                  </ul>
+                </section>
+              }
+
+              @if (wasteType.tips.length) {
+                <section class="wt-card__block wt-card__tips">
+                  <h3 class="wt-sub">
+                    <i class="material-icons" aria-hidden="true">lightbulb</i> Conseils pratiques
+                  </h3>
+                  <ul class="wt-list wt-list--tips">
+                    @for (tip of wasteType.tips; track tip) {
+                      <li>{{ tip }}</li>
+                    }
+                  </ul>
+                </section>
+              }
+            </article>
+          }
+        </div>
+      }
+    }
+
+    <!-- ═══ Informations générales ═════════════════════════════════════ -->
+    <section class="wt-section" aria-labelledby="info-title">
+      <div class="section-head">
+        <span class="eyebrow">Bonnes pratiques</span>
+        <h2 id="info-title" class="section-title">Informations générales</h2>
       </div>
 
-      <!-- Section réglementation -->
-      <div class="regulations-section">
-        <h2 class="section-title">Réglementation et Sanctions</h2>
+      <div class="wt-info-grid">
+        <article class="wt-info">
+          <span class="wt-info__icon"><i class="material-icons" aria-hidden="true">schedule</i></span>
+          <h3>Horaires de sortie</h3>
+          <ul class="wt-list">
+            <li>Sortir les bacs la veille au soir après 19h</li>
+            <li>Ou le matin avant 7h le jour de collecte</li>
+            <li>Rentrer les bacs dans les 24h après collecte</li>
+            <li>Respecter les jours fériés (pas de collecte)</li>
+          </ul>
+        </article>
 
-        <div class="regulations-content card">
-          <div class="regulation-item">
-            <div class="regulation-icon warning">
-              <i class="material-icons">warning</i>
-            </div>
-            <div class="regulation-content">
-              <h4>Tri Incorrect</h4>
-              <p>
-                Le non-respect des consignes de tri peut entraîner le refus de
-                collecte. Les bacs mal triés seront étiquetés et laissés sur
-                place.
-              </p>
-            </div>
-          </div>
+        <article class="wt-info">
+          <span class="wt-info__icon"><i class="material-icons" aria-hidden="true">place</i></span>
+          <h3>Emplacement des bacs</h3>
+          <ul class="wt-list">
+            <li>Placer devant votre domicile, côté rue</li>
+            <li>Laisser 50 cm entre chaque bac</li>
+            <li>Éviter les obstacles (voitures, poteaux)</li>
+            <li>Couvercle bien fermé et orienté vers la rue</li>
+          </ul>
+        </article>
 
-          <div class="regulation-item">
-            <div class="regulation-icon error">
-              <i class="material-icons">gavel</i>
-            </div>
-            <div class="regulation-content">
-              <h4>Sanctions Municipales</h4>
-              <p>
-                Les infractions répétées peuvent faire l'objet d'amendes de 3000
-                fcfa à 5000 fcfa selon la gravité (dépôt sauvage, non-respect des
-                horaires, etc.).
-              </p>
-            </div>
-          </div>
+        <article class="wt-info">
+          <span class="wt-info__icon"><i class="material-icons" aria-hidden="true">cleaning_services</i></span>
+          <h3>Entretien des bacs</h3>
+          <ul class="wt-list">
+            <li>Nettoyer régulièrement avec de l'eau</li>
+            <li>Utiliser du vinaigre blanc pour désinfecter</li>
+            <li>Éviter les produits chimiques agressifs</li>
+            <li>Signaler tout dommage à votre agence</li>
+          </ul>
+        </article>
 
-          <div class="regulation-item">
-            <div class="regulation-icon success">
-              <i class="material-icons">eco</i>
-            </div>
-            <div class="regulation-content">
-              <h4>Bonne Pratique Récompensée</h4>
-              <p>
-                Les foyers exemplaires dans le tri peuvent bénéficier de
-                réductions sur leur facture de collecte et d'avantages auprès de
-                leur agence.
-              </p>
-            </div>
+        <article class="wt-info">
+          <span class="wt-info__icon"><i class="material-icons" aria-hidden="true">report_problem</i></span>
+          <h3>En cas de problème</h3>
+          <ul class="wt-list">
+            <li>Collecte manquée : signaler dans les 48h</li>
+            <li>Bac endommagé : demander un remplacement</li>
+            <li>Refus de collecte : vérifier le tri</li>
+            <li>Contacter votre agence pour toute question</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- ═══ Réglementation ═════════════════════════════════════════════ -->
+    <section class="wt-section" aria-labelledby="rules-title">
+      <div class="section-head">
+        <span class="eyebrow">Réglementation</span>
+        <h2 id="rules-title" class="section-title">Règles et sanctions</h2>
+      </div>
+
+      <div class="wt-rules">
+        <article class="wt-rule">
+          <span class="wt-rule__icon wt-rule__icon--warning"><i class="material-icons" aria-hidden="true">warning</i></span>
+          <div>
+            <h3>Tri incorrect</h3>
+            <p>
+              Le non-respect des consignes de tri peut entraîner le refus de collecte.
+              Les bacs mal triés seront étiquetés et laissés sur place.
+            </p>
           </div>
-        </div>
+        </article>
+
+        <article class="wt-rule">
+          <span class="wt-rule__icon wt-rule__icon--danger"><i class="material-icons" aria-hidden="true">gavel</i></span>
+          <div>
+            <h3>Sanctions municipales</h3>
+            <p>
+              Les infractions répétées peuvent faire l'objet d'amendes de 3 000 à 5 000 FCFA selon
+              la gravité (dépôt sauvage, non-respect des horaires, etc.).
+            </p>
+          </div>
+        </article>
+
+        <article class="wt-rule">
+          <span class="wt-rule__icon wt-rule__icon--success"><i class="material-icons" aria-hidden="true">eco</i></span>
+          <div>
+            <h3>Bonne pratique récompensée</h3>
+            <p>
+              Les foyers exemplaires dans le tri peuvent bénéficier de réductions sur leur facture
+              de collecte et d'avantages auprès de leur agence.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <!-- ═══ Appel à l'action ══════════════════════════════════════════════ -->
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="container cta__inner">
+      <div>
+        <h2 id="cta-title">Un doute sur un déchet ?</h2>
+        <p>Votre agence de collecte vous indique comment le traiter. Trouvez celle qui dessert votre quartier.</p>
+      </div>
+      <div class="cta__actions">
+        <a class="btn-x btn-x--light" routerLink="/agencies">
+          <i class="material-icons" aria-hidden="true">search</i>
+          Trouver une agence
+        </a>
+        <a class="btn-x btn-x--ghost" routerLink="/contact">
+          Nous contacter
+          <i class="material-icons" aria-hidden="true">arrow_forward</i>
+        </a>
       </div>
     </div>
-  </div>
+  </section>
+</main>

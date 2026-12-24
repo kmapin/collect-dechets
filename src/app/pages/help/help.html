@@ -1,32 +1,105 @@
-<div class="help-page">
-  <div class="page-header">
+<main class="help">
+  <!-- ═══ En-tête + recherche ═══════════════════════════════════════════ -->
+  <section class="help-hero" aria-labelledby="help-title">
     <div class="container">
-      <h1 class="page-title">Centre d'aide</h1>
-      <p class="page-subtitle">
-        Trouvez rapidement les réponses à vos questions et apprenez à utiliser
-        WasteManager
+      <span class="eyebrow eyebrow--light">
+        <i class="material-icons" aria-hidden="true">support_agent</i>
+        Centre d'aide
+      </span>
+      <h1 id="help-title" class="help-hero__title">Comment pouvons-nous vous aider ?</h1>
+      <p class="help-hero__lead">
+        Trouvez rapidement une réponse et apprenez à utiliser ZéroDéchet+.
       </p>
-    </div>
-  </div>
 
-  <div class="container">
-    <div class="help-content">
-      <div class="help-categories">
-        @for (category of helpCategories; track category) {
-          <div class="category-card card">
-            <div class="category-icon">
-              <i class="material-icons">{{ category.icon }}</i>
-            </div>
-            <h3>{{ category.title }}</h3>
-            <p>{{ category.description }}</p>
-            <ul>
-              @for (item of category.items; track item) {
-                <li>{{ item }}</li>
-              }
-            </ul>
-          </div>
+      <form class="help-search" role="search" (ngSubmit)="search()">
+        <i class="material-icons" aria-hidden="true">search</i>
+        <input
+          type="search"
+          name="q"
+          autocomplete="no-autofill"
+          [(ngModel)]="query"
+          placeholder="Décrivez votre question : paiement, mot de passe, collecte…"
+          aria-label="Rechercher dans l'aide"
+        />
+        <button type="submit" class="btn-x btn-x--primary">Rechercher</button>
+      </form>
+
+      <div class="help-popular">
+        <span>Recherches fréquentes :</span>
+        @for (p of popular; track p) {
+          <button type="button" class="help-popular__chip" (click)="search(p)">{{ p }}</button>
         }
       </div>
     </div>
+  </section>
+
+  <div class="container">
+    <!-- ═══ Thèmes ═════════════════════════════════════════════════════ -->
+    <section class="help-topics" aria-label="Thèmes d'aide">
+      @for (topic of topics; track topic.title) {
+        <article class="topic">
+          <header class="topic__head">
+            <span class="topic__icon"><i class="material-icons" aria-hidden="true">{{ topic.icon }}</i></span>
+            <div>
+              <h2>{{ topic.title }}</h2>
+              <p>{{ topic.description }}</p>
+            </div>
+          </header>
+          <ul class="topic__links">
+            @for (link of topic.links; track link.label) {
+              <li>
+                <a [routerLink]="link.route" [queryParams]="link.query ?? null">
+                  <span>{{ link.label }}</span>
+                  <i class="material-icons" aria-hidden="true">chevron_right</i>
+                </a>
+              </li>
+            }
+          </ul>
+        </article>
+      }
+    </section>
+
+    <!-- ═══ Ressources ═════════════════════════════════════════════════ -->
+    <section class="help-section" aria-labelledby="resources-title">
+      <div class="section-head">
+        <span class="eyebrow">Ressources</span>
+        <h2 id="resources-title" class="section-title">Pour aller plus loin</h2>
+      </div>
+      <div class="resources">
+        @for (r of resources; track r.route) {
+          <a class="resource" [routerLink]="r.route">
+            <span class="resource__icon"><i class="material-icons" aria-hidden="true">{{ r.icon }}</i></span>
+            <span class="resource__text">
+              <strong>{{ r.title }}</strong>
+              <small>{{ r.text }}</small>
+            </span>
+            <i class="material-icons resource__arrow" aria-hidden="true">arrow_forward</i>
+          </a>
+        }
+      </div>
+    </section>
   </div>
-</div>
+
+  <!-- ═══ Contact ══════════════════════════════════════════════════════ -->
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="container cta__inner">
+      <div class="cta__text">
+        <span class="cta__icon" aria-hidden="true"><i class="material-icons">forum</i></span>
+        <div>
+          <h2 id="cta-title">Besoin d'une aide personnalisée ?</h2>
+          <p>Écrivez-nous : notre équipe vous répond. Pour vos collectes, votre agence reste votre premier contact.</p>
+        </div>
+      </div>
+      <div class="cta__actions">
+        <a class="btn-x btn-x--light" routerLink="/contact">
+          <i class="material-icons" aria-hidden="true">mail</i>
+          Nous contacter
+        </a>
+        <a class="btn-x btn-x--ghost" routerLink="/faq">
+          Voir la FAQ
+          <i class="material-icons" aria-hidden="true">arrow_forward</i>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>

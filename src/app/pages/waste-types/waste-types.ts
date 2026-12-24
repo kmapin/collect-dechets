@@ -1,5 +1,7 @@
-import { Component, OnInit, inject } from '@angular/core';
-
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormsModule } from '@angular/forms';
+import { Meta, Title } from '@angular/platform-browser';
 import { RouterModule } from '@angular/router';
 import { WASTE_CODES, WasteReference, WasteReferenceService } from '../../services/waste-reference.service';
 
@@ -26,14 +28,21 @@ export interface Category {
 
 @Component({
   selector: 'app-waste-types',
-  imports: [RouterModule],
+  imports: [RouterModule, FormsModule],
   templateUrl: './waste-types.html',
-  styleUrl: './waste-types.css'
+  styleUrl: './waste-types.scss'
 })
 export class WasteTypes implements OnInit {
   private readonly wasteReference = inject(WasteReferenceService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly title = inject(Title);
+  private readonly meta = inject(Meta);
 
   selectedCategory = 'all';
+  /** Recherche « Où jeter… ? » : nom d'objet ou de type de déchet. */
+  query = '';
+  /** Le référentiel est en cours de chargement (évite l'affichage puis le remplacement du contenu fixe). */
+  loading = true;
 
   /** true quand les fiches viennent du référentiel géré par l'administrateur (T78). */
   fromApi = false;
@@ -42,16 +51,24 @@ export class WasteTypes implements OnInit {
   wasteTypes: WasteType[] = FALLBACK_WASTE_TYPES;
 
   ngOnInit(): void {
-    // Contenu fixe affiché tout de suite, puis remplacé par le référentiel s'il est renseigné.
-    this.wasteReference.listPublic().subscribe({
+    this.title.setTitle('Guide du tri des déchets — ZéroDéchet+');
+    this.meta.updateTag({
+      name: 'description',
+      content: 'Quel déchet dans quel bac ? Consignes de tri, objets acceptés et refusés, fréquence de collecte et bonnes pratiques.',
+    });
+
+    // Le référentiel géré par l'administrateur remplace le contenu fixe s'il est renseigné.
+    this.wasteReference.listPublic().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (list) => {
-        if (!list?.length) return;
-        this.wasteTypes = list.map(toWasteType);
-        this.categories = buildCategories(list);
-        this.fromApi = true;
-        this.selectedCategory = 'all';
+        if (list?.length) {
+          this.wasteTypes = list.map(toWasteType);
+          this.categories = buildCategories(list);
+          this.fromApi = true;
+          this.selectedCategory = 'all';
+        }
+        this.loading = false;
       },
-      error: () => { /* secours : contenu fixe */ },
+      error: () => { this.loading = false; /* secours : contenu fixe */ },
     });
   }
 
@@ -59,23 +76,40 @@ export class WasteTypes implements OnInit {
     this.selectedCategory = categoryId;
   }
 
+  clearFilters(): void {
+    this.query = '';
+    this.selectedCategory = 'all';
+  }
+
+  /** Fiches de la catégorie choisie (sans la recherche). */
+  private inCategory(categoryId: string): WasteType[] {
+    if (categoryId === 'all') return this.wasteTypes;
+    if (this.fromApi) return this.wasteTypes.filter(type => type.code === categoryId);
+    const ids = FALLBACK_CATEGORY_MAP[categoryId] || [];
+    return this.wasteTypes.filter(type => ids.includes(type.id));
+  }
+
+  /** Nombre de fiches par catégorie, recherche comprise (affiché sur les filtres). */
+  countFor(categoryId: string): number {
+    return this.inCategory(categoryId).filter(t => this.matchesQuery(t)).length;
+  }
+
   getFilteredWasteTypes(): WasteType[] {
-    if (this.selectedCategory === 'all') {
-      return this.wasteTypes;
-    }
-    if (this.fromApi) {
-      return this.wasteTypes.filter(type => type.code === this.selectedCategory);
-    }
+    return this.inCategory(this.selectedCategory).filter(t => this.matchesQuery(t));
+  }
 
-    const categoryMap: { [key: string]: string[] } = {
-      'household': ['1'],
-      'recyclable': ['2', '3'],
-      'organic': ['4'],
-      'hazardous': ['5', '6']
-    };
+  /** La fiche contient le texte recherché (nom, description, objets, consignes). */
+  private matchesQuery(type: WasteType): boolean {
+    const q = normalize(this.query);
+    if (!q) return true;
+    return [type.name, type.description, ...type.acceptedItems, ...type.rejectedItems, ...type.instructions, ...type.tips]
+      .some(text => normalize(text).includes(q));
+  }
 
-    const categoryIds = categoryMap[this.selectedCategory] || [];
-    return this.wasteTypes.filter(type => categoryIds.includes(type.id));
+  /** Met en évidence un objet correspondant à la recherche. */
+  isMatch(item: string): boolean {
+    const q = normalize(this.query);
+    return !!q && normalize(item).includes(q);
   }
 
   /** Icône Material (« recycling ») ou caractère libre (emoji) saisi par l'administrateur. */
@@ -94,13 +128,25 @@ export class WasteTypes implements OnInit {
       '#4caf50': 'vert',
       '#ffeb3b': 'jaune',
       '#2196f3': 'bleu',
-      '#8bc34a': 'marron',
+      '#8bc34a': 'vert clair',
+      '#8d6e63': 'marron',
       '#f44336': 'rouge',
       '#9c27b0': 'violet'
     };
-    return colorMap[color] || 'standard';
+    return colorMap[(color || '').toLowerCase()] || 'standard';
   }
 }
+
+function normalize(v: string): string {
+  return (v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+const FALLBACK_CATEGORY_MAP: Record<string, string[]> = {
+  household: ['1'],
+  recyclable: ['2', '3'],
+  organic: ['4'],
+  hazardous: ['5', '6'],
+};
 
 const HEX_RE = /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/;
 const DEFAULT_COLOR = '#4caf50';
@@ -244,7 +290,7 @@ const FALLBACK_WASTE_TYPES: WasteType[] = [
     description: 'Déchets de cuisine et de jardin compostables',
     icon: 'eco',
     color: '#8bc34a',
-    binColor: '#8bc34a',
+    binColor: '#8d6e63',
     frequency: 'bi-hebdomadaire',
     instructions: [
       'Utiliser le bac marron avec sacs compostables',

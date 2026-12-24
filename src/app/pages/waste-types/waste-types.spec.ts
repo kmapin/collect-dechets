@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { of, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { WasteTypes, buildCategories, toWasteType } from './waste-types';
 import { WasteReference, WasteReferenceService } from '../../services/waste-reference.service';
 
@@ -40,6 +40,26 @@ describe('WasteTypes (T78)', () => {
     const ko = setup(throwError(() => new Error('réseau'))).componentInstance;
     expect(ko.fromApi).toBe(false);
     expect(ko.wasteTypes.length).toBe(6);
+  });
+
+  it('recherche « Où jeter… ? » : objets, sans accents ni majuscules, avec compteurs', () => {
+    const c = setup(of([])).componentInstance;
+    expect(c.loading).toBe(false);
+    c.query = 'BOITES de conserve';
+    expect(c.getFilteredWasteTypes().map((w) => w.name)).toEqual(['Recyclables']);
+    expect(c.isMatch('Boîtes de conserve')).toBe(true);
+    expect(c.isMatch('Canettes')).toBe(false);
+    expect(c.countFor('all')).toBe(1);
+    expect(c.countFor('hazardous')).toBe(0);
+    c.query = 'introuvable';
+    expect(c.getFilteredWasteTypes().length).toBe(0);
+    c.clearFilters();
+    expect(c.getFilteredWasteTypes().length).toBe(6);
+  });
+
+  it('affiche un chargement tant que le référentiel n’a pas répondu', () => {
+    const c = setup(new Subject<WasteReference[]>()).componentInstance;
+    expect(c.loading).toBe(true);
   });
 
   it('convertit une fiche : couleur invalide remplacée, libellé de bac libre conservé', () => {

@@ -1,185 +1,142 @@
-<div class="faq-page">
-  <div class="page-header">
+<main class="faq">
+  <!-- ═══ En-tête ═══════════════════════════════════════════════════════ -->
+  <section class="faq-hero" aria-labelledby="faq-title">
     <div class="container">
-      <h1 class="page-title">Questions Fréquentes</h1>
-      <p class="page-subtitle">
-        Trouvez rapidement les réponses à vos questions sur la collecte de
-        déchets, le tri, les abonnements et bien plus encore. Notre FAQ complète
-        vous guide pas à pas dans l'utilisation de nos services.
+      <span class="eyebrow eyebrow--light">
+        <i class="material-icons" aria-hidden="true">help</i>
+        Centre d'aide
+      </span>
+      <h1 id="faq-title" class="faq-hero__title">Questions fréquentes</h1>
+      <p class="faq-hero__lead">
+        Abonnement, collecte, tri, paiement : trouvez rapidement la réponse à votre question.
       </p>
     </div>
-  </div>
+  </section>
 
-  <div class="container">
-    <!-- Barre de recherche -->
-    <div class="search-section">
-      <div class="search-box">
-        <i class="material-icons search-icon">search</i>
+  <div class="container faq-body">
+    <!-- ═══ Recherche + catégories ═════════════════════════════════════ -->
+    <div class="faq-search" role="search">
+      <label class="faq-search__field">
+        <i class="material-icons" aria-hidden="true">search</i>
         <input
-          type="text"
+          type="search"
+          name="q"
+          autocomplete="no-autofill"
           [(ngModel)]="searchQuery"
-          (input)="filterFAQ()"
-          placeholder="Rechercher dans la FAQ..."
-          class="search-input"
-          />
-        </div>
-        <p class="search-help">
-          Tapez des mots-clés comme "collecte", "tri", "paiement", "horaires"...
-        </p>
+          placeholder="Rechercher : paiement, résiliation, horaires…"
+          aria-label="Rechercher dans la FAQ"
+        />
+        @if (searchQuery) {
+          <button type="button" class="faq-search__clear" (click)="searchQuery = ''" aria-label="Effacer la recherche">
+            <i class="material-icons" aria-hidden="true">close</i>
+          </button>
+        }
+      </label>
+
+      <div class="faq-chips" role="group" aria-label="Filtrer par catégorie">
+        @for (category of categories; track category.id) {
+          <button
+            type="button"
+            class="faq-chip"
+            [class.faq-chip--active]="selectedCategory === category.id"
+            [attr.aria-pressed]="selectedCategory === category.id"
+            (click)="selectCategory(category.id)"
+          >
+            <i class="material-icons" aria-hidden="true">{{ category.icon }}</i>
+            {{ category.name }}
+            <span class="faq-chip__count">{{ getCategoryCount(category.id) }}</span>
+          </button>
+        }
       </div>
+    </div>
 
-      <!-- Catégories -->
-      <div class="categories-section">
-        <h2 class="section-title">Parcourir par catégorie</h2>
-        <div class="categories-grid">
-          @for (category of categories; track category) {
-            <button
-              class="category-card"
-              [class.active]="selectedCategory === category.id"
-              (click)="selectCategory(category.id)"
+    <!-- ═══ Questions ══════════════════════════════════════════════════ -->
+    @let results = getFilteredFAQ();
+    <div class="faq-results-head">
+      <p class="faq-results-count" aria-live="polite">
+        {{ plural(results.length, 'question', 'questions') }}
+        @if (selectedCategory !== 'all') { dans <strong>{{ getCategoryName(selectedCategory) }}</strong> }
+        @if (searchQuery.trim()) { pour « {{ searchQuery.trim() }} » }
+      </p>
+      @if (hasFilters) {
+        <button type="button" class="link-btn link-btn--muted" (click)="clearFilters()">
+          <i class="material-icons" aria-hidden="true">close</i>
+          Effacer les filtres
+        </button>
+      }
+    </div>
+
+    @if (results.length) {
+      <ul class="faq-list">
+        @for (faq of results; track faq.id) {
+          <li class="faq-item" [class.faq-item--open]="isExpanded(faq)">
+            <h2 class="faq-item__heading">
+              <button
+                type="button"
+                class="faq-item__question"
+                [id]="'q-' + faq.id"
+                [attr.aria-expanded]="isExpanded(faq)"
+                [attr.aria-controls]="'a-' + faq.id"
+                (click)="toggleFAQ(faq)"
               >
-              <div class="category-icon">
-                <i class="material-icons">{{ category.icon }}</i>
-              </div>
-              <h3 class="category-name">{{ category.name }}</h3>
-              <p class="category-description">{{ category.description }}</p>
-              <span class="category-count"
-                >{{ getCategoryCount(category.id) }} questions</span
-                >
+                <span class="faq-item__text">{{ faq.question }}</span>
+                @if (selectedCategory === 'all') {
+                  <span class="faq-item__badge">{{ getCategoryName(faq.category) }}</span>
+                }
+                <i class="material-icons faq-item__chevron" aria-hidden="true">expand_more</i>
               </button>
-            }
-          </div>
-        </div>
-
-        <!-- Questions populaires -->
-        @if (!searchQuery && selectedCategory === 'all') {
-          <div
-            class="popular-section"
+            </h2>
+            <div
+              class="faq-item__panel"
+              role="region"
+              [id]="'a-' + faq.id"
+              [attr.aria-labelledby]="'q-' + faq.id"
+              [hidden]="!isExpanded(faq)"
             >
-            <h2 class="section-title">Questions les plus populaires</h2>
-            <div class="popular-questions">
-              @for (faq of getPopularQuestions(); track faq) {
-                <div
-                  class="popular-question-card card"
-                  >
-                  <div class="popular-question-content" (click)="toggleFAQ(faq)">
-                    <h4 class="popular-question-title">{{ faq.question }}</h4>
-                    <i
-                      class="material-icons expand-icon"
-                      [class.expanded]="faq.isExpanded"
-                      >expand_more</i
-                      >
-                    </div>
-                    <div class="popular-answer" [class.expanded]="faq.isExpanded">
-                      <p>{{ faq.answer }}</p>
-                    </div>
-                  </div>
-                }
-              </div>
-            </div>
-          }
-
-          <!-- Liste des FAQ -->
-          <div class="faq-section">
-            <div class="faq-header">
-              <h2 class="section-title">
-                {{ getFilteredFAQ().length }} question(s)
-                @if (selectedCategory !== 'all') {
-                  <span>
-                    dans {{ getCategoryName(selectedCategory) }}
-                  </span>
-                }
-                @if (searchQuery) {
-                  <span> pour "{{ searchQuery }}" </span>
-                }
-              </h2>
-              @if (selectedCategory !== 'all' || searchQuery) {
-                <button
-                  class="clear-filters-btn"
-                  (click)="clearFilters()"
-                  >
-                  <i class="material-icons">clear</i>
-                  Effacer les filtres
-                </button>
+              <p>{{ faq.answer }}</p>
+              @if (faq.link) {
+                <a class="link-btn" [routerLink]="faq.link.route">
+                  {{ faq.link.label }}
+                  <i class="material-icons" aria-hidden="true">arrow_forward</i>
+                </a>
               }
             </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <div class="faq-empty">
+        <i class="material-icons" aria-hidden="true">search_off</i>
+        <h2>Aucune question trouvée</h2>
+        <p>Essayez avec d'autres mots-clés, ou posez-nous directement votre question.</p>
+        <div class="faq-empty__actions">
+          <button type="button" class="btn-x btn-x--outline" (click)="clearFilters()">Voir toutes les questions</button>
+          <a class="btn-x btn-x--primary" routerLink="/contact">Nous écrire</a>
+        </div>
+      </div>
+    }
+  </div>
 
-            <div class="faq-list">
-              @for (faq of getFilteredFAQ(); track faq) {
-                <div class="faq-item card">
-                  <div class="faq-question" (click)="toggleFAQ(faq)">
-                    <h3 class="question-text">{{ faq.question }}</h3>
-                    <div class="question-meta">
-                      <span class="category-badge"
-                        >{{ getCategoryName(faq.category) }}</span
-                        >
-                        <i
-                          class="material-icons expand-icon"
-                          [class.expanded]="faq.isExpanded"
-                          >expand_more</i
-                          >
-                        </div>
-                      </div>
-                      <div class="faq-answer" [class.expanded]="faq.isExpanded">
-                        <div class="answer-content">
-                          <p>{{ faq.answer }}</p>
-                          @if (faq.tags.length > 0) {
-                            <div class="answer-tags">
-                              @for (tag of faq.tags; track tag) {
-                                <span class="tag">{{ tag }}</span>
-                              }
-                            </div>
-                          }
-                        </div>
-                      </div>
-                    </div>
-                  }
-                </div>
-
-                <!-- Message si aucun résultat -->
-                @if (getFilteredFAQ().length === 0) {
-                  <div class="no-results">
-                    <div class="no-results-content">
-                      <i class="material-icons">help_outline</i>
-                      <h3>Aucune question trouvée</h3>
-                      <p>Essayez avec d'autres mots-clés ou parcourez les catégories.</p>
-                      <button class="btn btn-primary" (click)="clearFilters()">
-                        Voir toutes les questions
-                      </button>
-                    </div>
-                  </div>
-                }
-              </div>
-
-              <!-- Section contact -->
-              <div class="contact-section">
-                <div class="contact-card card">
-                  <div class="contact-content">
-                    <div class="contact-icon">
-                      <i class="material-icons">support_agent</i>
-                    </div>
-                    <div class="contact-text">
-                      <h3>Vous ne trouvez pas votre réponse ?</h3>
-                      <p>
-                        Notre équipe support est là pour vous aider. Contactez-nous pour
-                        obtenir une assistance personnalisée.
-                      </p>
-                    </div>
-                    <div class="contact-actions">
-                      <button class="btn btn-primary">
-                        <i class="material-icons">chat</i>
-                        Chat en direct
-                      </button>
-                      <button class="btn btn-secondary"
-                        style="cursor: pointer"
-                        (click)="sendMail()"
-                        >
-                        <i class="material-icons">email</i>
-                        Envoyer un email
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+  <!-- ═══ Contact ══════════════════════════════════════════════════════ -->
+  <section class="cta" aria-labelledby="cta-title">
+    <div class="container cta__inner">
+      <div class="cta__text">
+        <span class="cta__icon" aria-hidden="true"><i class="material-icons">support_agent</i></span>
+        <div>
+          <h2 id="cta-title">Vous ne trouvez pas votre réponse ?</h2>
+          <p>Notre équipe vous répond. Pour une question sur vos collectes, contactez aussi directement votre agence.</p>
+        </div>
+      </div>
+      <div class="cta__actions">
+        <a class="btn-x btn-x--light" routerLink="/contact">
+          <i class="material-icons" aria-hidden="true">mail</i>
+          Nous contacter
+        </a>
+        <a class="btn-x btn-x--ghost" routerLink="/agencies">
+          Trouver mon agence
+          <i class="material-icons" aria-hidden="true">arrow_forward</i>
+        </a>
+      </div>
+    </div>
+  </section>
+</main>
