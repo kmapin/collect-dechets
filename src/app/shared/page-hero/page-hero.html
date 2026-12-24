@@ -1,6 +1,7 @@
 <section class="ph" [attr.aria-labelledby]="headingId()">
   <div class="ph__inner">
     <div class="ph__copy">
+      <ng-content select="[phTop]" />
       @if (eyebrow()) {
         <span class="ph__eyebrow">
           @if (icon()) {

@@ -1,11 +1,13 @@
 <div class="contrat-page">
-  <div class="page-header">
-    <div class="container">
-      <app-breadcrumb [items]="breadcrumbItems" variant="onColor"></app-breadcrumb>
-      <h1 class="page-title">Mes Contrats</h1>
-      <p class="page-subtitle">Consultez vos contrats de collecte et leurs documents</p>
-    </div>
-  </div>
+  <app-page-hero
+    title="Mes contrats"
+    lead="Consultez vos contrats de collecte et leurs documents."
+    headingId="contrat-title"
+    align="left"
+    size="compact"
+  >
+    <app-breadcrumb phTop [items]="breadcrumbItems" variant="onColor"></app-breadcrumb>
+  </app-page-hero>
 
   <div class="container">
     @if (showContractContinuityBanner) {

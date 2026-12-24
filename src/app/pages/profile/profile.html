@@ -1,11 +1,13 @@
 <div class="profile-page">
-  <div class="page-header">
-    <div class="container">
-      <app-breadcrumb [items]="breadcrumbItems" variant="onColor"></app-breadcrumb>
-      <h1 class="page-title">Mon profil</h1>
-      <p class="page-subtitle">Vos informations personnelles, votre adresse et vos préférences</p>
-    </div>
-  </div>
+  <app-page-hero
+    title="Mon profil"
+    lead="Vos informations personnelles, votre adresse et vos préférences."
+    headingId="profile-title"
+    align="left"
+    size="compact"
+  >
+    <app-breadcrumb phTop [items]="breadcrumbItems" variant="onColor"></app-breadcrumb>
+  </app-page-hero>
 
   <div class="container">
   <div class="profile-flex-layout">

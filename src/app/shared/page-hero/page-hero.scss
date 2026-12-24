@@ -73,8 +73,45 @@
   color: rgba(255, 255, 255, 0.92);
 }
 
+// ── Variante compacte (espace connecté) ────────────────────────────────
+// Ces pages utilisent le .container global (styles.scss : pleine largeur, gouttière
+// 20px, puis 1600px / 40px au-delà de 1600px). L'en-tête reprend exactement ces
+// valeurs pour que le titre soit aligné sur le contenu en dessous.
+:host(.ph--compact) {
+  .ph { padding: 28px 0 32px; }
+
+  .ph__inner {
+    max-width: 100%;
+    padding: 0 20px;
+
+    @media (min-width: 1600px) {
+      max-width: 1600px;
+      padding: 0 40px;
+    }
+
+    @media (min-width: 1920px) {
+      padding: 0 60px;
+    }
+
+    @media (max-width: 768px) {
+      padding: 0 16px;
+    }
+  }
+
+  .ph__eyebrow { margin-top: 4px; }
+
+  .ph__title {
+    margin: 10px 0 6px;
+    font-size: clamp(1.5rem, 3vw, 2.1rem);
+  }
+
+  .ph__lead { font-size: 0.98rem; }
+}
+
 @media (max-width: 768px) {
   .ph { padding: 40px 0; }
+
+  :host(.ph--compact) .ph { padding: 22px 0 24px; }
 
   :host(.ph--overlap) .ph { padding-bottom: 96px; }
 

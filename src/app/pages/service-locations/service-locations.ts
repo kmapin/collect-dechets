@@ -15,6 +15,7 @@ import { ScrollLockDirective } from '../../shared/scroll-lock.directive';
 import { ServiceLocation, ServiceLocationType, CreateServiceLocationPayload } from '../../models/service-location.model';
 import { City, Arrondissement, Sector, Quartier } from '../../models/countries-org.model';
 import { TerritorySelectComponent, toTerritoryOptionsById } from '../../shared/territory-select/territory-select';
+import { PageHeroComponent } from '../../shared/page-hero/page-hero';
 
 interface ServiceLocationForm {
   name: string;
@@ -90,7 +91,7 @@ const TYPE_OPTIONS: TypeOption[] = [
 @Component({
   selector: 'app-service-locations',
   standalone: true,
-  imports: [CommonModule, FormsModule, Breadcrumb, PhoneInputDirective, TerritorySelectComponent, ScrollLockDirective],
+  imports: [PageHeroComponent, CommonModule, FormsModule, Breadcrumb, PhoneInputDirective, TerritorySelectComponent, ScrollLockDirective],
   templateUrl: './service-locations.html',
   styleUrl: './service-locations.scss',
 })

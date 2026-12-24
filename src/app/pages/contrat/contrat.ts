@@ -15,10 +15,11 @@ import { NotificationService } from '../../services/notification.service';
 import { Breadcrumb, BreadcrumbItem } from '../../shared/breadcrumb/breadcrumb';
 import { ScrollLockDirective } from '../../shared/scroll-lock.directive';
 import { dashboardLabelForRole, dashboardRouteForRole } from '../../shared/notification-route.util';
+import { PageHeroComponent } from '../../shared/page-hero/page-hero';
 
 @Component({
   selector: 'app-contrat',
-  imports: [CommonModule, MobileMoneyFormComponent, Breadcrumb, ScrollLockDirective],
+  imports: [PageHeroComponent, CommonModule, MobileMoneyFormComponent, Breadcrumb, ScrollLockDirective],
   templateUrl: './contrat.html',
   styleUrl: './contrat.css',
 })

@@ -9,36 +9,31 @@
   }
 }
 
-.header-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 20px 0;
-}
-
-.welcome-section {
-  .page-title { margin-bottom: 0.25rem; }
-  .page-subtitle { max-width: 40rem; }
-}
-
+// Action projetée dans l'en-tête commun (<app-page-hero>, emplacement phAside) :
+// même bouton clair que sur les pages publiques.
 .quick-actions {
   display: flex;
+  flex-shrink: 0;
   gap: 12px;
   flex-wrap: wrap;
 }
 
 .sl-new-btn {
-  display: flex; align-items: center; gap: 6px;
-  height: 40px; padding: 0 18px; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  height: 46px; padding: 0 20px; border-radius: 12px;
   background: #fff; color: var(--primary-color, #2563eb);
-  font-size: 13px; font-weight: 600; cursor: pointer; border: none;
-  transition: transform .15s, box-shadow .15s;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-  i.material-icons { font-size: 18px; }
-  &:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18); }
+  font-size: 0.95rem; font-weight: 700; cursor: pointer; border: none;
+  transition: background .15s;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
+  i.material-icons { font-size: 20px; }
+  &:hover:not(:disabled) { background: #f1f5ff; }
+  &:focus-visible { outline: 3px solid rgba(255, 255, 255, 0.6); outline-offset: 2px; }
+  &:disabled { opacity: 0.7; cursor: progress; }
+
+  @media (max-width: 768px) { width: 100%; }
 }
+
+.quick-actions { @media (max-width: 768px) { width: 100%; } }
 
 // ── États ────────────────────────────────────────────────────────────
 

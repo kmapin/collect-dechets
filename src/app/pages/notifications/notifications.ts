@@ -12,6 +12,7 @@ import { NotificationItem, notificationTypeLabel, notificationTypeIcon } from '.
 import { resolveNotificationNavigation, dashboardRouteForRole } from '../../shared/notification-route.util';
 import { formatFrRelative, formatFrDateTime } from '../../shared/format.util';
 import { PlanningSummaryDrawer } from '../../components/planning-summary-drawer/planning-summary-drawer';
+import { PageHeroComponent } from '../../shared/page-hero/page-hero';
 
 type FilterKey = 'all' | 'unread';
 type PageState = 'loading' | 'ready' | 'error';
@@ -21,7 +22,7 @@ const PAGE_SIZE = 20;
 @Component({
   selector: 'app-notifications',
   standalone: true,
-  imports: [CommonModule, LoadingSpinnerComponent, PlanningSummaryDrawer],
+  imports: [PageHeroComponent, CommonModule, LoadingSpinnerComponent, PlanningSummaryDrawer],
   templateUrl: './notifications.html',
   styleUrl: './notifications.scss',
 })

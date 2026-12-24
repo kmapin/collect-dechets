@@ -1,4 +1,4 @@
-/* Page profil : même bandeau (.page-header, global) et même largeur (.container) que
+/* Page profil : même en-tête (<app-page-hero size="compact">) et même largeur (.container) que
    « Mes contrats » et « Mes lieux de service » ; cartes au registre des tableaux de bord. */
 
 .profile-page {

@@ -23,10 +23,11 @@ import { forkJoin } from "rxjs";
 import { PersonalDataPanel } from "../../shared/personal-data-panel/personal-data-panel";
 import { Breadcrumb, BreadcrumbItem } from "../../shared/breadcrumb/breadcrumb";
 import { dashboardLabelForRole, dashboardRouteForRole } from "../../shared/notification-route.util";
+import { PageHeroComponent } from '../../shared/page-hero/page-hero';
 
 @Component({
   selector: "app-profile",
-  imports: [FormsModule, PhoneInputDirective, TerritorySelectComponent, PersonalDataPanel, Breadcrumb],
+  imports: [PageHeroComponent, FormsModule, PhoneInputDirective, TerritorySelectComponent, PersonalDataPanel, Breadcrumb],
   templateUrl: "./profile.html",
   styleUrl: "./profile.css",
 })

@@ -1,21 +1,19 @@
 <div class="sl-page">
-  <header class="page-header">
-    <div class="container">
-      <app-breadcrumb [items]="breadcrumbItems" variant="onColor"></app-breadcrumb>
-      <div class="header-content">
-        <div class="welcome-section">
-          <h1 class="page-title">Mes lieux de service</h1>
-          <p class="page-subtitle">Gérez les adresses où vous souhaitez que nos équipes interviennent (maison, boutique, bureau...).</p>
-        </div>
-        <div class="quick-actions">
-          <button type="button" class="sl-new-btn" [disabled]="isLoadingCities" (click)="ouvrirCreation()">
-            <i class="material-icons">add_location_alt</i>
-            Ajouter un lieu
-          </button>
-        </div>
-      </div>
+  <app-page-hero
+    title="Mes lieux de service"
+    lead="Gérez les adresses où vous souhaitez que nos équipes interviennent (maison, boutique, bureau…)."
+    headingId="service-locations-title"
+    align="left"
+    size="compact"
+  >
+    <app-breadcrumb phTop [items]="breadcrumbItems" variant="onColor"></app-breadcrumb>
+    <div phAside class="quick-actions">
+      <button type="button" class="sl-new-btn" [disabled]="isLoadingCities" (click)="ouvrirCreation()">
+        <i class="material-icons" aria-hidden="true">add_location_alt</i>
+        Ajouter un lieu
+      </button>
     </div>
-  </header>
+  </app-page-hero>
 
   <div class="container sl-page__body">
     @if (erreur) {
