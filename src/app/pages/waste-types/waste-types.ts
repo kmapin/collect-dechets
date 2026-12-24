@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { Meta, Title } from '@angular/platform-browser';
 import { RouterModule } from '@angular/router';
 import { WASTE_CODES, WasteReference, WasteReferenceService } from '../../services/waste-reference.service';
+import { PageHeroComponent } from '../../shared/page-hero/page-hero';
 
 export interface WasteType {
   id: string;
@@ -28,7 +29,7 @@ export interface Category {
 
 @Component({
   selector: 'app-waste-types',
-  imports: [RouterModule, FormsModule],
+  imports: [RouterModule, FormsModule, PageHeroComponent],
   templateUrl: './waste-types.html',
   styleUrl: './waste-types.scss'
 })

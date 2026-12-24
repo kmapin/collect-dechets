@@ -2,6 +2,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Meta, Title } from '@angular/platform-browser';
 import { Router, RouterModule } from '@angular/router';
+import { PageHeroComponent } from '../../shared/page-hero/page-hero';
 
 export interface HelpLink {
   label: string;
@@ -19,7 +20,7 @@ export interface HelpTopic {
 
 @Component({
   selector: 'app-help',
-  imports: [RouterModule, FormsModule],
+  imports: [RouterModule, FormsModule, PageHeroComponent],
   templateUrl: './help.html',
   styleUrl: './help.scss',
 })
@@ -50,9 +51,9 @@ export class Help implements OnInit {
       title: 'Collectes',
       description: 'Planning, suivi et incidents',
       links: [
-        { label: 'Consulter mon planning', route: '/schedule' },
+        { label: 'Consulter mon planning', route: '/dashboard/client', query: { tab: 'collectes' } },
         { label: 'Suivre mes collectes', route: '/faq', query: { open: 'suivi' } },
-        { label: 'Signaler un problème', route: '/report' },
+        { label: 'Signaler un problème', route: '/dashboard/client', query: { tab: 'signalements' } },
         { label: 'Comprendre les horaires', route: '/faq', query: { open: 'horaires' } },
       ],
     },
@@ -62,7 +63,7 @@ export class Help implements OnInit {
       description: 'Formules, paiements et résiliation',
       links: [
         { label: 'Trouver une agence et m’abonner', route: '/agencies' },
-        { label: 'Gérer mon abonnement', route: '/subscription' },
+        { label: 'Gérer mon abonnement', route: '/contrat' },
         { label: 'Modes de paiement', route: '/faq', query: { open: 'paiement' } },
         { label: 'Résilier mon abonnement', route: '/faq', query: { open: 'resilier' } },
       ],

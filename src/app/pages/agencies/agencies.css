@@ -1,5 +1,5 @@
-/* Annuaire public des agences — en-tête (.page-header global), barre de recherche
-   compacte, cartes de même hauteur (grille) ou en lignes (liste). */
+/* Annuaire public des agences — en-tête commun (<app-page-hero>), barre de recherche
+   qui chevauche l'en-tête, cartes de même hauteur (grille) ou en lignes (liste). */
 
 .agencies-page {
   min-height: 100vh;
@@ -16,22 +16,29 @@
 }
 
 /* ── En-tête ─────────────────────────────────────────────────────────── */
-.agency-page-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 32px;
-  padding: 32px 0;
-}
-
-.agency-page-intro {
-  min-width: 0;
-  max-width: 860px;
-}
-
+/* Bouton « Mon agence » projeté dans l'en-tête (même style que les boutons clairs). */
 .agency-home-action {
-  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
   gap: 10px;
+  height: 46px;
+  margin-top: 22px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--primary-color);
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
+}
+
+.agency-home-action:hover {
+  background: #f1f5ff;
+}
+
+.agency-home-action:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.6);
+  outline-offset: 2px;
 }
 
 .agency-home-arrow {
@@ -45,15 +52,17 @@
 
 /* ── Recherche et filtres ────────────────────────────────────────────── */
 .ag-filters {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin: 24px 0 28px;
+  margin: -72px 0 28px;
   padding: 20px;
   background: var(--white);
-  border: 1px solid #eef0f3;
-  border-radius: 16px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.04);
+  border: 1px solid #e9edf2;
+  border-radius: 20px;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.1);
 }
 
 .ag-search {
@@ -361,19 +370,13 @@
     padding: 0 16px;
   }
 
-  .agency-page-heading {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 18px;
-    padding: 24px 0;
-  }
-
   .agency-home-action {
+    justify-content: center;
     width: 100%;
   }
 
   .ag-filters {
-    margin: 16px 0 20px;
+    margin: -64px 0 20px;
     padding: 14px;
     gap: 12px;
   }

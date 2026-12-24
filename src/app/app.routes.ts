@@ -1,4 +1,9 @@
-import { Routes } from "@angular/router";
+import { inject } from "@angular/core";
+import { Router, Routes } from "@angular/router";
+
+/** Redirection vers un onglet de l'espace client (query param conservé). */
+const toClientTab = (tab: string) => () =>
+  inject(Router).createUrlTree(["/dashboard/client"], { queryParams: { tab } });
 import { adminGuard, adminOrManagerGuard, authGuard, clientGuard, collectorGuard, municipalityGuard, guestGuard, planningModuleGuard, roleGuard } from './core/guards/auth.guard';
 import { UserRole } from './models/user.model';
 import { feeConfigAdminGuard } from './core/guards/fee-config-admin.guard';
@@ -113,15 +118,16 @@ export const routes: Routes = [
       import("./pages/contrat/contrat").then((c) => c.ContratPage),
   },
 
+  // Anciennes pages factices (liste codée en dur / formulaire jamais branché) : redirigées
+  // vers les onglets réels de l'espace client pour ne pas casser d'éventuels anciens liens.
   {
     path: "schedule",
-    loadComponent: () =>
-      import("./pages/schedule/schedule").then((c) => c.Schedule),
+    redirectTo: toClientTab("collectes"),
   },
 
   {
     path: "report",
-    loadComponent: () => import("./pages/report/report").then((c) => c.Report),
+    redirectTo: toClientTab("signalements"),
   },
 
   // ================= MODULE PLANNING =================

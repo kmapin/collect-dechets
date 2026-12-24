@@ -2,10 +2,11 @@ import { Component, OnInit, inject } from '@angular/core';
 import { Meta, Title } from '@angular/platform-browser';
 import { RouterModule } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { PageHeroComponent } from '../../shared/page-hero/page-hero';
 
 @Component({
   selector: 'app-about',
-  imports: [RouterModule],
+  imports: [RouterModule, PageHeroComponent],
   templateUrl: './about.html',
   styleUrl: './about.scss',
 })

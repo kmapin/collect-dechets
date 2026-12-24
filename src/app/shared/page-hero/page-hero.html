@@ -1,0 +1,20 @@
+<section class="ph" [attr.aria-labelledby]="headingId()">
+  <div class="ph__inner">
+    <div class="ph__copy">
+      @if (eyebrow()) {
+        <span class="ph__eyebrow">
+          @if (icon()) {
+            <i class="material-icons" aria-hidden="true">{{ icon() }}</i>
+          }
+          {{ eyebrow() }}
+        </span>
+      }
+      <h1 class="ph__title" [id]="headingId()">{{ title() }}</h1>
+      @if (lead()) {
+        <p class="ph__lead">{{ lead() }}</p>
+      }
+      <ng-content />
+    </div>
+    <ng-content select="[phAside]" />
+  </div>
+</section>

@@ -164,7 +164,6 @@ import { filter } from 'rxjs/operators';
   `]
 })
 export class AppComponent implements OnInit, OnDestroy {
-  title = 'WasteManager';
   isAppLoading = true;
   showFooter = true;
   private loadingSubscription: Subscription = new Subscription();

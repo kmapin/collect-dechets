@@ -1,22 +1,18 @@
 <main class="faq">
   <!-- ═══ En-tête ═══════════════════════════════════════════════════════ -->
-  <section class="faq-hero" aria-labelledby="faq-title">
-    <div class="container">
-      <span class="eyebrow eyebrow--light">
-        <i class="material-icons" aria-hidden="true">help</i>
-        Centre d'aide
-      </span>
-      <h1 id="faq-title" class="faq-hero__title">Questions fréquentes</h1>
-      <p class="faq-hero__lead">
-        Abonnement, collecte, tri, paiement : trouvez rapidement la réponse à votre question.
-      </p>
-    </div>
-  </section>
+  <app-page-hero
+    eyebrow="Centre d'aide"
+    icon="help"
+    title="Questions fréquentes"
+    lead="Abonnement, collecte, tri, paiement : trouvez rapidement la réponse à votre question."
+    headingId="faq-title"
+    overlap
+  />
 
   <div class="container faq-body">
     <!-- ═══ Recherche + catégories ═════════════════════════════════════ -->
     <div class="faq-search" role="search">
-      <label class="faq-search__field">
+      <label class="pp-search-field">
         <i class="material-icons" aria-hidden="true">search</i>
         <input
           type="search"
@@ -27,24 +23,24 @@
           aria-label="Rechercher dans la FAQ"
         />
         @if (searchQuery) {
-          <button type="button" class="faq-search__clear" (click)="searchQuery = ''" aria-label="Effacer la recherche">
+          <button type="button" class="pp-search-clear" (click)="searchQuery = ''" aria-label="Effacer la recherche">
             <i class="material-icons" aria-hidden="true">close</i>
           </button>
         }
       </label>
 
-      <div class="faq-chips" role="group" aria-label="Filtrer par catégorie">
+      <div class="pp-chips" role="group" aria-label="Filtrer par catégorie">
         @for (category of categories; track category.id) {
           <button
             type="button"
-            class="faq-chip"
-            [class.faq-chip--active]="selectedCategory === category.id"
+            class="pp-chip"
+            [class.pp-chip--active]="selectedCategory === category.id"
             [attr.aria-pressed]="selectedCategory === category.id"
             (click)="selectCategory(category.id)"
           >
             <i class="material-icons" aria-hidden="true">{{ category.icon }}</i>
             {{ category.name }}
-            <span class="faq-chip__count">{{ getCategoryCount(category.id) }}</span>
+            <span class="pp-chip__count">{{ getCategoryCount(category.id) }}</span>
           </button>
         }
       </div>
@@ -105,11 +101,11 @@
         }
       </ul>
     } @else {
-      <div class="faq-empty">
+      <div class="pp-empty">
         <i class="material-icons" aria-hidden="true">search_off</i>
         <h2>Aucune question trouvée</h2>
         <p>Essayez avec d'autres mots-clés, ou posez-nous directement votre question.</p>
-        <div class="faq-empty__actions">
+        <div class="pp-empty__actions">
           <button type="button" class="btn-x btn-x--outline" (click)="clearFilters()">Voir toutes les questions</button>
           <a class="btn-x btn-x--primary" routerLink="/contact">Nous écrire</a>
         </div>

@@ -1,27 +1,23 @@
 <div class="agencies-page">
-  <div class="page-header">
-    <div class="container">
-      <div class="agency-page-heading">
-        <div class="agency-page-intro">
-          <h1 class="page-title">Agences de Collecte</h1>
-          <p class="page-subtitle">
-            Découvrez toutes les agences de collecte de déchets disponibles dans votre région.
-            Comparez leurs services, zones de couverture et tarifs pour choisir celle qui vous convient le mieux.
-          </p>
-        </div>
-        @if (currentUser?.subscribedAgencyId || currentUser?.agencyId) {
-          <a
-            class="qa-btn agency-home-action"
-            [routerLink]="['/agencies', currentUser?.subscribedAgencyId || currentUser?.agencyId]"
-          >
-            <i class="material-icons" aria-hidden="true">business</i>
-            <span>Mon agence</span>
-            <i class="material-icons agency-home-arrow" aria-hidden="true">arrow_forward</i>
-          </a>
-        }
-      </div>
-    </div>
-  </div>
+  <app-page-hero
+    eyebrow="Annuaire"
+    icon="local_shipping"
+    title="Agences de collecte"
+    lead="Comparez les services, zones couvertes et tarifs des agences de votre région pour choisir celle qui vous convient."
+    headingId="agencies-title"
+    overlap
+  >
+    @if (currentUser?.subscribedAgencyId || currentUser?.agencyId) {
+      <a
+        class="agency-home-action"
+        [routerLink]="['/agencies', currentUser?.subscribedAgencyId || currentUser?.agencyId]"
+      >
+        <i class="material-icons" aria-hidden="true">business</i>
+        <span>Mon agence</span>
+        <i class="material-icons agency-home-arrow" aria-hidden="true">arrow_forward</i>
+      </a>
+    }
+  </app-page-hero>
 
   <div class="container">
     <!-- Recherche et filtres -->

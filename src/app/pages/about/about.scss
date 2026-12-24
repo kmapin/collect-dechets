@@ -1,167 +1,9 @@
-// Page « À propos » — même langage visuel que la page d'accueil.
-
-$ink: #0f172a;
-$ink-2: #334155;
-$muted: #64748b;
-$line: #e9edf2;
-$soft: #f8fafc;
-$radius: 16px;
-$shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
-
-:host {
-  display: block;
-}
+// Page « À propos » — socle commun des pages publiques + blocs propres à la page.
+@use '../../shared/styles/public-page' as *;
 
 .about {
   background: var(--light-gray, #f5f5f5);
   color: $ink;
-}
-
-.container {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
-// ── Éléments communs ───────────────────────────────────────────────────
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--primary-color) 10%, white);
-  color: var(--primary-color);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-
-  .material-icons {
-    font-size: 16px;
-  }
-
-  &--light {
-    background: rgba(255, 255, 255, 0.16);
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-  }
-}
-
-.section-head {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 36px;
-  text-align: center;
-}
-
-.section-title {
-  margin: 0;
-  font-size: clamp(1.4rem, 2.6vw, 2rem);
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
-  color: $ink;
-}
-
-.section-sub {
-  margin: 0;
-  max-width: 620px;
-  color: $muted;
-  font-size: 1rem;
-  line-height: 1.55;
-}
-
-.btn-x {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 22px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-
-  .material-icons {
-    font-size: 20px;
-  }
-
-  &:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--primary-color) 45%, white);
-    outline-offset: 2px;
-  }
-
-  &--light {
-    background: #fff;
-    color: var(--primary-color);
-    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
-
-    &:hover {
-      background: #f1f5ff;
-      color: var(--primary-color);
-    }
-  }
-
-  &--ghost {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.45);
-    color: #fff;
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.2);
-      color: #fff;
-    }
-  }
-}
-
-// ── En-tête ────────────────────────────────────────────────────────────
-.about-hero {
-  position: relative;
-  overflow: hidden;
-  padding: 72px 0 120px;
-  background:
-    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.14), transparent 40%),
-    linear-gradient(135deg, var(--primary-color) 0%, color-mix(in srgb, var(--primary-color) 55%, var(--secondary-color)) 55%, var(--secondary-color) 100%);
-  color: #fff;
-  text-align: center;
-
-  .container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-}
-
-.about-hero__title {
-  margin: 18px 0 14px;
-  max-width: 820px;
-  font-size: clamp(1.9rem, 4.2vw, 3rem);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: #fff;
-}
-
-.about-hero__accent {
-  display: block;
-  color: #fef08a;
-}
-
-.about-hero__lead {
-  margin: 0;
-  max-width: 600px;
-  font-size: 1.08rem;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.92);
 }
 
 // ── Mission ────────────────────────────────────────────────────────────
@@ -170,17 +12,15 @@ $shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
 }
 
 .mission__card {
-  position: relative;
-  z-index: 1;
+  @include overlap-card;
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
   gap: 40px;
-  margin-top: -72px;
   padding: 40px;
   background: #fff;
   border: 1px solid $line;
   border-radius: 20px;
-  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.1);
+  box-shadow: $shadow-float;
 }
 
 .mission__text {
@@ -229,9 +69,7 @@ $shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
   background: color-mix(in srgb, var(--primary-color) 10%, white);
   color: var(--primary-color);
 
-  .material-icons {
-    font-size: 22px;
-  }
+  .material-icons { font-size: 22px; }
 }
 
 // ── Valeurs ────────────────────────────────────────────────────────────
@@ -282,9 +120,7 @@ $shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
   color: #fff;
   box-shadow: 0 10px 20px color-mix(in srgb, var(--primary-color) 30%, transparent);
 
-  .material-icons {
-    font-size: 26px;
-  }
+  .material-icons { font-size: 26px; }
 }
 
 // ── Écosystème ─────────────────────────────────────────────────────────
@@ -337,9 +173,7 @@ $shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
   background: color-mix(in srgb, var(--secondary-color) 14%, white);
   color: color-mix(in srgb, var(--secondary-color) 75%, black);
 
-  .material-icons {
-    font-size: 28px;
-  }
+  .material-icons { font-size: 28px; }
 }
 
 .actors__link {
@@ -352,51 +186,12 @@ $shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
   border: 1px solid $line;
   color: var(--primary-color);
 
-  .material-icons {
-    font-size: 20px;
-  }
-}
-
-// ── Appel à l'action ───────────────────────────────────────────────────
-.cta {
-  padding: 64px 0;
-  background: linear-gradient(135deg, #0f172a, #1e293b);
-  color: #fff;
-}
-
-.cta__inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 32px;
-
-  h2 {
-    margin: 0 0 8px;
-    font-size: clamp(1.4rem, 2.6vw, 1.9rem);
-    font-weight: 800;
-    color: #fff;
-  }
-
-  p {
-    margin: 0;
-    max-width: 560px;
-    color: rgba(255, 255, 255, 0.78);
-    line-height: 1.55;
-  }
-}
-
-.cta__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  flex-shrink: 0;
+  .material-icons { font-size: 20px; }
 }
 
 // ── Responsive ─────────────────────────────────────────────────────────
 @media (max-width: 1024px) {
-  .values__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+  .values__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .mission__card {
     grid-template-columns: minmax(0, 1fr);
@@ -410,68 +205,24 @@ $shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
     margin: 0 auto;
   }
 
-  .actor {
-    width: 100%;
-  }
+  .actor { width: 100%; }
 
-  .actors__link .material-icons {
-    transform: rotate(90deg);
-  }
-
-  .cta__inner {
-    flex-direction: column;
-    align-items: flex-start;
-  }
+  .actors__link .material-icons { transform: rotate(90deg); }
 }
 
 @media (max-width: 768px) {
-  .container {
-    padding: 0 16px;
-  }
+  .mission { padding-bottom: 56px; }
 
-  .about-hero {
-    padding: 40px 0 96px;
-  }
-
-  .about-hero__lead {
-    font-size: 1rem;
-  }
-
-  .mission {
-    padding-bottom: 56px;
-  }
-
-  .mission__card {
-    margin-top: -64px;
-    padding: 22px 18px;
-  }
+  .mission__card { padding: 22px 18px; }
 
   .values,
-  .actors {
-    padding: 56px 0;
-  }
+  .actors { padding: 56px 0; }
 
-  .values__grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .section-head {
-    margin-bottom: 24px;
-  }
-
-  .cta__actions,
-  .cta__actions .btn-x {
-    width: 100%;
-  }
+  .values__grid { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .btn-x,
-  .value {
-    transition: none;
-  }
+  .value { transition: none; }
 
-  .value:hover {
-    transform: none;
-  }
+  .value:hover { transform: none; }
 }

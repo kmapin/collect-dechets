@@ -5,6 +5,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Meta, Title } from '@angular/platform-browser';
 import { ContactMessageInput, ContactMessageService, ContactSubject } from '../../services/contact-message.service';
 import { AuthService } from '../../services/auth.service';
+import { PageHeroComponent } from '../../shared/page-hero/page-hero';
 
 export const MESSAGE_MAX = 5000;
 
@@ -19,7 +20,7 @@ const emptyForm = (): ContactMessageInput => ({
 
 @Component({
   selector: 'app-contact',
-  imports: [RouterModule, FormsModule],
+  imports: [RouterModule, FormsModule, PageHeroComponent],
   templateUrl: './contact.html',
   styleUrl: './contact.scss'
 })

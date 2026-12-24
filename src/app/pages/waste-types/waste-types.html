@@ -1,24 +1,17 @@
 <main class="wt">
   <!-- ═══ En-tête + recherche ═══════════════════════════════════════════ -->
-  <section class="wt-hero" aria-labelledby="wt-title">
-    <div class="container">
-      <span class="eyebrow eyebrow--light">
-        <i class="material-icons" aria-hidden="true">recycling</i>
-        Guide du tri
-      </span>
-      <h1 id="wt-title" class="wt-hero__title">
-        Quel déchet dans quel bac ?
-      </h1>
-      <p class="wt-hero__lead">
-        Identifiez, triez et présentez correctement chaque type de déchet pour une collecte
-        efficace et respectueuse de l'environnement.
-      </p>
-    </div>
-  </section>
+  <app-page-hero
+    eyebrow="Guide du tri"
+    icon="recycling"
+    title="Quel déchet dans quel bac ?"
+    lead="Identifiez, triez et présentez correctement chaque type de déchet pour une collecte efficace et respectueuse de l'environnement."
+    headingId="wt-title"
+    overlap
+  />
 
   <div class="container">
     <div class="wt-search" role="search">
-      <label class="wt-search__field">
+      <label class="pp-search-field">
         <i class="material-icons" aria-hidden="true">search</i>
         <input
           type="search"
@@ -29,25 +22,25 @@
           aria-label="Rechercher un objet ou un type de déchet"
         />
         @if (query) {
-          <button type="button" class="wt-search__clear" (click)="query = ''" aria-label="Effacer la recherche">
+          <button type="button" class="pp-search-clear" (click)="query = ''" aria-label="Effacer la recherche">
             <i class="material-icons" aria-hidden="true">close</i>
           </button>
         }
       </label>
 
-      <div class="wt-chips" role="group" aria-label="Filtrer par catégorie">
+      <div class="pp-chips" role="group" aria-label="Filtrer par catégorie">
         @for (category of categories; track category.id) {
           <button
             type="button"
-            class="wt-chip"
-            [class.wt-chip--active]="selectedCategory === category.id"
+            class="pp-chip"
+            [class.pp-chip--active]="selectedCategory === category.id"
             [attr.aria-pressed]="selectedCategory === category.id"
             (click)="selectCategory(category.id)"
           >
             <i class="material-icons" aria-hidden="true">{{ category.icon }}</i>
             {{ category.name }}
             @if (!loading) {
-              <span class="wt-chip__count">{{ countFor(category.id) }}</span>
+              <span class="pp-chip__count">{{ countFor(category.id) }}</span>
             }
           </button>
         }
@@ -69,7 +62,7 @@
     } @else {
       @let results = getFilteredWasteTypes();
       @if (!results.length) {
-        <div class="wt-empty">
+        <div class="pp-empty">
           <i class="material-icons" aria-hidden="true">search_off</i>
           <h2>Aucun résultat{{ query ? ' pour « ' + query + ' »' : '' }}</h2>
           <p>Essayez un autre mot ou contactez votre agence de collecte pour savoir comment traiter ce déchet.</p>

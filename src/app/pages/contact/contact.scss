@@ -1,94 +1,14 @@
 // Contact — même langage visuel que l'accueil, la FAQ et le centre d'aide.
 // Les champs utilisent les jetons globaux --field-* (styles.scss).
-
-$ink: #0f172a;
-$ink-2: #334155;
-$muted: #64748b;
-$line: #e9edf2;
-$soft: #f8fafc;
-$radius: 16px;
-$shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
-$danger: #b91c1c;
-
-:host {
-  display: block;
-}
+@use '../../shared/styles/public-page' as *;
 
 .contact {
   background: var(--light-gray, #f5f5f5);
   color: $ink;
   padding-bottom: 72px;
-}
 
-.container {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 24px;
-}
-
-// ── Éléments communs ───────────────────────────────────────────────────
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-
-  .material-icons { font-size: 16px; }
-
-  &--light {
-    background: rgba(255, 255, 255, 0.16);
-    color: #fff;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-  }
-}
-
-.btn-x {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 22px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  font: inherit;
-  font-size: 0.95rem;
-  font-weight: 700;
-  text-decoration: none;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-
-  .material-icons { font-size: 20px; }
-
-  &:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--primary-color) 45%, white);
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    opacity: 0.7;
-    cursor: progress;
-  }
-
-  &--primary {
-    background: var(--primary-color);
-    color: #fff;
-
-    &:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color) 85%, black); color: #fff; }
-  }
-
-  &--outline {
-    background: #fff;
-    border-color: $line;
-    color: $ink-2;
-
-    &:hover { border-color: var(--primary-color); color: var(--primary-color); }
+  @media (max-width: 768px) {
+    padding-bottom: 56px;
   }
 }
 
@@ -96,48 +16,13 @@ $danger: #b91c1c;
   color: $danger;
 }
 
-// ── En-tête ────────────────────────────────────────────────────────────
-.contact-hero {
-  padding: 64px 0 112px;
-  background:
-    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.14), transparent 40%),
-    linear-gradient(135deg, var(--primary-color) 0%, color-mix(in srgb, var(--primary-color) 55%, var(--secondary-color)) 55%, var(--secondary-color) 100%);
-  color: #fff;
-  text-align: center;
-
-  .container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-}
-
-.contact-hero__title {
-  margin: 18px 0 12px;
-  font-size: clamp(1.9rem, 4.2vw, 3rem);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: #fff;
-}
-
-.contact-hero__lead {
-  margin: 0;
-  max-width: 600px;
-  font-size: 1.05rem;
-  line-height: 1.6;
-  color: rgba(255, 255, 255, 0.92);
-}
-
 // ── Mise en page ───────────────────────────────────────────────────────
 .contact-layout {
-  position: relative;
-  z-index: 1;
+  @include overlap-card;
   display: grid;
   grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
-  margin-top: -72px;
 }
 
 .contact-side {
@@ -552,16 +437,6 @@ $danger: #b91c1c;
 }
 
 @media (max-width: 768px) {
-  .contact { padding-bottom: 56px; }
-
-  .container { padding: 0 16px; }
-
-  .contact-hero { padding: 40px 0 96px; }
-
-  .contact-hero__lead { font-size: 1rem; }
-
-  .contact-layout { margin-top: -64px; }
-
   .contact-card { padding: 20px; }
 
   .contact-form-card { padding: 20px 18px; }
@@ -584,7 +459,6 @@ $danger: #b91c1c;
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 1.6s; }
 
-  .btn-x,
   .subject,
   .subject > .material-icons,
   .quick-links a .material-icons { transition: none; }

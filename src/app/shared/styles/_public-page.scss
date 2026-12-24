@@ -1,0 +1,400 @@
+// Socle visuel commun des pages publiques (À propos, FAQ, Aide, Contact, Guide du tri,
+// Agences, pages légales). Une seule source pour les couleurs, boutons, titres de section
+// et le bandeau d'appel à l'action : les pages restent cohérentes entre elles.
+//
+// Usage dans le .scss d'une page :  @use '../../shared/styles/public-page' as *;
+// (les règles ci-dessous sont émises dans la page ; les variables sont disponibles.)
+
+$ink: #0f172a;
+$ink-2: #334155;
+$muted: #64748b;
+$line: #e9edf2;
+$soft: #f8fafc;
+$radius: 16px;
+$shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+$shadow-float: 0 24px 48px rgba(15, 23, 42, 0.1);
+$ok: #15803d;
+$danger: #b91c1c;
+
+/// Carte qui chevauche le bas de l'en-tête (<app-page-hero overlap>).
+/// Le décalage passe par une variable CSS (ajustée sur mobile plus bas) : le mixin
+/// n'émet aucun @media, on peut donc l'inclure avant d'autres déclarations.
+@mixin overlap-card($offset: var(--pp-overlap)) {
+  position: relative;
+  z-index: 1;
+  margin-top: $offset;
+}
+
+/// Défilement horizontal d'une rangée de puces sur mobile (padding = celui du parent).
+@mixin chips-scroll($pad: 14px) {
+  @media (max-width: 768px) {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 (-$pad);
+    padding: 0 $pad 2px;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar { display: none; }
+  }
+}
+
+:host {
+  --pp-overlap: -72px;
+  display: block;
+
+  @media (max-width: 768px) {
+    --pp-overlap: -64px;
+  }
+}
+
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+
+  @media (max-width: 768px) {
+    padding: 0 16px;
+  }
+}
+
+// ── Étiquette ──────────────────────────────────────────────────────────
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary-color) 10%, white);
+  color: var(--primary-color);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+
+  .material-icons { font-size: 16px; }
+}
+
+// ── Titres de section ──────────────────────────────────────────────────
+.section-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 32px;
+  text-align: center;
+
+  @media (max-width: 768px) {
+    margin-bottom: 24px;
+  }
+}
+
+.section-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: $ink;
+}
+
+.section-sub {
+  margin: 0;
+  max-width: 620px;
+  color: $muted;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+// ── Boutons ────────────────────────────────────────────────────────────
+.btn-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+
+  .material-icons { font-size: 20px; }
+
+  &:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--primary-color) 45%, white);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: progress;
+  }
+
+  &--primary {
+    background: var(--primary-color);
+    color: #fff;
+
+    &:hover:not(:disabled) { background: color-mix(in srgb, var(--primary-color) 85%, black); color: #fff; }
+  }
+
+  &--outline {
+    background: #fff;
+    border-color: $line;
+    color: $ink-2;
+
+    &:hover { border-color: var(--primary-color); color: var(--primary-color); }
+  }
+
+  &--light {
+    background: #fff;
+    color: var(--primary-color);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.15);
+
+    &:hover { background: #f1f5ff; color: var(--primary-color); }
+  }
+
+  &--ghost {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.45);
+    color: #fff;
+
+    &:hover { background: rgba(255, 255, 255, 0.2); color: #fff; }
+  }
+}
+
+.link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 2px;
+  border: 0;
+  background: none;
+  color: var(--primary-color);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+
+  .material-icons {
+    font-size: 18px;
+    transition: transform 0.15s ease;
+  }
+
+  &:hover .material-icons:last-child { transform: translateX(2px); }
+
+  &--muted { color: $muted; }
+}
+
+// ── Champ de recherche (puces de filtre incluses) ──────────────────────
+.pp-search-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  > .material-icons {
+    position: absolute;
+    left: 14px;
+    color: $muted;
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    height: var(--field-height, 48px);
+    padding: 0 44px;
+    border: 1px solid var(--surface-300, #d1d5db);
+    border-radius: var(--field-radius, 10px);
+    background: #fff;
+    color: $ink;
+    font: inherit;
+    font-size: 1rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+    &::placeholder { color: #94a3b8; }
+
+    &:focus {
+      outline: none;
+      border-color: var(--primary-color);
+      box-shadow: var(--field-focus-ring, 0 0 0 3px rgba(59, 130, 246, 0.15));
+    }
+
+    &::-webkit-search-cancel-button { display: none; }
+  }
+}
+
+.pp-search-clear {
+  position: absolute;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: $muted;
+  cursor: pointer;
+
+  &:hover { background: $soft; color: $ink; }
+
+  .material-icons { font-size: 20px; }
+}
+
+.pp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+
+  @include chips-scroll(14px);
+}
+
+.pp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid $line;
+  border-radius: 999px;
+  background: $soft;
+  color: $ink-2;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+  .material-icons { font-size: 18px; }
+
+  &:hover {
+    border-color: color-mix(in srgb, var(--primary-color) 40%, white);
+    color: var(--primary-color);
+  }
+
+  &:focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--primary-color) 45%, white);
+    outline-offset: 2px;
+  }
+
+  &--active,
+  &--active:hover {
+    background: var(--primary-color);
+    border-color: var(--primary-color);
+    color: #fff;
+  }
+}
+
+.pp-chip__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.07);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+
+  .pp-chip--active & { background: rgba(255, 255, 255, 0.22); }
+}
+
+// ── État vide ──────────────────────────────────────────────────────────
+.pp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 48px 24px;
+  background: #fff;
+  border: 1px dashed #cbd5e1;
+  border-radius: $radius;
+  text-align: center;
+
+  > .material-icons { font-size: 44px; color: #94a3b8; }
+
+  h2 { margin: 4px 0 0; font-size: 1.15rem; font-weight: 800; color: $ink; }
+
+  p { margin: 0 0 12px; max-width: 460px; color: $muted; line-height: 1.55; }
+}
+
+// ── Bandeau d'appel à l'action (bas de page) ───────────────────────────
+.cta {
+  padding: 56px 0;
+  background: linear-gradient(135deg, #0f172a, #1e293b);
+  color: #fff;
+}
+
+.cta__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+
+  h2 {
+    margin: 0 0 6px;
+    font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+    font-weight: 800;
+    color: #fff;
+  }
+
+  p {
+    margin: 0;
+    max-width: 540px;
+    color: rgba(255, 255, 255, 0.78);
+    line-height: 1.55;
+  }
+
+  @media (max-width: 1024px) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.cta__text {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.cta__icon {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1);
+
+  .material-icons { font-size: 28px; }
+}
+
+.cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-shrink: 0;
+
+  @media (max-width: 768px) {
+    width: 100%;
+
+    .btn-x { width: 100%; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-x,
+  .pp-chip,
+  .pp-search-field input,
+  .link-btn .material-icons { transition: none; }
+}

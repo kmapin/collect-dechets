@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 
 import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -11,10 +11,12 @@ import { TerritoryHttpService } from '../../services/territory-http.service';
 import { AuthService } from '../../services/auth.service';
 import { TerritorySelectComponent, toTerritoryOptions } from '../../shared/territory-select/territory-select';
 import { AgencyCardComponent } from '../../shared/agency-card/agency-card';
+import { PageHeroComponent } from '../../shared/page-hero/page-hero';
+import { Meta, Title } from '@angular/platform-browser';
 
 @Component({
   selector: 'app-agencies',
-  imports: [RouterModule, FormsModule, TerritorySelectComponent, AgencyCardComponent],
+  imports: [RouterModule, FormsModule, TerritorySelectComponent, AgencyCardComponent, PageHeroComponent],
   templateUrl: './agencies.html',
   styleUrl: './agencies.css'
 })
@@ -105,7 +107,15 @@ currentUser!: any ;
 
   ) { }
 
+  private readonly pageTitle = inject(Title);
+  private readonly meta = inject(Meta);
+
   ngOnInit(): void {
+    this.pageTitle.setTitle('Agences de collecte — ZéroDéchet+');
+    this.meta.updateTag({
+      name: 'description',
+      content: 'Trouvez et comparez les agences de collecte des déchets de votre ville : services, zones couvertes, tarifs et avis.',
+    });
 
     this.getUser();
 

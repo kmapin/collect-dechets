@@ -3,6 +3,7 @@ import { DOCUMENT } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, RouterModule } from '@angular/router';
+import { PageHeroComponent } from '../../shared/page-hero/page-hero';
 
 export interface FAQItem {
   id: string;
@@ -24,7 +25,7 @@ const JSON_LD_ID = 'faq-jsonld';
 
 @Component({
   selector: 'app-faq',
-  imports: [FormsModule, RouterModule],
+  imports: [FormsModule, RouterModule, PageHeroComponent],
   templateUrl: './faq.html',
   styleUrl: './faq.scss',
 })
