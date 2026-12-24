@@ -1538,12 +1538,25 @@
         justify-content: center;
       }
 
+      /* Une colonne : les deux colonnes fusionnent en un seul flux pour pouvoir
+         réordonner leurs blocs — Tarifs, puis Zones de couverture, puis tout le
+         reste dans l'ordre actuel (chiffres clés, déchets, contact, carte…). */
       .content-layout {
-        grid-template-columns: 1fr;
-        gap: 32px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
       }
 
+      .main-column,
       .sidebar-column {
+        display: contents;
+      }
+
+      .content-layout .services-section {
+        order: -2;
+      }
+
+      .content-layout .zones-section {
         order: -1;
       }
 
@@ -1565,7 +1578,8 @@
         padding: 24px 0;
       }
       .agency-main-content {
-        margin-top: 64px;
+        margin-top: 0;
+        padding-top: 16px;
       }
       .agency-name {
         font-size: 1.8rem;
