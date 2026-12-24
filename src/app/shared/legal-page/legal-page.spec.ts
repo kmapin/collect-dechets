@@ -11,7 +11,7 @@ describe('Pages légales (gabarit commun)', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('h1')?.textContent).toContain('Politique de confidentialité');
-    expect(el.textContent).toContain('2025');
+    expect(el.textContent).toContain(fixture.componentInstance.updatedAt.slice(0, 4));
     const tocLinks = el.querySelectorAll('.legal__toc a');
     const sections = el.querySelectorAll('.legal__section');
     expect(tocLinks.length).toBe(fixture.componentInstance.sections.length);

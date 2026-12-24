@@ -21,7 +21,7 @@ export class Privacy implements OnInit {
   private readonly meta = inject(Meta);
 
   /** À mettre à jour à chaque modification du texte. */
-  readonly updatedAt = '2025-11-19';
+  readonly updatedAt = '2026-12-24';
 
   readonly sections: LegalSection[] = [
     {
@@ -43,6 +43,14 @@ export class Privacy implements OnInit {
       title: 'Protection des données',
       paragraphs: [
         'Nous mettons en place des mesures de sécurité appropriées pour protéger vos informations personnelles contre tout accès non autorisé.',
+      ],
+    },
+    {
+      id: 'newsletter',
+      title: 'Lettre d’information',
+      paragraphs: [
+        'Si vous vous inscrivez à notre lettre d’information, nous conservons votre adresse e-mail, la date de votre accord et le texte que vous avez accepté. Ces données servent uniquement à vous envoyer la lettre et ne sont ni vendues ni cédées.',
+        'Chaque envoi contient un lien de désinscription. Après désinscription, vous ne recevez plus rien ; vous pouvez aussi nous demander la suppression complète de votre adresse.',
       ],
     },
     {

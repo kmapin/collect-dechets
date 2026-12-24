@@ -1,0 +1,133 @@
+<div class="admin-newsletter-page">
+  <app-page-hero
+    size="compact"
+    align="left"
+    icon="mail"
+    title="Newsletter"
+    [lead]="actifs() + ' abonné' + (actifs() > 1 ? 's' : '') + ' actif' + (actifs() > 1 ? 's' : '') + ' · l\'envoi se fait par export vers votre outil d\'emailing'"
+  >
+    <app-breadcrumb phTop [items]="breadcrumbItems" variant="onColor"></app-breadcrumb>
+    <button phAside type="button" class="nl-export" (click)="exportCsv()" [disabled]="exporting() || actifs() === 0">
+      <i class="material-icons" [class.spin]="exporting()" aria-hidden="true">{{ exporting() ? 'autorenew' : 'download' }}</i>
+      Exporter les abonnés (CSV)
+    </button>
+  </app-page-hero>
+
+  <div class="container content">
+    <div class="card inbox">
+      <div class="inbox-toolbar">
+        <div class="seg" role="tablist" aria-label="Filtrer les inscrits">
+          @for (f of filters; track f.value) {
+            <button type="button" class="filter-btn" role="tab" [class.active]="status() === f.value"
+              [attr.aria-selected]="status() === f.value" (click)="setFilter(f.value)">
+              {{ f.label }}
+              @if (f.value === 'actif') {
+                <span class="seg-count">{{ actifs() }}</span>
+              } @else if (f.value === 'desinscrit') {
+                <span class="seg-count seg-count--muted">{{ desinscrits() }}</span>
+              }
+            </button>
+          }
+        </div>
+
+        <label class="search">
+          <i class="material-icons" aria-hidden="true">search</i>
+          <input #searchInput type="search" placeholder="Rechercher une adresse" aria-label="Rechercher une adresse e-mail"
+            (input)="onSearch(searchInput.value)" maxlength="160" />
+          @if (query()) {
+            <button type="button" class="search-clear" (click)="clearSearch(searchInput)" aria-label="Effacer la recherche">
+              <i class="material-icons" aria-hidden="true">close</i>
+            </button>
+          }
+        </label>
+
+        <span class="spacer"></span>
+        @if (!loading() && !loadError() && total() > 0) {
+          <span class="range"><strong>{{ rangeStart }}–{{ rangeEnd }}</strong> sur {{ total() }}</span>
+        }
+        <button type="button" class="icon-only" (click)="load()" [disabled]="loading()" title="Actualiser" aria-label="Actualiser">
+          <i class="material-icons" [class.spin]="loading()">refresh</i>
+        </button>
+      </div>
+
+      @if (loading()) {
+        <div class="skeleton" aria-busy="true">
+          @for (i of [0, 1, 2, 3, 4]; track i) {
+            <div class="skeleton-row"><span class="sk sk-line"></span><span class="sk sk-line sk-line--short"></span></div>
+          }
+        </div>
+      } @else if (loadError()) {
+        <div class="state state--error" role="alert">
+          <i class="material-icons" aria-hidden="true">error_outline</i>
+          <h3>Chargement impossible</h3>
+          <p>{{ loadError() }}</p>
+          <button type="button" class="btn-secondary" (click)="load()">
+            <i class="material-icons" aria-hidden="true">refresh</i> Réessayer
+          </button>
+        </div>
+      } @else if (!items().length) {
+        <div class="state">
+          <i class="material-icons" aria-hidden="true">{{ query() ? 'search_off' : 'mark_email_unread' }}</i>
+          <h3>{{ query() ? 'Aucun résultat' : 'Aucun inscrit' }}</h3>
+          <p>
+            {{ query()
+              ? 'Aucune adresse ne correspond à « ' + query() + ' ».'
+              : 'Les inscriptions faites depuis le pied de page du site apparaîtront ici.' }}
+          </p>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="subs">
+            <thead>
+              <tr>
+                <th scope="col">Adresse e-mail</th>
+                <th scope="col">Statut</th>
+                <th scope="col">Consentement</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of items(); track item._id) {
+                <tr>
+                  <td class="email" data-label="Adresse e-mail">{{ item.email }}</td>
+                  <td data-label="Statut">
+                    @if (item.status === 'actif') {
+                      <span class="pill pill--ok">Abonné</span>
+                    } @else {
+                      <span class="pill" [title]="item.unsubscribedAt ? 'Le ' + (item.unsubscribedAt | date: 'dd/MM/yyyy') : ''">Désinscrit</span>
+                    }
+                  </td>
+                  <td class="date" data-label="Consentement">{{ item.consentAt | date: 'dd/MM/yyyy à HH:mm' }}</td>
+                  <td class="row-actions">
+                    <button type="button" class="icon-only icon-only--danger" (click)="remove(item)"
+                      [disabled]="deletingId() === item._id" [attr.aria-label]="'Supprimer ' + item.email" title="Supprimer définitivement">
+                      <i class="material-icons" aria-hidden="true">delete_outline</i>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        @if (pageCount > 1) {
+          <nav class="pager" aria-label="Pagination">
+            <button type="button" class="btn-secondary" [disabled]="page() <= 1" (click)="goTo(page() - 1)">
+              <i class="material-icons" aria-hidden="true">chevron_left</i> Précédent
+            </button>
+            <span>Page <strong>{{ page() }}</strong> / {{ pageCount }}</span>
+            <button type="button" class="btn-secondary" [disabled]="page() >= pageCount" (click)="goTo(page() + 1)">
+              Suivant <i class="material-icons" aria-hidden="true">chevron_right</i>
+            </button>
+          </nav>
+        }
+      }
+    </div>
+
+    <p class="note">
+      <i class="material-icons" aria-hidden="true">info</i>
+      L'export ne contient que les abonnés actifs. Chaque e-mail envoyé doit proposer un lien de désinscription ;
+      supprimez un inscrit uniquement sur demande d'effacement de ses données.
+    </p>
+  </div>
+</div>

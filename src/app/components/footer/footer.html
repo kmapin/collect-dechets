@@ -174,50 +174,70 @@
             Newsletter
           </h4>
           <p class="newsletter-description">
-            Restez informé des dernières actualités, conseils écologiques et
-            nouvelles fonctionnalités.
+            Recevez de temps en temps nos conseils de tri et les nouveautés du service.
           </p>
 
-          <form class="newsletter-form" (ngSubmit)="onNewsletterSubmit($event)">
-            <div class="newsletter-input-group">
-              <input
-                type="email"
-                [(ngModel)]="newsletterEmail"
-                name="email"
-                placeholder="Votre adresse email"
-                class="newsletter-input"
-                required
+          @if (newsletterState() === 'success') {
+            <div class="newsletter-success" role="status">
+              <i class="material-icons" aria-hidden="true">mark_email_read</i>
+              <div>
+                <strong>Inscription enregistrée</strong>
+                <span>Merci ! Vous pourrez vous désinscrire depuis chacun de nos e-mails.</span>
+              </div>
+            </div>
+          } @else {
+            <form class="newsletter-form" #nlForm="ngForm" (ngSubmit)="onNewsletterSubmit(nlForm)" novalidate>
+              <div class="newsletter-input-group">
+                <label for="newsletter-email" class="sr-only">Votre adresse e-mail</label>
+                <input
+                  id="newsletter-email"
+                  type="email"
+                  [(ngModel)]="newsletterEmail"
+                  (ngModelChange)="onNewsletterInput()"
+                  name="email"
+                  placeholder="Votre adresse e-mail"
+                  class="newsletter-input"
+                  autocomplete="email"
+                  maxlength="160"
+                  required
+                  [attr.aria-invalid]="newsletterState() === 'error' ? true : null"
+                  [attr.aria-describedby]="newsletterState() === 'error' ? 'newsletter-feedback' : null"
                 />
                 <button
                   type="submit"
                   class="newsletter-btn"
-                  [disabled]="isSubmitting"
-                  >
-                  @if (!isSubmitting) {
-                    <i class="material-icons">send</i>
-                  }
-                  @if (isSubmitting) {
-                    <i class="material-icons rotating"
-                      >hourglass_empty</i
-                      >
+                  [disabled]="newsletterState() === 'sending'"
+                  [attr.aria-label]="newsletterState() === 'sending' ? 'Inscription en cours' : 'S\'inscrire'"
+                >
+                  @if (newsletterState() === 'sending') {
+                    <i class="material-icons rotating" aria-hidden="true">autorenew</i>
+                  } @else {
+                    <i class="material-icons" aria-hidden="true">send</i>
                   }
                 </button>
               </div>
-              <div class="newsletter-benefits">
-                <div class="benefit-item">
-                  <i class="material-icons">check_circle</i>
-                  <span>Conseils écologiques hebdomadaires</span>
-                </div>
-                <div class="benefit-item">
-                  <i class="material-icons">check_circle</i>
-                  <span>Alertes nouvelles fonctionnalités</span>
-                </div>
-                <div class="benefit-item">
-                  <i class="material-icons">check_circle</i>
-                  <span>Pas de spam, désabonnement facile</span>
-                </div>
+
+              <!-- Champ piège : invisible pour les humains, rempli par les robots. -->
+              <div class="newsletter-hp" aria-hidden="true">
+                <label for="newsletter-website">Site web</label>
+                <input id="newsletter-website" type="text" name="website" tabindex="-1" autocomplete="off" [(ngModel)]="newsletterWebsite" />
               </div>
+
+              <label class="newsletter-consent">
+                <input type="checkbox" name="consent" [(ngModel)]="newsletterConsent" (ngModelChange)="onNewsletterInput()" />
+                <span>
+                  {{ consentText }}
+                  <a routerLink="/privacy">Politique de confidentialité</a>
+                </span>
+              </label>
+
+              @if (newsletterState() === 'error') {
+                <p id="newsletter-feedback" class="newsletter-error" role="alert">
+                  <i class="material-icons" aria-hidden="true">error_outline</i>{{ newsletterError() }}
+                </p>
+              }
             </form>
+          }
           </div>
         </div>
       </div>

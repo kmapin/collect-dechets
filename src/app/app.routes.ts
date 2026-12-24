@@ -95,6 +95,13 @@ export const routes: Routes = [
     loadComponent: () => import("./pages/terms/terms").then((c) => c.Terms),
   },
 
+  // Lien « se désinscrire » des e-mails de la lettre d'information.
+  {
+    path: "newsletter/desinscription",
+    loadComponent: () =>
+      import("./pages/newsletter-unsubscribe/newsletter-unsubscribe").then((c) => c.NewsletterUnsubscribe),
+  },
+
   {
     canActivate: [authGuard],
     path: "profile",
@@ -310,6 +317,16 @@ export const routes: Routes = [
     loadComponent: () =>
       import("./pages/dashboards/admin-dashboard/features/contact-messages/admin-contact-messages").then(
         (c) => c.AdminContactMessages,
+      ),
+  },
+
+  // Inscrits à la lettre d'information (formulaire du pied de page).
+  {
+    canActivate: [adminGuard],
+    path: "dashboard/admin/newsletter",
+    loadComponent: () =>
+      import("./pages/dashboards/admin-dashboard/features/newsletter/admin-newsletter").then(
+        (c) => c.AdminNewsletter,
       ),
   },
 
