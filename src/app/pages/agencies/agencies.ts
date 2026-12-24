@@ -13,6 +13,7 @@ import { AuthService } from '../../services/auth.service';
 import { PaginatorModule } from 'primeng/paginator';
 import { MatIconModule } from '@angular/material/icon';
 import { TerritorySelectComponent, toTerritoryOptions } from '../../shared/territory-select/territory-select';
+import { chatAvatarColor, chatInitials } from '../../shared/chat-format.util';
 
 @Component({
   selector: 'app-agencies',
@@ -309,6 +310,42 @@ applyFilters(): void {
   getStars(rating: number | null): number[] {
     if (!rating || rating < 0) return [];
     return Array(Math.floor(rating)).fill(0);
+  }
+
+  // ── Présentation des cartes ──────────────────────────────────────────────
+  readonly initials = chatInitials;
+  readonly avatarColor = chatAvatarColor;
+
+  /** 5 icônes d'étoile (pleine / demi / vide) pour une note sur 5. */
+  starIcons(rating: number | null | undefined): string[] {
+    const r = Math.max(0, Math.min(5, Number(rating) || 0));
+    return [0, 1, 2, 3, 4].map((i) => (r >= i + 1 ? 'star' : r >= i + 0.5 ? 'star_half' : 'star_border'));
+  }
+
+  /** Adresse lisible : seuls les niveaux renseignés, sans « - » de remplissage. */
+  formatAddress(agency: Agency): string {
+    const a: any = agency?.address || {};
+    const parts = [a.neighborhood, a.sector, a.arrondissement, a.city]
+      .map((p) => (typeof p === 'string' ? p.trim() : ''))
+      .filter((p) => p && p !== '-');
+    return [...new Set(parts)].join(', ');
+  }
+
+  isSubscribed(agency: Agency): boolean {
+    const id = agency?._id;
+    return !!id && (this.currentUser?.subscribedAgencyId === id || this.currentUser?.agencyId === id);
+  }
+
+  get activeFilterCount(): number {
+    return [this.selectedCity, this.selectedSector, this.selectedNeighborhood].filter(Boolean).length;
+  }
+
+  get hasActiveFilters(): boolean {
+    return !!this.searchQuery || this.activeFilterCount > 0;
+  }
+
+  plural(n: number, one: string, many: string): string {
+    return `${n} ${n > 1 ? many : one}`;
   }
   getMinPrice(agency: Agency): number {
     return Math.min(...agency.services.map(service => service.price));

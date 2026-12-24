@@ -24,272 +24,179 @@
   </div>
 
   <div class="container">
-    <!-- Filtres et recherche -->
-    <div class="filters-section card">
-      <div class="search-bar">
-        <div class="search-input-group">
-          <i class="material-icons search-icon">search</i>
-          <input type="text" [(ngModel)]="searchQuery" (input)="onSearch()" placeholder="Rechercher par nom de l'agence..."
-            class="search-input">
-          <!-- Ajout de la liste des suggestions -->
-          @if (suggestions.length > 0) {
-          <ul class="suggestions-list">
+    <!-- Recherche et filtres -->
+    <section class="ag-filters" aria-label="Rechercher une agence">
+      <div class="ag-search">
+        <i class="material-icons ag-search__icon" aria-hidden="true">search</i>
+        <input
+          autocomplete="no-autofill"
+          type="search"
+          class="ag-search__input"
+          [(ngModel)]="searchQuery"
+          (input)="onSearch()"
+          placeholder="Rechercher une agence par son nom…"
+          aria-label="Rechercher une agence par son nom"
+        />
+        @if (suggestions.length > 0) {
+          <ul class="ag-suggestions" role="listbox">
             @for (suggestion of suggestions; track suggestion) {
-            <li (click)="applySuggestion(suggestion)">
-              {{ suggestion.name }}
-            </li>
+              <li role="option" (click)="applySuggestion(suggestion)">
+                <i class="material-icons" aria-hidden="true">business</i>{{ suggestion.name }}
+              </li>
             }
           </ul>
-          }
-        </div>
+        }
       </div>
 
       <button
         type="button"
-        class="filters-toggle-btn"
+        class="ag-filters__toggle"
+        [attr.aria-expanded]="showAdvancedFilters"
         (click)="showAdvancedFilters = !showAdvancedFilters"
       >
-        <i class="material-icons">{{ showAdvancedFilters ? 'expand_less' : 'tune' }}</i>
-        {{ showAdvancedFilters ? 'Masquer les filtres' : 'Afficher les filtres' }}
+        <i class="material-icons" aria-hidden="true">tune</i>
+        Filtrer par localisation
+        @if (activeFilterCount) {
+          <span class="ag-filters__count">{{ activeFilterCount }}</span>
+        }
+        <i class="material-icons ag-filters__chevron" aria-hidden="true">{{ showAdvancedFilters ? 'expand_less' : 'expand_more' }}</i>
       </button>
 
-      <div class="filters-grid" [class.filters-grid--collapsed]="!showAdvancedFilters">
-        <div class="filter-group">
-          <label class="filter-label">Ville</label>
+      <div class="ag-filters__row" [class.ag-filters__row--collapsed]="!showAdvancedFilters">
+        <div class="ag-field">
+          <label class="ag-field__label">Ville</label>
           <app-territory-select
             [options]="toTerritoryOptions(cities)"
             [value]="selectedCity || null"
             allLabel="Toutes les villes"
             placeholder="Toutes les villes"
             (valueChange)="selectedCity = $any($event) ?? ''; onCityChange(selectedCity)"
-            />
+          />
         </div>
-        <div class="filter-group">
-          <label class="filter-label">Secteur</label>
+        <div class="ag-field" [title]="!selectedCity ? 'Choisissez d\'abord une ville' : ''">
+          <label class="ag-field__label">Secteur</label>
           <app-territory-select
             [options]="toTerritoryOptions(secteurss)"
             [value]="selectedSector || null"
             allLabel="Tous les secteurs"
-            placeholder="Tous les secteurs"
+            [placeholder]="selectedCity ? 'Tous les secteurs' : 'Choisissez une ville'"
             [disabled]="!selectedCity || !secteurss.length"
             (valueChange)="selectedSector = $any($event) ?? ''; onSecteurChange(selectedSector)"
-            />
-          <!-- <div *ngIf="!selectedCity"> -->
-          @if (!selectedCity) {
-          <sub class="text-small font-small text-[--error-color]">Sélectionnez d'abord une ville.</sub>
-          }
-          <!-- </div> -->
+          />
         </div>
-        <div class="filter-group">
-          <label class="filter-label">Quartier</label>
+        <div class="ag-field" [title]="!selectedCity ? 'Choisissez d\'abord une ville' : ''">
+          <label class="ag-field__label">Quartier</label>
           <app-territory-select
             [options]="toTerritoryOptions(quartierss)"
             [value]="selectedNeighborhood || null"
             allLabel="Tous les quartiers"
-            placeholder="Tous les quartiers"
+            [placeholder]="selectedCity ? 'Tous les quartiers' : 'Choisissez une ville'"
             [disabled]="!selectedCity || !quartierss.length"
             (valueChange)="selectedNeighborhood = $any($event) ?? ''; applyFilters()"
-            />
-          @if (!selectedCity) {
-          <sub class="text-small font-small text-[--error-color]">Sélectionnez d'abord une ville.</sub>
-          }
-
+          />
         </div>
-      </div>
-      <div class="filters-actions" style="text-align:right; margin-top:8px;">
         <button
-          class="btn  btn-small text-[--error-color] transition-all duration-200 transform hover:scale-105 shadow-xl hover:shadow-xl  gap-2 font-medium text-sm"
-          (click)="clearFilters()" title="Réinitialiser les filtres">
-          <i class="material-icons">restart_alt</i>
-          <i class="fas fa-undo-alt group-hover:rotate-180 transition-transform duration-300"></i>
-          Réinitialiser
+          type="button"
+          class="ag-reset"
+          [disabled]="!hasActiveFilters"
+          (click)="clearFilters()"
+          title="Réinitialiser la recherche et les filtres"
+        >
+          <i class="material-icons" aria-hidden="true">restart_alt</i>
+          <span>Réinitialiser</span>
         </button>
       </div>
+    </section>
 
-      <div class="view-toggle">
-        <button class="view-btn" [class.active]="viewMode === 'grid'" (click)="viewMode = 'grid'">
-          <i class="material-icons">grid_view</i>
-          Grille
+    <!-- En-tête des résultats -->
+    <div class="ag-results-head">
+      <h2>
+        {{ plural(filteredAgencies.length, 'agence trouvée', 'agences trouvées') }}
+      </h2>
+      <div class="ag-view-toggle" role="group" aria-label="Mode d'affichage">
+        <button type="button" [class.active]="viewMode === 'grid'" [attr.aria-pressed]="viewMode === 'grid'" (click)="viewMode = 'grid'" title="Grille">
+          <i class="material-icons" aria-hidden="true">grid_view</i><span>Grille</span>
         </button>
-        <button class="view-btn" [class.active]="viewMode === 'list'" (click)="viewMode = 'list'">
-          <i class="material-icons">view_list</i>
-          Liste
+        <button type="button" [class.active]="viewMode === 'list'" [attr.aria-pressed]="viewMode === 'list'" (click)="viewMode = 'list'" title="Liste">
+          <i class="material-icons" aria-hidden="true">view_list</i><span>Liste</span>
         </button>
       </div>
     </div>
 
     <!-- Résultats -->
-    <div class="results-header">
-      <h2>{{ filteredAgencies.length }} agence(s) trouvée(s)</h2>
-    </div>
-
-    <!-- Vue grille -->
-    @if (viewMode === 'grid') {
-      <div class="agencies-grid">
-        @for (agency of filteredAgencies; track agency) {
-        <div class="agency-card card">
-          <div class="agency-header">
-            <div class="agency-logo">
-              <img
-                [src]="'https://images.pexels.com/photos/3735218/pexels-photo-3735218.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop'"
-                [alt]="agency.name">
-            </div>
-          </div>
-          <div class="agency-content">
-            <h3 class="agency-name">{{ agency.name }}</h3>
-            <p class="agency-description truncate">{{ agency?.agencyDescription }}</p>
-            @if (agency.rating) {
-            <div
-              class="stars agency-ratingTop  text-white bg-primary-200 border border-primary-300 text-primary-800 rounded-full">
-              @for (star of getStars(agency.rating); track $index) {
-              <i class="material-icons star">star</i>
-              }
-            </div>
-            }
-            @if (currentUser?.agencyId === agency._id) {
-            <div
-              class="agency-rating text-white bg-success-200 border border-success-300 text-success-800 rounded-full">
-              <!-- <span class="rating-text">{{ agency.randomStars }}/5 ({{ agency.totalClients }} avis)</span> -->
-              <div class="stars">
-                <i class="material-icons star">star</i>
-              </div>
-              <span class="text-white rating-text">Déjà abonné(e)</span>
-            </div>
-            }
-            <div class="agency-info">
-              <div class="info-item">
-                <i class="material-icons">location_on</i>
-                <span>{{ agency.address.city || '-' }}, {{ agency.address.sector || '-' }}, {{
-                  agency.address.neighborhood || '-' }}</span>
-              </div>
-              <div class="info-item"></div>
-            </div>
-          </div>
-          <div class="agency-actions">
-            <button class="btn btn-secondary" [routerLink]="['/agencies', agency._id]">
-              <i class="material-icons">info</i>
-              Voir détails
-            </button>
-          </div>
-        </div>
-        }
-      </div>
-      }
-
-      <!-- Vue liste -->
-      @if (viewMode === 'list') {
-      <div class="agencies-list">
-        @for (agency of filteredAgencies; track agency) {
-        <div class="agency-list-item card">
-          <div class="agency-list-content">
-            <div class="agency-list-header">
-              <div class="agency-logo-small">
-                <img
-                  src="https://images.pexels.com/photos/3735218/pexels-photo-3735218.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop"
-                  [alt]="agency.name">
-              </div>
-              <div class="agency-list-info">
-                <h3 class="agency-name text-[--primary-color]">{{ agency.name }}</h3>
-                @if (agency.rating) {
-                <div
-                  class="stars agency-ratingTop  text-white bg-primary-200 border border-primary-300 text-primary-800 rounded-full">
-                  @for (star of getStars(agency.rating); track $index) {
-                  <i class="material-icons star">star</i>
+    @if (filteredAgencies.length) {
+      <div class="ag-results" [class.ag-results--list]="viewMode === 'list'">
+        @for (agency of filteredAgencies; track agency._id) {
+          <article class="ag-card" [class.ag-card--subscribed]="isSubscribed(agency)">
+            <div class="ag-card__head">
+              <span class="ag-avatar" [style.background]="avatarColor(agency._id)" aria-hidden="true">
+                {{ initials(agency.name) }}
+              </span>
+              <div class="ag-card__title">
+                <h3>
+                  <a [routerLink]="['/agencies', agency._id]" [title]="agency.name">{{ agency.name }}</a>
+                </h3>
+                <div class="ag-rating">
+                  @if (agency.rating) {
+                    <span class="ag-rating__stars" [attr.aria-label]="'Note ' + (agency.rating | number: '1.1-1') + ' sur 5'">
+                      @for (icon of starIcons(agency.rating); track $index) {
+                        <i class="material-icons" aria-hidden="true">{{ icon }}</i>
+                      }
+                    </span>
+                    <span class="ag-rating__value">{{ agency.rating | number: '1.1-1' }}</span>
+                    @if (agency.ratingsCount) {
+                      <span class="ag-rating__count">({{ plural(agency.ratingsCount, 'avis', 'avis') }})</span>
+                    }
+                  } @else {
+                    <span class="ag-rating__none">Pas encore d'avis</span>
                   }
                 </div>
-                }
-                @if (currentUser?.agencyId === agency._id) {
-                <div
-                  class="agency-rating text-white bg-success-200 border border-success-300 text-success-800 rounded-full">
-                  <div class="stars">
-                    <i class="material-icons star">star</i>
-                  </div>
-                  <span class="text-white rating-text">Déjà abonné(e)</span>
-                </div>
-                }
               </div>
-            </div>
-            <p class="agency-description truncate">{{ agency.agencyDescription }}</p>
-            <div class="agency-list-details">
-              <div class="detail-item">
-                <i class="material-icons">location_on</i>
-                <span>{{ agency.address.city || '-' }}, {{ agency.address.sector || '-' }}, {{
-                  agency.address.neighborhood || '-' }}</span>
-              </div>
-              @if (canSeeClientCount(agency)) {
-              <div class="detail-item">
-                <i class="material-icons">people</i>
-                <span>{{ agency.totalClients }} {{ agency.totalClients === 1 ? 'client' : 'clients' }}</span>
-              </div>
+              @if (isSubscribed(agency)) {
+                <span class="ag-badge" title="Vous êtes abonné(e) à cette agence">
+                  <i class="material-icons" aria-hidden="true">verified</i>Mon agence
+                </span>
               }
             </div>
-          </div>
-          <div class="agency-list-actions">
-            <button class="btn btn-secondary" [routerLink]="['/agencies', agency._id]">
-              <i class="material-icons">info</i>
-              Voir détails
-            </button>
-          </div>
-        </div>
+
+            <p class="ag-card__desc" [class.ag-card__desc--empty]="!agency.agencyDescription">
+              {{ agency.agencyDescription || 'Aucune description fournie par l\'agence.' }}
+            </p>
+
+            <ul class="ag-card__meta">
+              <li>
+                <i class="material-icons" aria-hidden="true">location_on</i>
+                <span>{{ formatAddress(agency) || 'Adresse non renseignée' }}</span>
+              </li>
+              @if (canSeeClientCount(agency)) {
+                <li>
+                  <i class="material-icons" aria-hidden="true">people</i>
+                  <span>{{ plural(agency.totalClients ?? 0, 'client', 'clients') }}</span>
+                </li>
+              }
+            </ul>
+
+            <div class="ag-card__actions">
+              <a class="ag-btn" [routerLink]="['/agencies', agency._id]">
+                Voir l'agence
+                <i class="material-icons" aria-hidden="true">arrow_forward</i>
+              </a>
+            </div>
+          </article>
         }
       </div>
-      }
-
-    <!-- Vue carte -->
-    @if (viewMode === 'map') {
-    <div class="map-view">
-      <div class="map-container">
-        <div class="map-placeholder">
-          <i class="material-icons">map</i>
-          <p>Carte interactive des agences</p>
-          <small>Intégration Google Maps à venir</small>
-        </div>
-      </div>
-      <div class="map-sidebar">
-        <h3>Agences sur la carte</h3>
-        <div class="map-agency-list">
-          @for (agency of filteredAgencies; track agency) {
-          <div class="map-agency-item">
-            <h4>{{ agency.name }}</h4>
-            <p>{{ agency.address.city || '-' }}</p>
-            @if (agency.rating) {
-            <div class="agency-rating">
-              <div class="stars">
-                @for (star of getStars(agency.rating); track star) {
-                <i class="material-icons star">star</i>
-                }
-              </div>
-              <span>{{ agency.rating | number: '1.0-2' }}/5</span>
-            </div>
-            }
-            <button class="btn btn-primary btn-small" [routerLink]="['/agencies', agency._id]">
-              Voir
-            </button>
-          </div>
-          }
-        </div>
-      </div>
-    </div>
-    }
-
-    <!-- Message si aucun résultat -->
-    @if (filteredAgencies.length === 0) {
-    <div class="no-results">
-      <div class="no-results-content">
-        <i class="material-icons">search_off</i>
+    } @else {
+      <div class="ag-empty">
+        <i class="material-icons" aria-hidden="true">search_off</i>
         <h3>Aucune agence trouvée</h3>
-        <p>Essayez de modifier vos critères de recherche ou de supprimer certains filtres.</p>
-        <button class="btn btn-primary" (click)="clearFilters()">
-          Effacer les filtres
-        </button>
+        <p>Essayez un autre nom ou élargissez la zone de recherche.</p>
+        @if (hasActiveFilters) {
+          <button type="button" class="ag-btn" (click)="clearFilters()">
+            <i class="material-icons" aria-hidden="true">restart_alt</i>
+            Effacer la recherche
+          </button>
+        }
       </div>
-    </div>
     }
-  </div>
-
-  <div class="pagination-wrapper">
-    <div class="pagination-info">
-      <b>{{ filteredAgencies.length }}</b> agence(s) affichée(s)
-    </div>
   </div>
 </div>
