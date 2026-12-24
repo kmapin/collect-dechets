@@ -182,10 +182,80 @@ $shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
   position: relative;
   overflow: hidden;
   padding: 72px 0 136px;
-  background:
-    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.14), transparent 40%),
-    linear-gradient(135deg, var(--primary-color) 0%, color-mix(in srgb, var(--primary-color) 55%, var(--secondary-color)) 55%, var(--secondary-color) 100%);
+  isolation: isolate;
+  // Repli si l'image ne charge pas.
+  background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
   color: #fff;
+
+  // Calque 1 : photo nette, zoom/panoramique lent et léger (effet « Ken Burns »).
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background: url('/assets/home/hero-collecte.jpg') 70% 40% / cover no-repeat;
+    transform-origin: 70% 45%;
+    animation: hero-kenburns 28s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  // Calque 2 : voile aux couleurs de la marque (texte lisible à gauche,
+  // photo plus visible à droite) + halo lumineux qui dérive doucement.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, transparent 60%),
+      linear-gradient(90deg,
+        color-mix(in srgb, var(--primary-color) 55%, rgba(4, 32, 28, 0.9)) 0%,
+        color-mix(in srgb, var(--primary-color) 40%, rgba(4, 32, 28, 0.7)) 36%,
+        rgba(4, 32, 28, 0.15) 62%,
+        rgba(4, 32, 28, 0) 100%),
+      linear-gradient(0deg, rgba(4, 32, 28, 0.35) 0%, transparent 30%);
+    background-size: 60% 120%, cover, cover;
+    background-position: 110% -20%, center, center;
+    background-repeat: no-repeat;
+    animation: hero-glow 18s ease-in-out infinite alternate;
+  }
+
+  @media (max-width: 768px) {
+    &::before {
+      background-position: 65% center;
+    }
+
+    // Sur mobile le texte occupe toute la largeur : voile uniforme plus dense.
+    &::after {
+      background-image:
+        radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 60%),
+        linear-gradient(180deg, rgba(4, 32, 28, 0.62) 0%, color-mix(in srgb, var(--primary-color) 50%, rgba(4, 32, 28, 0.75)) 100%);
+      background-size: 90% 70%, cover;
+      background-position: 120% -10%, center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::before,
+    &::after {
+      animation: none;
+    }
+  }
+}
+
+@keyframes hero-kenburns {
+  from { transform: scale(1) translate3d(0, 0, 0); }
+  to   { transform: scale(1.06) translate3d(-1%, -0.5%, 0); }
+}
+
+@keyframes hero-glow {
+  from { background-position: 110% -20%, center, center; }
+  to   { background-position: 60% 10%, center, center; }
+}
+
+.hero__title,
+.hero__lead {
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.25);
 }
 
 .hero__inner {
