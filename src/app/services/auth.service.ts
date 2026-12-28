@@ -377,20 +377,24 @@ export class AuthService {
 
 
 
+  /** Efface la session locale (stockage, état, WebSocket) sans appeler le serveur.
+   * Utilisé par logout() et par l'intercepteur quand le jeton a expiré : dans ce
+   * cas un appel à /auth/logout échouerait lui aussi en 401. */
+  clearSession(): void {
+    this.websocketService.disconnect();
+    localStorage.removeItem('currentUser');
+    localStorage.removeItem('userRole');
+    localStorage.removeItem('authWasteToken');
+    this.currentUserSubject.next(null);
+    this.isAuthenticatedSubject.next(false);
+  }
+
   logout(): Observable<void> {
     return this.http.post(`${environment.apiUrl}/auth/logout`, {}).pipe(
       map((response: any) => {
         console.log("API > Logout :", response);
         if (response) {
-          // Déconnecter le WebSocket
-          console.log('🔌 Déconnexion WebSocket après logout');
-          this.websocketService.disconnect();
-          
-          localStorage.removeItem('currentUser');
-          localStorage.removeItem('userRole');
-          localStorage.removeItem('authWasteToken');
-          this.currentUserSubject.next(null);
-          this.isAuthenticatedSubject.next(false);
+          this.clearSession();
           return response;
         } else {
           return { success: false, error: response?.error };

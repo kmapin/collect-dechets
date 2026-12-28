@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 
-import { RouterModule, Router } from '@angular/router';
+import { RouterModule, Router, ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import intlTelInput from 'intl-tel-input/intlTelInputWithUtils';
 import type { Iti } from 'intl-tel-input';
@@ -48,7 +48,8 @@ export class Login implements OnInit, OnDestroy {
   constructor(
     private authService: AuthService,
     private router: Router,
-    private notificationService: NotificationService
+    private notificationService: NotificationService,
+    private route: ActivatedRoute
   ) { }
 
   ngOnInit(): void {}
@@ -194,6 +195,15 @@ export class Login implements OnInit, OnDestroy {
       municipality: '/dashboard/municipality',
       super_admin: '/dashboard/admin'
     };
+
+    // Après une session expirée, l'intercepteur passe la page quittée dans
+    // ?returnUrl= : on y revient si c'est un chemin interne. Les guards de rôle
+    // refusent toujours une page d'un autre rôle.
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    if (returnUrl && /^\/(?!\/)/.test(returnUrl) && !returnUrl.startsWith('/login')) {
+      this.router.navigateByUrl(returnUrl, { replaceUrl: true });
+      return;
+    }
 
     const route = dashboardRoutes[role as keyof typeof dashboardRoutes] || '/';
     // replaceUrl : /login ne doit pas rester dans l'historique du navigateur après une
