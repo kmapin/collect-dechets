@@ -920,6 +920,15 @@ export class AgencyDetails implements OnInit, OnDestroy {
     });
   }
 
+  /** Description de l'en-tête dépliée via « Lire plus ». */
+  descriptionExpanded = false;
+
+  /** Initiales affichées dans l'avatar de l'en-tête (l'agence n'a pas de logo). */
+  get agencyInitials(): string {
+    const words = String(this.agency?.name ?? '').trim().split(/\s+/).filter(Boolean);
+    return words.slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
+  }
+
   getStars(rating: number | null): number[] {
     if (!rating || rating < 0) return [];
     return new Array(Math.floor(rating)).fill(0);

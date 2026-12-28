@@ -19,93 +19,85 @@
     </div>
   </div>
 
-  <!-- Agency Header -->
-  <div class="agency-header-section">
+  <!-- En-tête de l'agence -->
+  <header class="agency-header-section">
     <div class="container">
-      <div class="agency-header-content">
-        <div class="agency-main-info">
-          <div class="agency-logo">
-            <img
-              src="https://images.pexels.com/photos/3735218/pexels-photo-3735218.jpeg?auto=compress&cs=tinysrgb&w=100&h=100&fit=crop"
-              [alt]="agency?.name"
-            />
-          </div>
-          <div class="agency-details">
-            <h1 class="agency-name">{{ agency?.name }}</h1>
-            <p class="agency-description">{{ agency?.agencyDescription }}</p>
-            <div class="agency-meta">
-              @if (agency?.rating) {
-                <div class="agency-rating">
-                  <div class="stars">
-                    @for (star of getStars(agency?.rating); track star) {
-                    <i class="material-icons star">star</i>
-                    }
-                  </div>
-                  <span class="rating-text">{{ agency?.rating | number: '1.0-2' }}/5</span>
-                  @if (agency?.ratingsCount) {
-                    <span class="reviews-count">({{ agency?.ratingsCount }} avis)</span>
-                  }
-                </div>
-              }
-              <div class="agency-status">
-                @if (agency?.status) {
-                <span
-                  class="status-badge"
-                  [class.active]="agency?.status ==='active'? true : false"
-                >
-                  <i class="material-icons"
-                    >{{ agency?.status ==='active' ? 'check_circle' : 'cancel'
-                    }}</i>
-                  {{ agency?.status === 'active' ? 'Agence active' : 'Agence inactive' }}
+      <div class="adh">
+        <div class="adh__identity">
+          <div class="adh__avatar" aria-hidden="true">{{ agencyInitials }}</div>
+          <div class="adh__text">
+            <div class="adh__title-row">
+              <h1 class="adh__name">{{ agency?.name }}</h1>
+              @if (agency?.status) {
+                <span class="adh__pill" [class.adh__pill--active]="agency?.status === 'active'">
+                  <span class="adh__dot" aria-hidden="true"></span>
+                  {{ agency?.status === 'active' ? 'Active' : 'Inactive' }}
                 </span>
+              }
+            </div>
+            @if (agency?.agencyDescription) {
+              @let longDescription = (agency?.agencyDescription?.length ?? 0) > 160;
+              <p
+                id="agency-description"
+                class="adh__description"
+                [class.adh__description--clamped]="longDescription && !descriptionExpanded"
+              >{{ agency?.agencyDescription }}</p>
+              @if (longDescription) {
+                <button
+                  type="button"
+                  class="adh__more"
+                  aria-controls="agency-description"
+                  [attr.aria-expanded]="descriptionExpanded"
+                  (click)="descriptionExpanded = !descriptionExpanded"
+                >
+                  {{ descriptionExpanded ? 'Lire moins' : 'Lire plus' }}
+                  <i class="material-icons" aria-hidden="true">{{ descriptionExpanded ? 'expand_less' : 'expand_more' }}</i>
+                </button>
+              }
+            }
+            @if (agency?.rating) {
+              <div class="adh__rating">
+                <i class="material-icons" aria-hidden="true">star</i>
+                <strong>{{ agency?.rating | number: '1.0-1' }}</strong>/5
+                @if (agency?.ratingsCount) {
+                  <span>· {{ agency?.ratingsCount }} avis</span>
                 }
               </div>
-            </div>
+            }
           </div>
         </div>
-        <div class="agency-actions">
-          @if (currentUser?.role === 'manager' && currentUser?.agencyId ===
-          agency?._id) {
-          <button class="btn btn-success btn-large" (click)="editAgency()">
-            <i class="material-icons">edit</i>
-            Modifier
-          </button>
-          } @if (currentUser?.role === 'super_admin') {
-          <button class="btn btn-accent btn-large" [disabled]="isTogglingAgencyStatus" (click)="activateAgency(agency?._id)">
-            @if (agency?.status!== 'active' ) {
-            <i class="material-icons">check</i>
-            Activer } @else {
-            <i class="material-icons">lock_open</i>
-            Desactiver }
-          </button>
+
+        <div class="adh__actions">
+          @if (currentUser?.agencyId === agency?._id && currentUser?.role !== 'manager') {
+            <span class="adh__subscribed">
+              <i class="material-icons" aria-hidden="true">verified</i>
+              Déjà abonné(e)
+            </span>
           }
-          <button class="btn btn-secondary btn-large" (click)="shareAgency()">
-            <i class="material-icons">share</i>
+          <button type="button" class="adh-btn" (click)="shareAgency()">
+            <i class="material-icons" aria-hidden="true">share</i>
             Partager
           </button>
-          <!-- Buton de suppression -->
-           @if (currentUser?.role === 'super_admin') {
-          <button class="btn btn-danger btn-large" [disabled]="isDeletingAgency" (click)="deleteAgency(agency?._id)">
-            <i class="material-icons">delete</i>
-            Supprimer
-          </button>
+          @if (currentUser?.role === 'manager' && currentUser?.agencyId === agency?._id) {
+            <button type="button" class="adh-btn adh-btn--primary" (click)="editAgency()">
+              <i class="material-icons" aria-hidden="true">edit</i>
+              Modifier
+            </button>
           }
-          @if (currentUser?.agencyId === agency?._id) {
-          <div
-            class="btn btn-primary btn-large"
-            type="button"
-            data-drawer-target="drawer-contact"
-            data-drawer-show="drawer-contact"
-            aria-controls="drawer-contact"
-          >
-            <i class="material-icons">star</i>
-            Déjà abonné(e)
-          </div>
+          @if (currentUser?.role === 'super_admin') {
+            <button type="button" class="adh-btn" [disabled]="isTogglingAgencyStatus" (click)="activateAgency(agency?._id)">
+              <i class="material-icons" aria-hidden="true">{{ agency?.status === 'active' ? 'block' : 'check_circle' }}</i>
+              {{ agency?.status === 'active' ? 'Désactiver' : 'Activer' }}
+            </button>
+            <button type="button" class="adh-btn adh-btn--danger" [disabled]="isDeletingAgency" (click)="deleteAgency(agency?._id)">
+              <i class="material-icons" aria-hidden="true">delete_outline</i>
+              Supprimer
+            </button>
           }
         </div>
       </div>
     </div>
-  </div>
+  </header>
 
   <!-- Main Content -->
   <div class="agency-main-content">
