@@ -3,6 +3,7 @@
 // shared/styles/_dashboard-ui.scss, ce fichier n'ajoute que ce qui est propre à l'admin.
 
 @use '../../../shared/styles/dashboard-ui' as dui;
+@use '../../../shared/styles/agency-card';
 
 @include dui.kpi-cards;
 @include dui.tabs;

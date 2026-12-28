@@ -5,6 +5,7 @@ Chart.register(...registerables);
 import { CommonModule } from "@angular/common";
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
 import { DashboardShortcut, DashboardShortcutsComponent } from "../../../shared/dashboard-shortcuts/dashboard-shortcuts";
+import { ViewMode, ViewToggleComponent, readViewMode, saveViewMode } from "../../../shared/view-toggle/view-toggle";
 import { FormsModule } from "@angular/forms";
 import { SearchSelectComponent, SearchSelectOption } from "../../../shared/search-select/search-select";
 import { TerritoryAddressComponent, TerritoryAddressValue } from "../../../shared/territory-address/territory-address";
@@ -98,8 +99,8 @@ interface AgencyAudit {
   completionRate: number;
   rating: number;
   revenue: number;
-  lastAudit: Date;
-  complianceScore: number;
+  lastAudit: Date | null;
+  complianceScore: number | null;
   issues: string[];
   userId: string;
   statsLoaded: boolean;
@@ -241,6 +242,7 @@ interface User {
     SearchSelectComponent,
     TerritoryAddressComponent,
     DashboardShortcutsComponent,
+    ViewToggleComponent,
   ],
   providers: [ExportClientService],
   templateUrl: "./admin-dashboard.html",
@@ -644,7 +646,13 @@ export class AdminDashboard implements OnInit, OnDestroy {
   };
 
   // ── Vue Agences / Utilisateurs / Incidents ──────────────
-  agenciesViewMode:  'card' | 'table' = 'table';
+  /** Affichage de l'onglet « Agences », mémorisé dans le navigateur. */
+  agenciesViewMode: ViewMode = readViewMode('admin.agenciesView', 'card');
+
+  setAgenciesView(view: ViewMode): void {
+    this.agenciesViewMode = view;
+    saveViewMode('admin.agenciesView', view);
+  }
   usersViewMode:     'card' | 'table' = 'table';
   incidentsViewMode: 'card' | 'table' = 'table';
 
@@ -1417,8 +1425,9 @@ export class AdminDashboard implements OnInit, OnDestroy {
           // dans la réponse (`agency.rating`), jamais lue jusqu'ici.
           rating: agency?.rating || 0,
           revenue: 0,
-          lastAudit: new Date(),
-          complianceScore: 0,
+          // Remplis par loadAgenciesStats() (score et date du dernier audit de la mairie).
+          lastAudit: null,
+          complianceScore: null,
           issues: [],
           statsLoaded: false,
         }));
@@ -1552,7 +1561,6 @@ export class AdminDashboard implements OnInit, OnDestroy {
     forkJoin(requests).subscribe({
       next: (results) => {
         results.forEach((res, i) => {
-          console.log(`[AgencyStats] id=${agencyIds[i]} raw=`, res);
           const data = res?.data ?? res;
           const audit = this.agencyAudits.find(a => a.id === agencyIds[i]);
           if (!audit || !data) return;
@@ -1562,6 +1570,14 @@ export class AdminDashboard implements OnInit, OnDestroy {
           audit.clients       = apiClients    > 0 ? apiClients    : audit.clients;
           audit.collectors    = apiCollectors > 0 ? apiCollectors : audit.collectors;
           audit.gestionnaires = data.totalGestionnaires ?? 0;
+          // Conformité = score du dernier audit mené par la mairie (null : jamais auditée).
+          // Ces valeurs étaient fixées à 0 à la création de la carte et jamais mises à jour.
+          audit.complianceScore  = data.complianceScore ?? null;
+          audit.lastAudit        = data.lastAuditAt ? new Date(data.lastAuditAt) : null;
+          audit.completionRate   = data.completionRate ?? 0;
+          audit.collectionsToday = data.collectionsToday ?? 0;
+          audit.issues           = Array.isArray(data.issues) ? data.issues : [];
+          if (data.rating != null) audit.rating = data.rating;
           audit.statsLoaded   = true;
         });
         this.filteredAgencies = [...this.agencyAudits];
@@ -2908,7 +2924,8 @@ export class AdminDashboard implements OnInit, OnDestroy {
     this.notificationService.showSuccess("Export réussi", "Le fichier des incidents a été téléchargé.");
   }
 
-  getComplianceClass(score: number): string {
+  getComplianceClass(score: number | null): string {
+    if (score === null || score === undefined) return "unknown";
     if (score >= 95) return "excellent";
     if (score >= 85) return "good";
     return "poor";

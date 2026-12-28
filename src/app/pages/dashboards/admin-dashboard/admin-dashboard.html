@@ -470,18 +470,6 @@
                 <p>Statut, activité et performance des agences de collecte.</p>
               </div>
             </div>
-            <div class="adm-head__actions">
-              <div class="view-mode-toggle">
-                <button class="view-mode-btn" [class.active]="agenciesViewMode === 'card'"
-                  (click)="agenciesViewMode = 'card'">
-                  <i class="material-icons">grid_view</i><span>Cartes</span>
-                </button>
-                <button class="view-mode-btn" [class.active]="agenciesViewMode === 'table'"
-                  (click)="agenciesViewMode = 'table'">
-                  <i class="material-icons">table_rows</i><span>Tableau</span>
-                </button>
-              </div>
-            </div>
           </div>
           <div class="adm-filters">
               <div class="search">
@@ -495,6 +483,7 @@
                 <option value="inactive">Inactives</option>
                 <option value="deleted">Supprimées</option>
               </select>
+              <app-view-toggle label="Affichage des agences" [view]="agenciesViewMode" (viewChange)="setAgenciesView($event)" />
           </div>
 
           <app-loading-spinner *ngIf="isLoadingAgencies" message="Chargement des agences..." size="medium">
@@ -516,6 +505,7 @@
                 <tr>
                   <th>Agence</th>
                   <th>Statut</th>
+                  <th class="num">Conformité</th>
                   <th>Clients actifs</th>
                   <th>Collecteurs</th>
                   <th>Gestionnaires</th>
@@ -536,6 +526,11 @@
                   </td>
                   <td><span class="status-badge" [class]="'status-' + agency.status">{{
                       getAgencyStatusText(agency.status) }}</span></td>
+                  <td class="num">
+                    <span [class]="'mda-score mda-score--inline mda-score--' + getComplianceClass(agency.complianceScore)">
+                      <strong>{{ !agency.statsLoaded ? '…' : agency.complianceScore !== null ? agency.complianceScore + ' %' : '—' }}</strong>
+                    </span>
+                  </td>
                   <td>
                     <span *ngIf="agency.statsLoaded; else loadingCell">{{ agency.clients }}</span>
                     <ng-template #loadingCell><span class="stats-loading">…</span></ng-template>
@@ -584,121 +579,95 @@
           </div>
           }
 
-          <!-- Vue Cartes Agences -->
-          <div *ngIf="!isLoadingAgencies && agenciesViewMode === 'card'" class="agencies-grid">
-            <!-- État vide pour les agences -->
-            <div *ngIf="!filteredAgencies.length" class="empty-state">
+          <!-- Vue Cartes Agences (même carte que le tableau de bord mairie, shared/styles/_agency-card.scss) -->
+          @if (!isLoadingAgencies && agenciesViewMode === 'card') {
+          @if (!filteredAgencies.length) {
+            <div class="empty-state">
               <i class="material-icons">business</i>
               <h3>Aucune agence trouvée</h3>
               <p>Aucune agence ne correspond aux critères sélectionnés pour le moment.</p>
             </div>
+          } @else {
+          <div class="agencies-grid">
+            @for (agency of filteredAgencies; track agency.id) {
+            <article class="mda-card" [class.mda-card--muted]="agency.status !== 'active'">
+              <header class="mda-card__head">
+                <span class="mda-card__avatar" aria-hidden="true">{{ agency.name.charAt(0) }}</span>
+                <div class="mda-card__id">
+                  <h4 [title]="agency.name">{{ agency.name }}</h4>
+                  <span [class]="'mda-pill mda-pill--' + agency.status">{{ getAgencyStatusText(agency.status) }}</span>
+                </div>
+                <div [class]="'mda-score mda-score--' + getComplianceClass(agency.complianceScore)"
+                  [attr.title]="agency.complianceScore === null ? 'Aucun audit de conformité pour le moment' : null">
+                  <span class="mda-score__label">Conformité</span>
+                  <strong>{{ !agency.statsLoaded ? '…' : agency.complianceScore !== null ? agency.complianceScore + ' %' : '—' }}</strong>
+                </div>
+              </header>
 
-            <div *ngFor="let agency of filteredAgencies" class="agency-audit-card card">
-              <div class="agency-audit-header">
-                <div class="agency-basic-info">
-                  <h4>{{ agency.name }}</h4>
-                  <span class="status-badge" [class]="'status-' + agency.status">
-                    {{ getAgencyStatusText(agency.status) }}
+              <dl class="mda-stats">
+                <div><dt>Clients</dt><dd>{{ agency.statsLoaded ? (agency.clients | number) : '…' }}</dd></div>
+                <div><dt>Collecteurs</dt><dd>{{ agency.statsLoaded ? (agency.collectors | number) : '…' }}</dd></div>
+                <div><dt>Gestionnaires</dt><dd>{{ agency.statsLoaded ? (agency.gestionnaires | number) : '…' }}</dd></div>
+                <div><dt>Zones</dt><dd>{{ agency.zones | number }}</dd></div>
+                <div title="Part des collectes réalisées, toutes dates confondues">
+                  <dt>Taux de réalisation</dt><dd>{{ agency.statsLoaded ? agency.completionRate + ' %' : '…' }}</dd>
+                </div>
+                <div title="Part des sommes dues effectivement encaissées">
+                  <dt>Recouvrement</dt><dd>{{ agency.tauxRecouvrement !== undefined ? agency.tauxRecouvrement + ' %' : '…' }}</dd>
+                </div>
+              </dl>
+
+              @if (agency.issues.length > 0) {
+                <div class="mda-issues" role="note">
+                  <strong><i class="material-icons" aria-hidden="true">warning_amber</i>Points d'attention</strong>
+                  <ul>
+                    @for (issue of agency.issues; track issue) { <li>{{ issue }}</li> }
+                  </ul>
+                </div>
+              }
+
+              <footer class="mda-card__foot">
+                <div class="mda-meta">
+                  <span>
+                    <i class="material-icons" aria-hidden="true">event_available</i>
+                    @if (agency.lastAudit) { Audit du {{ agency.lastAudit | date : 'dd/MM/yyyy' }} } @else { Jamais auditée }
+                  </span>
+                  <span>
+                    <i class="material-icons" aria-hidden="true">star_outline</i>
+                    {{ agency.rating ? (agency.rating | number:'1.1-1':'fr-FR') + ' / 5' : 'Pas encore notée' }}
+                  </span>
+                  <span title="Frais plateforme perçus">
+                    <i class="material-icons" aria-hidden="true">payments</i>
+                    {{ agency.platformFees !== undefined ? formatXof(agency.platformFees) : '…' }}
                   </span>
                 </div>
-                <div class="agency-compliance">
-                  <div class="compliance-score" [class]="getComplianceClass(agency.complianceScore)">
-                    {{ agency.complianceScore }}%
-                  </div>
-                  <div class="compliance-label">Conformité</div>
-                </div>
-              </div>
-
-              <div class="agency-metrics">
-                <div class="metric-row">
-                  <div class="metric">
-                    <i class="material-icons">people</i>
-                    <span *ngIf="agency.statsLoaded; else ldClients">
-                      {{ agency.clients }}{{ agency.clients > 1 ? ' clients' : ' client' }}
-                    </span>
-                    <ng-template #ldClients><span class="stats-loading">…</span></ng-template>
-                  </div>
-                  <div class="metric">
-                    <i class="material-icons">engineering</i>
-                    <span *ngIf="agency.statsLoaded; else ldCollectors">
-                      {{ agency.collectors }} {{ agency.collectors > 1 ? 'collecteurs' : 'collecteur' }}
-                    </span>
-                    <ng-template #ldCollectors><span class="stats-loading">…</span></ng-template>
-                  </div>
-                  <div class="metric">
-                    <i class="material-icons">manage_accounts</i>
-                    <span *ngIf="agency.statsLoaded; else ldGest">
-                      {{ agency.gestionnaires }} {{ agency.gestionnaires > 1 ? 'gestionnaires' : 'gestionnaire' }}
-                    </span>
-                    <ng-template #ldGest><span class="stats-loading">…</span></ng-template>
-                  </div>
-                </div>
-                <div class="metric-row">
-                  <div class="metric">
-                    <i class="material-icons">map</i>
-                    <span>{{ agency.zones }} {{ agency.zones > 1 ? 'zones' : 'zone' }}</span>
-                  </div>
-                  <div class="metric">
-                    <i class="material-icons">check_circle</i>
-                    <span>{{ agency.completionRate }}% réalisées</span>
-                  </div>
-                  <div class="metric">
-                    <i class="material-icons">star</i>
-                    <span>{{ agency.rating | number:'1.1-1' }}/5</span>
-                  </div>
-                  <div class="metric">
-                    <i class="material-icons">pie_chart</i>
-                    <span *ngIf="agency.tauxRecouvrement !== undefined; else ldRecouvrement">
-                      {{ agency.tauxRecouvrement }}% recouvrement
-                    </span>
-                    <ng-template #ldRecouvrement><span class="stats-loading">…</span></ng-template>
-                  </div>
-                </div>
-              </div>
-
-              <div class="agency-issues" *ngIf="agency.issues.length > 0">
-                <h5>Problèmes identifiés</h5>
-                <div class="issues-list">
-                  <div *ngFor="let issue of agency.issues" class="issue-item">
-                    <i class="material-icons">warning</i>
-                    <span>{{ issue }}</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="card-icon-actions">
-                <!-- Voir détails -->
-                <button class="cia-btn cia-view" (click)="viewAgencyDetails(agency.id)" title="Voir les détails">
-                  <i class="material-icons">visibility</i>
-                </button>
-                <!-- Une agence supprimée n'a plus rien à éditer/activer/re-supprimer. -->
-                @if (agency.status !== 'deleted') {
-                  <!-- Éditer -->
-                  <button class="cia-btn cia-edit" (click)="viewAgencyDetails(agency.id)" title="Modifier">
-                    <i class="material-icons">edit</i>
+                <div class="mda-actions">
+                  <button type="button" class="mda-btn mda-btn--primary" (click)="viewAgencyDetails(agency.id)">
+                    <i class="material-icons" aria-hidden="true">visibility</i>Détails
                   </button>
-                  <!-- Toggle actif / inactif -->
-                  <ng-container *ngIf="agency?.status === 'active'; else cardActivate">
-                    <button class="cia-btn cia-toggle cia-toggle--on" [disabled]="agencyMutationEnCours.has(agency.id)" (click)="deactivateAgency(agency.id)"
-                      title="Désactiver">
-                      <i class="material-icons">toggle_on</i>
+                  <!-- Une agence supprimée n'a plus rien à activer, désactiver ou supprimer. -->
+                  @if (agency.status !== 'deleted') {
+                    @if (agency.status === 'active') {
+                      <button type="button" class="mda-btn mda-btn--ghost" [disabled]="agencyMutationEnCours.has(agency.id)" (click)="deactivateAgency(agency.id)">
+                        <i class="material-icons" aria-hidden="true">pause_circle_outline</i>Désactiver
+                      </button>
+                    } @else {
+                      <button type="button" class="mda-btn mda-btn--ghost" [disabled]="agencyMutationEnCours.has(agency.id)" (click)="activateAgency(agency.id)">
+                        <i class="material-icons" aria-hidden="true">play_circle_outline</i>Activer
+                      </button>
+                    }
+                    <button type="button" class="mda-icon-btn mda-icon-btn--danger mda-icon-btn--lg" [disabled]="agencyMutationEnCours.has(agency.id)"
+                      (click)="deleteAgency(agency.id)" title="Supprimer" [attr.aria-label]="'Supprimer ' + agency.name">
+                      <i class="material-icons" aria-hidden="true">delete_outline</i>
                     </button>
-                  </ng-container>
-                  <ng-template #cardActivate>
-                    <button class="cia-btn cia-toggle cia-toggle--off" [disabled]="agencyMutationEnCours.has(agency.id)" (click)="activateAgency(agency.id)"
-                      title="Activer">
-                      <i class="material-icons">toggle_off</i>
-                    </button>
-                  </ng-template>
-                  <!-- Supprimer -->
-                  <button class="cia-btn cia-delete" [disabled]="agencyMutationEnCours.has(agency.id)" (click)="deleteAgency(agency.id)" title="Supprimer">
-                    <i class="material-icons">delete</i>
-                  </button>
-                }
-              </div>
-
-            </div>
-          </div><!-- fin vue cartes agences -->
+                  }
+                </div>
+              </footer>
+            </article>
+            }
+          </div>
+          }
+          }
 
           <!-- ── Pagination Agences ── -->
           @if (!isLoadingAgencies && agenciesTotalItems > 0) {
