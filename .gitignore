@@ -12,3 +12,6 @@ AUDIT_MODULE_ADMINISTRATION.docx
 # T94 — notes locales contenant des identifiants : jamais versionnées
 README.txt
 Desktop.ini
+
+# Videos de presentation generees
+/brag-output*/
