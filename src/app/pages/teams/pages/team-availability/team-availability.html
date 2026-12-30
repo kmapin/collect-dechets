@@ -36,36 +36,38 @@
     <!-- KPI chips – clickable to filter -->
     <div class="kpi-row card">
       @for (s of statusOpts; track s.val) {
-        <button class="kpi-chip"
+        @let n = statusCount(s.val);
+        <button type="button" class="kpi-chip"
                 [class.kpi-chip--active]="statusFilter() === s.val"
                 [style.--kc]="s.clr"
+                [disabled]="!n && statusFilter() !== s.val"
+                [attr.aria-pressed]="statusFilter() === s.val"
+                [title]="s.val ? 'Afficher les équipes : ' + s.lbl.toLowerCase() : 'Afficher toutes les équipes'"
                 (click)="toggleStatus(s.val)">
           <span class="kc-dot" [style.background]="s.clr"
-                [class.kc-dot--pulse]="s.val === 'active' && statusCounts().active > 0"></span>
-          <span class="kc-count">
-            {{ s.val === '' ? statusCounts().total
-             : s.val === 'active'      ? statusCounts().active
-             : s.val === 'on_mission'  ? statusCounts().on_mission
-             : s.val === 'maintenance' ? statusCounts().maintenance
-             :                          statusCounts().inactive }}
-          </span>
+                [class.kc-dot--pulse]="s.val === 'active' && n > 0"></span>
+          <span class="kc-count">{{ n }}</span>
           {{ s.lbl }}
         </button>
       }
 
       <div class="kpi-sep"></div>
 
-      <div class="kpi-coverage">
-        <mat-icon>signal_cellular_alt</mat-icon>
-        Couverture&nbsp;<strong [style.color]="statusCounts().coverage >= 60 ? '#16a34a' : '#f59e0b'">
-          {{ statusCounts().coverage }}%
-        </strong>
+      <div class="kpi-coverage" pTooltip="Part des équipes actives ou en mission" tooltipPosition="top">
+        <mat-icon>donut_large</mat-icon>
+        Couverture <strong [style.color]="statusCounts().coverage >= 60 ? '#16a34a' : '#f59e0b'">{{ statusCounts().coverage }}%</strong>
       </div>
 
-      <div class="kpi-coverage" style="color:#64748b">
+      <div class="kpi-coverage">
         <mat-icon>groups</mat-icon>
-        <strong>{{ filteredTeams().length }}</strong>/{{ statusCounts().total }} affichées
+        <span><strong>{{ filteredTeams().length }}</strong>/{{ statusCounts().total }} équipes affichées</span>
       </div>
+
+      @if (hasActiveFilters()) {
+        <button type="button" class="kpi-reset" (click)="resetFilters()" title="Réinitialiser tous les filtres">
+          <mat-icon>filter_alt_off</mat-icon> Réinitialiser
+        </button>
+      }
     </div>
 
     <!-- View tabs -->
@@ -353,29 +355,24 @@
 
     <!-- ─────────────── ALERTES ─────────────── -->
     @if (view() === 'alertes') {
-      <div class="alerts-wrap">
+      <div class="alerts-wrap card">
         <div class="alerts-head">
-          <div class="ah-left">
-            <mat-icon>warning_amber</mat-icon>
-            <h2>Alertes & conflits</h2>
+          <div class="heat-title-row">
+            <span class="heat-ico heat-ico--warn"><mat-icon>warning_amber</mat-icon></span>
+            <div>
+              <h2>Alertes & conflits</h2>
+              <p>
+                @if (conflictCounts().total) {
+                  {{ conflictCounts().total }} point{{ conflictCounts().total > 1 ? 's' : '' }} à vérifier sur les équipes
+                } @else {
+                  Contrôle automatique de la configuration des équipes
+                }
+              </p>
+            </div>
           </div>
-          <div class="ah-badges">
-            @if (conflictCounts().critical > 0) {
-              <span class="ah-badge ah-badge--crit">
-                <mat-icon>error</mat-icon>{{ conflictCounts().critical }} critique{{ conflictCounts().critical > 1 ? 's' : '' }}
-              </span>
-            }
-            @if (conflictCounts().warning > 0) {
-              <span class="ah-badge ah-badge--warn">
-                <mat-icon>warning</mat-icon>{{ conflictCounts().warning }} alerte{{ conflictCounts().warning > 1 ? 's' : '' }}
-              </span>
-            }
-            @if (conflictCounts().info > 0) {
-              <span class="ah-badge ah-badge--info">
-                <mat-icon>info</mat-icon>{{ conflictCounts().info }} info
-              </span>
-            }
-          </div>
+          @if (conflicts().length) {
+            <app-view-toggle [view]="alertView()" (viewChange)="setAlertView($event)" label="Affichage des alertes" />
+          }
         </div>
 
         @if (conflicts().length === 0) {
@@ -385,39 +382,77 @@
             <p>Toutes les équipes sont correctement configurées</p>
           </div>
         } @else {
-          <div class="alerts-list">
-            @for (c of conflicts(); track c.id) {
-              <div class="alert-card" [class]="'alert-card--' + c.severity">
-                <!-- Severity icon -->
-                <div class="ac-sev-ico" [style.background]="sevColor(c.severity) + '18'" [style.color]="sevColor(c.severity)">
-                  <mat-icon>{{ sevIcon(c.severity) }}</mat-icon>
-                </div>
-
-                <!-- Body -->
-                <div class="ac-body">
-                  <div class="ac-toprow">
-                    <span class="ac-type-ico"><mat-icon>{{ conflictIcon(c.type) }}</mat-icon></span>
-                    <span class="ac-title">{{ c.title }}</span>
-                    <span class="ac-sev-badge"
-                          [style.background]="sevColor(c.severity) + '18'"
-                          [style.color]="sevColor(c.severity)">
-                      {{ sevLabel(c.severity) }}
-                    </span>
-                  </div>
-                  <p class="ac-desc">{{ c.desc }}</p>
-                  @if (c.teams.length > 0) {
-                    <div class="ac-teams">
-                      @for (t of c.teams; track t) {
-                        <span class="ac-team-tag">{{ t }}</span>
-                      }
-                    </div>
-                  }
-                </div>
-
-                <div class="ac-time">{{ c.time }}</div>
-              </div>
+          <!-- Filtre par gravité -->
+          <div class="ah-badges" role="group" aria-label="Filtrer par gravité">
+            <button type="button" class="ah-badge" [class.ah-badge--on]="!severityFilter()" (click)="severityFilter.set('')">
+              Toutes <b>{{ conflictCounts().total }}</b>
+            </button>
+            @for (s of ['critical', 'warning', 'info']; track s) {
+              @let n = s === 'critical' ? conflictCounts().critical : s === 'warning' ? conflictCounts().warning : conflictCounts().info;
+              <button type="button" class="ah-badge" [style.--c]="sevColor(s)"
+                      [class.ah-badge--on]="severityFilter() === s" [disabled]="!n"
+                      (click)="toggleSeverity($any(s))">
+                <mat-icon>{{ sevIcon(s) }}</mat-icon>{{ sevLabel(s) }} <b>{{ n }}</b>
+              </button>
             }
           </div>
+
+          @if (alertView() === 'card') {
+            <div class="alerts-list">
+              @for (c of visibleConflicts(); track c.id) {
+                <div class="alert-card" [style.--c]="sevColor(c.severity)">
+                  <div class="ac-sev-ico"><mat-icon>{{ conflictIcon(c.type) }}</mat-icon></div>
+                  <div class="ac-body">
+                    <div class="ac-toprow">
+                      <span class="ac-title">{{ c.title }}</span>
+                      <span class="ac-sev-badge"><mat-icon>{{ sevIcon(c.severity) }}</mat-icon>{{ sevLabel(c.severity) }}</span>
+                    </div>
+                    <p class="ac-desc">{{ c.desc }}</p>
+                    <div class="ac-foot">
+                      <div class="ac-teams">
+                        @for (t of c.teams; track t) {
+                          <span class="ac-team-tag"><mat-icon>groups</mat-icon>{{ t }}</span>
+                        }
+                      </div>
+                      <span class="ac-time"><mat-icon>schedule</mat-icon>{{ c.time }}</span>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="alerts-table-wrap">
+              <table class="alerts-table">
+                <thead>
+                  <tr>
+                    <th style="width:150px">Gravité</th>
+                    <th style="width:24%">Alerte</th>
+                    <th>Détail</th>
+                    <th style="width:16%">Équipe(s)</th>
+                    <th style="width:140px">Moment</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (c of visibleConflicts(); track c.id) {
+                    <tr [style.--c]="sevColor(c.severity)">
+                      <td><span class="ac-sev-badge"><mat-icon>{{ sevIcon(c.severity) }}</mat-icon>{{ sevLabel(c.severity) }}</span></td>
+                      <td>
+                        <span class="at-title"><mat-icon>{{ conflictIcon(c.type) }}</mat-icon>{{ c.title }}</span>
+                      </td>
+                      <td class="at-desc">{{ c.desc }}</td>
+                      <td>
+                        <div class="ac-teams">
+                          @for (t of c.teams; track t) { <span class="ac-team-tag">{{ t }}</span> }
+                          @empty { <span class="at-muted">—</span> }
+                        </div>
+                      </td>
+                      <td class="at-muted at-nowrap">{{ c.time }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
         }
       </div>
     }

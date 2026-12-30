@@ -166,10 +166,16 @@
                     (ngModelChange)="clearError(); clearStepFieldError('agencyDescription')"
                     class="form-control"
                     placeholder="Décrivez vos services..."
-                    rows="3"
+                    rows="4"
                     required
+                    [attr.maxlength]="descriptionMax"
+                    aria-describedby="agencyDescriptionCount"
                     #agencyDescriptionInput="ngModel"
                   ></textarea>
+                  <div id="agencyDescriptionCount" class="char-count"
+                       [class.char-count--near]="(userData.agencyDescription.length || 0) > descriptionMax * 0.9">
+                    Présentez vos services en quelques phrases · {{ userData.agencyDescription.length || 0 }}/{{ descriptionMax }}
+                  </div>
                   @if (agencyDescriptionInput.invalid && agencyDescriptionInput.touched || stepFieldErrors['agencyDescription']) {
                     <div class="form-error" role="alert">{{ stepFieldErrors['agencyDescription'] || 'La description de l’agence est requise.' }}</div>
                   }

@@ -21,6 +21,7 @@ import { teamStatusColor, teamStatusLabel } from '../../models/team-labels';
 import { PlanningTeamsTabs } from '../../../../shared/planning-teams-tabs/planning-teams-tabs';
 import { Breadcrumb, BreadcrumbItem } from '../../../../shared/breadcrumb/breadcrumb';
 import { TerritorySelectComponent, toTerritoryOptions } from '../../../../shared/territory-select/territory-select';
+import { ViewToggleComponent, ViewMode, readViewMode, saveViewMode } from '../../../../shared/view-toggle/view-toggle';
 import { AuthService } from '../../../../services/auth.service';
 import { dashboardRouteForRole, dashboardLabelForRole } from '../../../../shared/notification-route.util';
 
@@ -59,6 +60,9 @@ const BLOCK_COLOR: Record<string, string> = {
   available:   '#3b82f6',
 };
 
+const ALERT_VIEW_KEY = 'team-availability-alerts-view';
+const SEVERITY_RANK: Record<string, number> = { critical: 0, warning: 1, info: 2 };
+
 /** Palette des créneaux du calendrier (contraste suffisant avec un texte blanc). */
 const TEAM_PALETTE = ['#3b82f6', '#16a34a', '#d97706', '#9333ea', '#db2777', '#0891b2', '#dc2626', '#4f46e5', '#65a30d', '#0d9488'];
 
@@ -77,7 +81,7 @@ const HEAT_HOURS = Array.from({ length: H_SPAN }, (_, i) => i + H_START);
   imports: [
     CommonModule, FormsModule, MatIconModule,
     TooltipModule, FullCalendarModule, PlanningTeamsTabs, Breadcrumb,
-    TerritorySelectComponent,
+    TerritorySelectComponent, ViewToggleComponent,
   ],
   templateUrl: './team-availability.html',
   styleUrl:    './team-availability.scss',
@@ -282,6 +286,27 @@ export class TeamAvailability implements OnInit, OnDestroy {
 
   conflicts = computed((): ConflictAlert[] => this._buildConflicts());
 
+  // ── Alertes : filtre de gravité + affichage Cartes / Tableau (mémorisé) ──
+  alertView      = signal<ViewMode>(readViewMode(ALERT_VIEW_KEY, 'card'));
+  severityFilter = signal<ConflictAlert['severity'] | ''>('');
+
+  /** Alertes filtrées par gravité, les plus graves d'abord. */
+  visibleConflicts = computed(() => {
+    const f = this.severityFilter();
+    return this.conflicts()
+      .filter(c => !f || c.severity === f)
+      .sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
+  });
+
+  setAlertView(v: ViewMode): void {
+    this.alertView.set(v);
+    saveViewMode(ALERT_VIEW_KEY, v);
+  }
+
+  toggleSeverity(s: ConflictAlert['severity']): void {
+    this.severityFilter.set(this.severityFilter() === s ? '' : s);
+  }
+
   conflictCounts = computed(() => ({
     critical: this.conflicts().filter(c => c.severity === 'critical').length,
     warning:  this.conflicts().filter(c => c.severity === 'warning').length,
@@ -332,6 +357,24 @@ export class TeamAvailability implements OnInit, OnDestroy {
 
   toggleStatus(s: TeamStatus | ''): void {
     this.statusFilter.set(this.statusFilter() === s ? '' : s);
+  }
+
+  /** Nombre d'équipes pour un statut ('' = toutes). */
+  statusCount(s: TeamStatus | ''): number {
+    const c = this.statusCounts();
+    return s === '' ? c.total : (c[s as keyof typeof c] ?? 0);
+  }
+
+  /** Un filtre d'équipe (statut, recherche, ville, véhicule) est-il actif ? */
+  hasActiveFilters = computed(() =>
+    !!this.statusFilter() || !!this.teamSearch().trim() || !!this.zoneFilter() || this.vehicleFilter() !== 'all'
+  );
+
+  resetFilters(): void {
+    this.statusFilter.set('');
+    this.teamSearch.set('');
+    this.zoneFilter.set('');
+    this.vehicleFilter.set('all');
   }
 
   // ── Timeline helpers ──────────────────────────────────────────────

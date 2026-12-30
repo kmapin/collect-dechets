@@ -15,6 +15,7 @@ import { PhoneInputDirective } from '../../../shared/phone-input.directive';
 import { TerritorySelectComponent, toTerritoryOptions, toTerritoryOptionsById } from '../../../shared/territory-select/territory-select';
 import { toSearchOptions } from '../../../shared/search-select/search-select';
 import { forkJoin } from 'rxjs';
+import { AGENCY_DESCRIPTION_MAX, agencyDescriptionError } from '../../../shared/agency-description';
 
 @Component({
   selector: 'app-register',
@@ -23,6 +24,7 @@ import { forkJoin } from 'rxjs';
   styleUrl: './register.css'
 })
 export class Register implements OnInit {
+  readonly descriptionMax = AGENCY_DESCRIPTION_MAX;
 
   userData = {
     _id: '',
@@ -243,8 +245,12 @@ export class Register implements OnInit {
           this.stepFieldErrors['agencyName'] = 'Le nom de l’agence est requis.';
           valid = false;
         }
+        const descError = agencyDescriptionError(this.userData.agencyDescription);
         if (!this.userData.agencyDescription.trim()) {
           this.stepFieldErrors['agencyDescription'] = 'La description de l’agence est requise.';
+          valid = false;
+        } else if (descError) {
+          this.stepFieldErrors['agencyDescription'] = descError;
           valid = false;
         }
         if (!this.userData.slogan.trim()) {
@@ -1004,6 +1010,11 @@ export class Register implements OnInit {
       }
       if (!this.userData.agencyDescription || this.userData.agencyDescription.trim() === '') {
         this.handleRegistrationError('La description de l\'agence est requise');
+        return false;
+      }
+      const descError = agencyDescriptionError(this.userData.agencyDescription);
+      if (descError) {
+        this.handleRegistrationError(descError);
         return false;
       }
     }

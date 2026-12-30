@@ -29,6 +29,7 @@ import { ServiceLocationService } from "../../services/service-location.service"
 import { ServiceLocation, ServiceLocationType } from "../../models/service-location.model";
 import { Breadcrumb, BreadcrumbItem } from "../../shared/breadcrumb/breadcrumb";
 import { dashboardRouteForRole, dashboardLabelForRole } from "../../shared/notification-route.util";
+import { AGENCY_DESCRIPTION_MAX, agencyDescriptionError, buildAgencyShareMessage } from "../../shared/agency-description";
 import { PhoneInputDirective } from "../../shared/phone-input.directive";
 import { TerritorySelectComponent, toTerritoryOptions } from "../../shared/territory-select/territory-select";
 import { TerritoryAddressComponent, TerritoryAddressValue } from "../../shared/territory-address/territory-address";
@@ -923,6 +924,7 @@ export class AgencyDetails implements OnInit, OnDestroy {
 
   /** Description de l'en-tête dépliée via « Lire plus ». */
   descriptionExpanded = false;
+  readonly descriptionMax = AGENCY_DESCRIPTION_MAX;
 
   /** Initiales affichées dans l'avatar de l'en-tête (l'agence n'a pas de logo). */
   get agencyInitials(): string {
@@ -975,21 +977,27 @@ export class AgencyDetails implements OnInit, OnDestroy {
     return Math.max(1, years);
   }
 
+  /**
+   * Partage court, lien en premier : lisible d'un coup d'œil (WhatsApp, SMS…) et sans
+   * la description complète, qui alourdirait le message (et le coût d'un SMS).
+   */
   shareAgency(): void {
+    const { url, text } = buildAgencyShareMessage(this.agency?.name, window.location.origin + window.location.pathname);
     if (navigator.share) {
-      navigator.share({
-        title: this.agency?.name,
-        text: this.agency?.agencyDescription,
-        url: window.location.href,
+      // Tout dans `text` (sans `url`) : sinon WhatsApp & co. ajoutent le lien à la fin.
+      navigator.share({ title: this.agency?.name, text }).catch((err) => {
+        if (err?.name !== "AbortError") this.copyShareLink(url);
       });
     } else {
-      // Fallback pour les navigateurs qui ne supportent pas l'API Web Share
-      navigator.clipboard.writeText(window.location.href);
-      this.notificationService.showSuccess(
-        "Lien copié",
-        "Le lien de l'agence a été copié dans le presse-papiers !",
-      );
+      this.copyShareLink(url);
     }
+  }
+
+  private copyShareLink(url: string): void {
+    navigator.clipboard?.writeText(url).then(
+      () => this.notificationService.showSuccess("Lien copié", "Le lien de l'agence a été copié dans le presse-papiers !"),
+      () => this.notificationService.showError("Copie impossible", url),
+    );
   }
 
   subscribeToAgency(): void {
@@ -1274,6 +1282,17 @@ export class AgencyDetails implements OnInit, OnDestroy {
     // Clear previous errors
     this.validationErrors = {};
     this.generalError = "";
+
+    // Limite de longueur : vérifiée seulement si la description a été modifiée
+    // (une description existante plus longue n'empêche pas de modifier le reste).
+    const descChanged =
+      (this.userData.agencyDescription || "").trim() !== (this.agency?.agencyDescription || "").trim();
+    const descError = descChanged ? agencyDescriptionError(this.userData.agencyDescription) : null;
+    if (descError) {
+      this.generalError = descError;
+      this.notificationService.showError("Description trop longue", descError);
+      return;
+    }
 
     console.log("[DEBUG] Validation réussie, démarrage inscription...");
 

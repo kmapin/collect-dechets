@@ -620,8 +620,19 @@
               [(ngModel)]="userData.agencyDescription"
               class="form-control"
               placeholder="Décrivez vos services..."
-              rows="3"
+              rows="4"
+              aria-describedby="agencyDescriptionCount"
             ></textarea>
+            @let descLen = (userData.agencyDescription || '').trim().length;
+            <div id="agencyDescriptionCount" class="char-count"
+                 [class.char-count--near]="descLen > descriptionMax * 0.9 && descLen <= descriptionMax"
+                 [class.char-count--over]="descLen > descriptionMax">
+              @if (descLen > descriptionMax) {
+                Trop long : raccourcissez de {{ descLen - descriptionMax }} caractère(s) · {{ descLen }}/{{ descriptionMax }}
+              } @else {
+                Présentez vos services en quelques phrases · {{ descLen }}/{{ descriptionMax }}
+              }
+            </div>
           </div>
           <div class="form-group">
             <label class="form-label" for="slogan">
