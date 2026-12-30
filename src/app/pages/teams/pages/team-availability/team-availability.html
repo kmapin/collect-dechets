@@ -1,4 +1,3 @@
-<p-toast />
   <!-- ══════════════════════ EN-TÊTE (dégradé, cohérent avec les autres écrans) ══ -->
 <header class="page-header">
   <div class="container">
@@ -100,11 +99,11 @@
 
     <div class="avf-field">
       <mat-icon>today</mat-icon>
-      <input type="date" [value]="selectedDate()"
-             (change)="selectedDate.set($any($event.target).value)"/>
+      <input type="date" aria-label="Jour" [value]="selectedDate()"
+             (change)="setDate($any($event.target).value)"/>
     </div>
 
-    <div class="avf-field">
+    <div class="avf-field avf-field--territory">
       <mat-icon>location_city</mat-icon>
       <app-territory-select
         [options]="toTerritoryOptions(allZones())"
@@ -117,7 +116,7 @@
 
     <div class="avf-field">
       <mat-icon>local_shipping</mat-icon>
-      <select [ngModel]="vehicleFilter()" (ngModelChange)="vehicleFilter.set($event)">
+      <select aria-label="Véhicule" [ngModel]="vehicleFilter()" (ngModelChange)="vehicleFilter.set($event)">
         <option value="all">Tous véhicules</option>
         <option value="with">Avec véhicule</option>
         <option value="without">Sans véhicule</option>
@@ -242,39 +241,96 @@
 
     <!-- ─────────────── CALENDAR ─────────────── -->
     @if (view() === 'calendar') {
-      <div class="cal-wrap">
+      <div class="cal-wrap card">
+        <div class="cal-legend">
+          <span class="cal-legend__title"><mat-icon>groups</mat-icon> Équipes</span>
+          @for (t of calendarLegend(); track t.id) {
+            <span class="cal-legend__item"><i [style.background]="t.color"></i>{{ t.name }}</span>
+          } @empty {
+            <span class="cal-legend__empty">Aucune équipe ne correspond aux filtres</span>
+          }
+          <span class="cal-legend__hint"><mat-icon>touch_app</mat-icon> Cliquez sur un créneau pour ouvrir le planning</span>
+        </div>
         <full-calendar [options]="calendarOpts()" />
       </div>
     }
 
     <!-- ─────────────── HEATMAP ─────────────── -->
     @if (view() === 'heatmap') {
-      <div class="heat-wrap">
+      <div class="heat-wrap card">
         <div class="heat-head">
           <div class="heat-title-row">
-            <mat-icon>grid_on</mat-icon>
-            <h2>Charge de travail · semaine en cours</h2>
+            <span class="heat-ico"><mat-icon>grid_on</mat-icon></span>
+            <div>
+              <h2>Charge de travail</h2>
+              <p>Semaine {{ heatWeekLabel() }} · part des équipes mobilisées par heure</p>
+            </div>
           </div>
-          <div class="heat-scale">
-            <span>0%</span>
-            <div class="heat-scale-bar"></div>
-            <span>100%</span>
+          <div class="heat-nav">
+            <button type="button" class="heat-nav__btn" (click)="shiftWeek(-1)" aria-label="Semaine précédente"><mat-icon>chevron_left</mat-icon></button>
+            <button type="button" class="heat-nav__today" (click)="goToToday()" [disabled]="isCurrentHeatWeek()">Cette semaine</button>
+            <button type="button" class="heat-nav__btn" (click)="shiftWeek(1)" aria-label="Semaine suivante"><mat-icon>chevron_right</mat-icon></button>
           </div>
         </div>
 
+        <!-- Stats summary -->
+        <div class="heat-stats">
+          <div class="hs-card">
+            <span class="hs-ico" style="--c:#f59e0b"><mat-icon>bolt</mat-icon></span>
+            <div>
+              <div class="hsc-val">{{ peakSlot().load ? peakSlot().load + '%' : '—' }}</div>
+              <div class="hsc-lbl">
+                Pic de charge
+                @if (peakSlot().load) { ({{ heatDays[peakSlot().day] }} {{ peakSlot().hour }}h) }
+              </div>
+            </div>
+          </div>
+          <div class="hs-card">
+            <span class="hs-ico" style="--c:#3b82f6"><mat-icon>weekend</mat-icon></span>
+            <div>
+              <div class="hsc-val">{{ weekendLoad() }}%</div>
+              <div class="hsc-lbl">Charge week-end (moy.)</div>
+            </div>
+          </div>
+          <div class="hs-card">
+            <span class="hs-ico" style="--c:#16a34a"><mat-icon>event_available</mat-icon></span>
+            <div>
+              <div class="hsc-val">{{ weekMissionsCount() }}</div>
+              <div class="hsc-lbl">Missions planifiées (semaine)</div>
+            </div>
+          </div>
+          <div class="hs-card">
+            <span class="hs-ico" style="--c:#8b5cf6"><mat-icon>analytics</mat-icon></span>
+            <div>
+              <div class="hsc-val">{{ statusCounts().coverage }}%</div>
+              <div class="hsc-lbl">Couverture globale</div>
+            </div>
+          </div>
+        </div>
+
+        @if (!weekMissionsCount()) {
+          <div class="heat-empty">
+            <mat-icon>event_busy</mat-icon>
+            <span>Aucune mission planifiée sur cette semaine pour les équipes filtrées.</span>
+            <button type="button" class="heat-nav__today" (click)="shiftWeek(-1)">Voir la semaine précédente</button>
+          </div>
+        }
+
         <div class="heat-grid">
-          <!-- Corner + day headers -->
           <div class="heat-corner"></div>
-          @for (day of heatDays; track day) {
-            <div class="heat-day-hd">{{ day }}</div>
+          @for (day of heatWeek(); track day.label) {
+            <div class="heat-day-hd" [class.heat-day-hd--today]="day.isToday">
+              <strong>{{ day.label }}</strong><small>{{ day.date }}</small>
+            </div>
           }
 
-          <!-- Hour rows -->
           @for (row of heatGrid(); track $index) {
             <div class="heat-hour-hd">{{ row[0].hour }}h</div>
             @for (cell of row; track $index) {
               <div class="heat-cell"
-                   [style.background]="heatColor(cell.load)"
+                   [class.heat-cell--today]="heatWeek()[cell.day].isToday"
+                   [class.heat-cell--busy]="cell.load > 0"
+                   [style.background]="cell.load > 0 ? heatColor(cell.load) : null"
                    [style.color]="heatFg(cell.load)"
                    [pTooltip]="heatTip(cell)"
                    tooltipPosition="top">
@@ -284,36 +340,13 @@
           }
         </div>
 
-        <!-- Stats summary -->
-        <div class="heat-stats">
-          <div class="hs-card">
-            <mat-icon style="color:#f59e0b">bolt</mat-icon>
-            <div>
-              <div class="hsc-val">{{ peakSlot().load }}%</div>
-              <div class="hsc-lbl">Pic de charge ({{ heatDays[peakSlot().day] }} {{ peakSlot().hour }}h)</div>
-            </div>
+        <div class="heat-foot">
+          <div class="heat-scale">
+            <span>Faible</span>
+            <div class="heat-scale-bar"></div>
+            <span>Forte (100 %)</span>
           </div>
-          <div class="hs-card">
-            <mat-icon style="color:#3b82f6">weekend</mat-icon>
-            <div>
-              <div class="hsc-val">{{ weekendLoad() }}%</div>
-              <div class="hsc-lbl">Charge week-end (moy.)</div>
-            </div>
-          </div>
-          <div class="hs-card">
-            <mat-icon style="color:#16a34a">schedule</mat-icon>
-            <div>
-              <div class="hsc-val">{{ weekMissionsCount() }}</div>
-              <div class="hsc-lbl">Missions planifiées (semaine)</div>
-            </div>
-          </div>
-          <div class="hs-card">
-            <mat-icon style="color:#8b5cf6">analytics</mat-icon>
-            <div>
-              <div class="hsc-val">{{ statusCounts().coverage }}%</div>
-              <div class="hsc-lbl">Couverture globale</div>
-            </div>
-          </div>
+          <span class="heat-foot__hint"><mat-icon>info</mat-icon> Survolez une case pour le détail</span>
         </div>
       </div>
     }

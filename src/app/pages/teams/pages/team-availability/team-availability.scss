@@ -129,34 +129,53 @@ $shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
   &--crit { background: #ef4444; animation: pulse .8s ease infinite; }
 }
 
+// Barre de filtres : pleine largeur, champs de même gabarit (40px), icône intégrée.
 .av-filters {
-  width: fit-content;
-  max-width: calc(100% - 48px); // 48px = 2 × 24px de marge latérale
+  width: 100%;
+  box-sizing: border-box;
   margin: 0 0 16px;
-  padding: 8px 14px;
+  padding: 12px 14px;
   display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
 }
-.avf-search {
-  display: flex; align-items: center; gap: 7px;
-  background: $bg; border: 1.5px solid $border; border-radius: 9px;
-  padding: 0 10px; height: 36px; flex: 1; min-width: 160px; max-width: 280px;
-  transition: border-color .18s $ease;
-  &:focus-within { border-color: #3b82f6; }
-  mat-icon { color: $muted; font-size: 16px; flex-shrink: 0; }
-  input { border: none; background: none; outline: none; flex: 1; font-size: 13px; color: $text; &::placeholder { color: $muted; } }
+%avf-box {
+  display: flex; align-items: center; gap: 8px;
+  background: #f8fafc; border: 1px solid $border; border-radius: 10px;
+  padding: 0 12px; height: 40px; box-sizing: border-box;
+  transition: border-color .18s $ease, box-shadow .18s $ease, background .18s $ease;
+  &:hover { border-color: #cbd5e1; }
+  &:focus-within { border-color: #3b82f6; background: #fff; box-shadow: 0 0 0 3px rgba(59,130,246,.12); }
+  mat-icon { color: $muted; font-size: 18px; width: 18px; height: 18px; line-height: 18px; flex-shrink: 0; }
 }
-.avf-clr { background: none; border: none; cursor: pointer; color: $muted; display: flex; mat-icon { font-size: 15px; } &:hover { color: $text; } }
+.avf-search {
+  @extend %avf-box;
+  flex: 2 1 240px; min-width: 200px;
+  input { border: none; background: none; outline: none; flex: 1; min-width: 0; font-size: 13px; color: $text; &::placeholder { color: $muted; } }
+}
+.avf-clr {
+  background: none; border: none; cursor: pointer; color: $muted; display: flex; padding: 0;
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  &:hover { color: $text; }
+}
 .avf-field {
-  display: flex; align-items: center; gap: 7px;
-  background: $bg; border: 1.5px solid $border; border-radius: 9px;
-  padding: 0 10px; height: 36px;
-  transition: border-color .18s $ease;
-  &:focus-within { border-color: #3b82f6; }
-  mat-icon { color: $muted; font-size: 16px; flex-shrink: 0; }
+  @extend %avf-box;
+  flex: 1 1 170px;
   input, select {
     border: none; background: none; outline: none;
-    font-size: 12px; color: $text;
+    flex: 1; min-width: 0; height: 100%;
+    font-size: 13px; color: $text; font-family: inherit; cursor: pointer;
     option { color: $text; }
+  }
+  // Le sélecteur de territoire est un composant à part : on neutralise sa bordure
+  // pour qu'il se fonde dans le champ, comme les autres filtres.
+  &--territory {
+    flex: 1 1 200px; padding-right: 4px;
+    app-territory-select { flex: 1; min-width: 0; }
+    ::ng-deep .ts-input {
+      border: none !important; background: transparent !important; box-shadow: none !important;
+      padding: 0 26px 0 0 !important; height: 38px; font-size: 13px; color: $text;
+      &::placeholder { color: $text; }
+    }
+    ::ng-deep .ts-dropdown { left: -38px; right: -4px; margin-top: 6px; }
   }
 }
 
@@ -329,77 +348,231 @@ $shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
 }
 
 // ══════════════════ CALENDAR ══════════════════════════════════════
+$accent: #3b82f6;
+
 .cal-wrap {
-  padding: 20px 24px;
-  // FullCalendar resets
-  ::ng-deep {
-    .fc { font-family: system-ui, sans-serif !important; }
-    .fc-toolbar-title { font-size: 15px !important; font-weight: 700 !important; }
-    .fc-button { border-radius: 7px !important; font-size: 12px !important; }
-    .fc-event { border-radius: 5px !important; font-size: 11px !important; }
-    .fc-timegrid-slot { height: 32px !important; }
-    .fc-col-header-cell { font-size: 12px !important; font-weight: 700 !important; }
+  padding: 16px 20px 20px;
+  margin-bottom: 24px;
+}
+
+.cal-legend {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 0 0 14px; margin-bottom: 14px;
+  border-bottom: 1px solid $border;
+  font-size: 12px; color: $muted;
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  &__title { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: $text; text-transform: uppercase; letter-spacing: .04em; font-size: 11px; }
+  &__item {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border-radius: 999px; background: #f8fafc; border: 1px solid $border;
+    color: $text; font-weight: 600;
+    i { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
   }
+  &__empty { font-style: italic; }
+  &__hint { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; }
+}
+
+// Thème FullCalendar aligné sur la charte (boutons clairs, accent bleu, aujourd'hui discret).
+.cal-wrap ::ng-deep .fc {
+  --fc-border-color: #{$border};
+  --fc-page-bg-color: #fff;
+  --fc-neutral-bg-color: #f8fafc;
+  --fc-today-bg-color: rgba(59, 130, 246, .06);
+  --fc-now-indicator-color: #ef4444;
+  --fc-event-border-color: transparent;
+  --fc-list-event-hover-bg-color: #f1f5f9;
+  font-family: inherit;
+  font-size: 13px;
+  color: $text;
+
+  // Barre d'outils
+  .fc-header-toolbar { margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+  .fc-toolbar-title { font-size: 17px; font-weight: 800; text-transform: capitalize; letter-spacing: -.01em; }
+  .fc-button {
+    background: #fff; border: 1px solid $border; color: $text;
+    height: 36px; padding: 0 14px; border-radius: 9px;
+    font-size: 13px; font-weight: 600; text-transform: none; box-shadow: none;
+    transition: background .15s $ease, border-color .15s $ease, color .15s $ease;
+    &:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; color: $text; }
+    &:focus, &:focus-visible { box-shadow: 0 0 0 3px rgba(59,130,246,.18) !important; outline: none; }
+    &:disabled { opacity: .5; background: #fff; color: $muted; }
+    .fc-icon { font-size: 18px; vertical-align: -3px; }
+  }
+  .fc-prev-button, .fc-next-button { width: 36px; padding: 0; }
+  .fc-today-button { margin-left: 8px !important; }
+  .fc-button-group > .fc-button:not(:first-child) { margin-left: -1px; }
+  .fc-button-group > .fc-button:not(:last-child)  { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .fc-button-group > .fc-button:not(:first-child) { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+  .fc-button-primary:not(:disabled).fc-button-active,
+  .fc-button-primary:not(:disabled):active {
+    background: #eff6ff; border-color: $accent; color: $accent; position: relative; z-index: 1;
+  }
+
+  // Grille
+  .fc-scrollgrid { border-radius: 10px; overflow: hidden; }
+  .fc-col-header-cell {
+    background: #f8fafc; padding: 8px 0;
+    font-size: 12px; font-weight: 700; color: $muted; text-transform: capitalize;
+    a { color: inherit; text-decoration: none; }
+  }
+  .fc-col-header-cell.fc-day-today { color: $accent; }
+  .fc-timegrid-slot { height: 30px; }
+  .fc-timegrid-slot-label-cushion, .fc-timegrid-axis-cushion { font-size: 11px; color: $muted; font-weight: 600; }
+  .fc-timegrid-slot-minor { border-top-style: dashed; border-top-color: #f1f5f9; }
+  .fc-day-sat, .fc-day-sun { background: #fcfcfd; }
+  .fc-day-today { background: var(--fc-today-bg-color) !important; }
+
+  // Mois : numéro du jour, jour courant en pastille
+  .fc-daygrid-day-number { font-size: 12px; font-weight: 600; color: $text; padding: 6px 8px; text-decoration: none; }
+  .fc-day-other .fc-daygrid-day-number { color: #cbd5e1; }
+  .fc-day-today .fc-daygrid-day-number {
+    background: $accent; color: #fff; border-radius: 999px;
+    min-width: 24px; height: 24px; padding: 0 6px; margin: 4px;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .fc-daygrid-day-frame { min-height: 96px; }
+  .fc-daygrid-more-link { font-size: 11px; font-weight: 700; color: $accent; padding: 1px 6px; }
+
+  // Événements
+  .fc-event {
+    border-radius: 6px; border: none; cursor: pointer;
+    font-size: 11.5px; font-weight: 600; line-height: 1.3;
+    box-shadow: 0 1px 2px rgba(15,23,42,.12);
+    transition: transform .12s $ease, box-shadow .12s $ease, filter .12s $ease;
+    &:hover { filter: brightness(1.05); box-shadow: 0 3px 8px rgba(15,23,42,.18); }
+  }
+  .fc-daygrid-event { margin: 1px 4px 2px; padding: 2px 6px; white-space: nowrap; overflow: hidden; }
+  .fc-daygrid-event .fc-event-time { font-weight: 700; margin-right: 6px; opacity: .9; flex-shrink: 0; overflow: visible; }
+  .fc-daygrid-event .fc-event-title-container { min-width: 0; overflow: hidden; }
+  .fc-timegrid-event .fc-event-main { padding: 3px 6px; }
+  .fc-timegrid-event .fc-event-time { font-size: 11px; font-weight: 700; opacity: .9; }
+  .fc-event-title { overflow: hidden; text-overflow: ellipsis; }
+
+  // Vue liste
+  .fc-list { border-radius: 10px; overflow: hidden; }
+  .fc-list-day-cushion { background: #f8fafc; font-weight: 700; text-transform: capitalize; }
+  .fc-list-event { cursor: pointer; }
+  .fc-list-empty { background: #fff; color: $muted; font-size: 14px; }
+
+  // Popover « +N autres »
+  .fc-popover { border-radius: 10px; overflow: hidden; box-shadow: 0 10px 30px rgba(15,23,42,.15); border-color: $border; }
+  .fc-popover-header { background: #f8fafc; font-weight: 700; padding: 8px 10px; }
+}
+
+@media (max-width: 768px) {
+  .cal-legend__hint { display: none; }
+  .cal-wrap ::ng-deep .fc .fc-header-toolbar { flex-direction: column; align-items: stretch; }
+  .cal-wrap ::ng-deep .fc .fc-toolbar-chunk { display: flex; justify-content: center; }
 }
 
 // ══════════════════ HEATMAP ═══════════════════════════════════════
-.heat-wrap { padding: 20px 24px; }
+.heat-wrap { padding: 18px 20px 20px; margin-bottom: 24px; }
 
 .heat-head {
   display: flex; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
 }
 .heat-title-row {
-  display: flex; align-items: center; gap: 8px;
-  mat-icon { color: #3b82f6; }
-  h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  display: flex; align-items: center; gap: 12px;
+  h2 { margin: 0; font-size: 16px; font-weight: 800; color: $text; }
+  p  { margin: 2px 0 0; font-size: 12px; color: $muted; }
 }
-.heat-scale {
-  display: flex; align-items: center; gap: 8px; font-size: 11px; color: $muted;
+.heat-ico {
+  width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+  background: #eff6ff; color: #3b82f6;
+  display: flex; align-items: center; justify-content: center;
+  mat-icon { font-size: 20px; width: 20px; height: 20px; }
 }
-.heat-scale-bar {
-  width: 120px; height: 10px; border-radius: 5px;
-  background: linear-gradient(90deg, #f8fafc, #dcfce7, #22c55e, #15803d);
-  border: 1px solid $border;
+.heat-nav {
+  display: flex; align-items: center; gap: 6px;
+  &__btn {
+    width: 36px; height: 36px; border-radius: 9px; border: 1px solid $border; background: #fff;
+    color: $text; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background .15s $ease, border-color .15s $ease;
+    mat-icon { font-size: 20px; width: 20px; height: 20px; }
+    &:hover { background: #f1f5f9; border-color: #cbd5e1; }
+  }
+  &__today {
+    height: 36px; padding: 0 14px; border-radius: 9px; border: 1px solid $border; background: #fff;
+    font-size: 13px; font-weight: 600; color: $text; cursor: pointer; font-family: inherit;
+    transition: background .15s $ease, border-color .15s $ease;
+    &:hover:not(:disabled) { background: #f1f5f9; border-color: #cbd5e1; }
+    &:disabled { color: $muted; opacity: .6; cursor: default; }
+  }
 }
 
+// KPI de la semaine (au-dessus de la grille : on lit la synthèse d'abord)
+.heat-stats {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px;
+  margin-bottom: 16px;
+}
+.hs-card {
+  background: #f8fafc; border: 1px solid $border; border-radius: $radius;
+  padding: 12px 14px; display: flex; align-items: center; gap: 12px;
+}
+.hs-ico {
+  width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+  background: color-mix(in srgb, var(--c) 12%, #fff); color: var(--c);
+  display: flex; align-items: center; justify-content: center;
+  mat-icon { font-size: 20px; width: 20px; height: 20px; }
+}
+.hsc-val  { font-size: 18px; font-weight: 800; color: $text; line-height: 1.2; }
+.hsc-lbl  { font-size: 11.5px; color: $muted; margin-top: 1px; }
+
+.heat-empty {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 14px; border-radius: 10px;
+  background: #fffbeb; border: 1px solid #fde68a; color: #92400e; font-size: 13px;
+  mat-icon { font-size: 18px; width: 18px; height: 18px; color: #d97706; }
+  span { flex: 1; min-width: 200px; }
+}
+
+// Grille : cases compactes (hauteur fixe) pour voir la journée entière d'un coup d'œil.
 .heat-grid {
   display: grid;
-  grid-template-columns: 40px repeat(7, 1fr);
-  gap: 2px;
+  grid-template-columns: 44px repeat(7, minmax(0, 1fr));
+  gap: 3px;
   font-size: 11px;
-  margin-bottom: 24px;
 }
-.heat-corner   { }
-.heat-day-hd   { text-align: center; font-weight: 700; color: $muted; padding: 4px 0; }
-.heat-hour-hd  {
-  font-family: 'Courier New', monospace;
-  font-size: 10px; color: $muted; font-weight: 600;
+.heat-day-hd {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  padding: 6px 0; border-radius: 8px; color: $muted;
+  strong { font-size: 12px; font-weight: 700; color: $text; }
+  small  { font-size: 10.5px; }
+  &--today { background: #eff6ff; strong, small { color: #3b82f6; } }
+}
+.heat-hour-hd {
+  font-size: 11px; color: $muted; font-weight: 600; font-variant-numeric: tabular-nums;
   display: flex; align-items: center; justify-content: flex-end;
-  padding-right: 6px;
+  padding-right: 8px;
 }
 .heat-cell {
-  aspect-ratio: 1.6;
-  border-radius: 4px;
+  height: 26px;
+  border-radius: 5px;
+  background: #f8fafc;
   display: flex; align-items: center; justify-content: center;
-  font-size: 10px; font-weight: 600;
-  cursor: default; transition: filter .12s $ease;
-  &:hover { filter: brightness(.88); }
+  font-size: 10.5px; font-weight: 700;
+  cursor: default; transition: filter .12s $ease, box-shadow .12s $ease;
+  &:hover { box-shadow: inset 0 0 0 1.5px rgba(15,23,42,.25); }
+  &--today:not(.heat-cell--busy) { background: #f1f6fe; }
   span { line-height: 1; }
 }
 
-// Heatmap stats
-.heat-stats {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+.heat-foot {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  margin-top: 14px; padding-top: 12px; border-top: 1px solid $border;
 }
-.hs-card {
-  background: $card; border: 1px solid $border; border-radius: $radius;
-  padding: 14px 16px; display: flex; align-items: center; gap: 10px;
-  box-shadow: $shadow;
-  mat-icon { font-size: 22px; }
+.heat-foot__hint {
+  display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: $muted;
+  mat-icon { font-size: 15px; width: 15px; height: 15px; }
 }
-.hsc-val  { font-size: 18px; font-weight: 800; color: $text; }
-.hsc-lbl  { font-size: 11px; color: $muted; margin-top: 1px; }
+.heat-scale {
+  display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: $muted;
+}
+.heat-scale-bar {
+  width: 140px; height: 10px; border-radius: 5px;
+  background: linear-gradient(90deg, rgb(220,252,231), rgb(120,190,146), rgb(21,128,61));
+}
 
 // ══════════════════ ALERTS ════════════════════════════════════════
 .alerts-wrap { padding: 20px 24px; max-width: 860px; margin: 0 auto; }
@@ -513,7 +686,7 @@ $shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
 @media(max-width:640px) {
   .header-content { padding: 14px; }
   .av-strip   { padding: 0 14px; }
-  .av-filters { margin: 0 14px 14px; max-width: calc(100% - 28px); }
+  .av-filters { margin: 0 0 14px; }
   .tl-wrap    { padding: 0 14px; }
   .heat-wrap, .alerts-wrap, .cal-wrap { padding: 14px; }
   .tl-team-col { width: 110px; min-width: 110px; }

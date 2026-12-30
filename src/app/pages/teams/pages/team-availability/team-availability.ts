@@ -1,14 +1,12 @@
 import {
-  Component, OnInit, OnDestroy, inject, signal, computed, effect,
+  Component, OnInit, OnDestroy, ViewChild, inject, signal, computed, effect,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
 import { TooltipModule } from 'primeng/tooltip';
-import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
-import { FullCalendarModule } from '@fullcalendar/angular';
+import { FullCalendarModule, FullCalendarComponent } from '@fullcalendar/angular';
 import { CalendarOptions, EventInput, EventClickArg } from '@fullcalendar/core';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
@@ -61,6 +59,15 @@ const BLOCK_COLOR: Record<string, string> = {
   available:   '#3b82f6',
 };
 
+/** Palette des créneaux du calendrier (contraste suffisant avec un texte blanc). */
+const TEAM_PALETTE = ['#3b82f6', '#16a34a', '#d97706', '#9333ea', '#db2777', '#0891b2', '#dc2626', '#4f46e5', '#65a30d', '#0d9488'];
+
+/** AAAA-MM-JJ dans le fuseau local. */
+export function localIsoDay(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
 const HEAT_DAYS  = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
 const HEAT_HOURS = Array.from({ length: H_SPAN }, (_, i) => i + H_START);
 
@@ -69,10 +76,9 @@ const HEAT_HOURS = Array.from({ length: H_SPAN }, (_, i) => i + H_START);
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatIconModule,
-    TooltipModule, ToastModule, FullCalendarModule, PlanningTeamsTabs, Breadcrumb,
+    TooltipModule, FullCalendarModule, PlanningTeamsTabs, Breadcrumb,
     TerritorySelectComponent,
   ],
-  providers: [MessageService],
   templateUrl: './team-availability.html',
   styleUrl:    './team-availability.scss',
 })
@@ -81,7 +87,6 @@ export class TeamAvailability implements OnInit, OnDestroy {
   readonly router       = inject(Router);
   readonly teamService  = inject(TeamService);
   readonly planningSvc  = inject(PlanningService);
-  private  msg          = inject(MessageService);
   private  auth         = inject(AuthService);
 
   readonly breadcrumbItems: BreadcrumbItem[] = [
@@ -103,7 +108,33 @@ export class TeamAvailability implements OnInit, OnDestroy {
   statusFilter  = signal<TeamStatus | ''>('');
   zoneFilter    = signal('');
   vehicleFilter = signal<'all' | 'with' | 'without'>('all');
-  selectedDate  = signal(new Date().toISOString().split('T')[0]);
+  /** Jour sélectionné (date LOCALE : toISOString() renverrait la veille avant 00:00 UTC). */
+  selectedDate  = signal(localIsoDay(new Date()));
+
+  @ViewChild(FullCalendarComponent) private calendarCmp?: FullCalendarComponent;
+
+  /** Légende du calendrier : une pastille par équipe filtrée, avec sa couleur. */
+  calendarLegend = computed(() => {
+    const colors = this.teamColors();
+    return this.filteredTeams().map(t => ({ id: t.id, name: t.name, color: colors.get(t.id)! }));
+  });
+
+  /**
+   * Couleur distincte par équipe : la sienne si elle est libre, sinon la suivante
+   * de la palette (plusieurs équipes gardent souvent la couleur par défaut).
+   * Calculée sur toutes les équipes pour rester stable quand on filtre.
+   */
+  teamColors = computed(() => {
+    const used = new Set<string>();
+    const map = new Map<string, string>();
+    for (const t of this.teamService.teams()) {
+      let c = (t.color || '').toLowerCase();
+      if (!c || used.has(c)) c = TEAM_PALETTE.find(p => !used.has(p)) ?? TEAM_PALETTE[map.size % TEAM_PALETTE.length];
+      used.add(c);
+      map.set(t.id, c);
+    }
+    return map;
+  });
 
   // ── Tooltip ───────────────────────────────────────────────────────
   tooltip = signal<{ block: TimeBlock; team: Team; x: number; y: number } | null>(null);
@@ -119,11 +150,25 @@ export class TeamAvailability implements OnInit, OnDestroy {
       center: 'title',
       right:  'dayGridMonth,timeGridWeek,timeGridDay,listWeek',
     },
+    buttonText: { today: "Aujourd'hui", month: 'Mois', week: 'Semaine', day: 'Jour', list: 'Liste' },
+    buttonHints: { prev: 'Période précédente', next: 'Période suivante', today: "Revenir à aujourd'hui" },
     slotMinTime: '06:00:00',
     slotMaxTime: '22:00:00',
-    height:    540,
+    scrollTime:  '07:00:00',
+    height:    680,
     allDaySlot: false,
     nowIndicator: true,
+    dayMaxEvents: 3,
+    eventDisplay: 'block',
+    displayEventEnd: true,
+    // En vue mois la place manque : heure de début seule.
+    views: { dayGridMonth: { displayEventEnd: false } },
+    // Grilles horaires : hauteur fixe (défilement interne) ; mois et liste : hauteur du contenu.
+    datesSet: ({ view }) => {
+      const h = view.type.startsWith('timeGrid') ? 680 : 'auto';
+      if (view.calendar.getOption('height') !== h) view.calendar.setOption('height', h);
+    },
+    noEventsContent: 'Aucun planning sur cette période',
     slotLabelFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
     eventTimeFormat: { hour: '2-digit', minute: '2-digit', hour12: false },
     events: [],
@@ -262,7 +307,17 @@ export class TeamAvailability implements OnInit, OnDestroy {
   ngOnDestroy(): void { clearInterval(this._timer); }
 
   // ── Actions ───────────────────────────────────────────────────────
-  setView(v: AvailView): void { this.view.set(v); }
+  setView(v: AvailView): void {
+    this.view.set(v);
+    // Le calendrier s'ouvre sur le jour choisi dans le filtre « date ».
+    if (v === 'calendar') setTimeout(() => this.calendarCmp?.getApi().gotoDate(this.selectedDate()));
+  }
+
+  setDate(iso: string): void {
+    if (!iso) return;
+    this.selectedDate.set(iso);
+    this.calendarCmp?.getApi().gotoDate(iso);
+  }
 
   refresh(): void {
     this.currentTime.set(new Date());
@@ -298,8 +353,38 @@ export class TeamAvailability implements OnInit, OnDestroy {
   }
   heatFg(load: number):     string { return load > 55 ? '#fff' : '#0f172a'; }
   heatTip(c: HeatCell):     string {
-    return `${HEAT_DAYS[c.day]} ${c.hour}h · ${c.teams} équipe(s) · ${c.load}%`;
+    return `${HEAT_DAYS[c.day]} ${c.hour}h–${c.hour + 1}h · ${c.teams} équipe(s) mobilisée(s) · ${c.load}%`;
   }
+
+  /** Colonnes de la heatmap : jour, date courte, aujourd'hui ? (semaine du jour sélectionné). */
+  heatWeek = computed(() => {
+    const monday = this._mondayOfCurrentWeek();
+    const today = localIsoDay(new Date());
+    return HEAT_DAYS.map((label, i) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + i);
+      return { label, date: d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }), isToday: localIsoDay(d) === today };
+    });
+  });
+
+  heatWeekLabel = computed(() => {
+    const monday = this._mondayOfCurrentWeek();
+    const sunday = new Date(monday);
+    sunday.setDate(monday.getDate() + 6);
+    const f = (d: Date) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    return `du ${f(monday)} au ${f(sunday)} ${sunday.getFullYear()}`;
+  });
+
+  isCurrentHeatWeek = computed(() => this.heatWeek().some(d => d.isToday));
+
+  /** Décale le jour sélectionné de ±1 semaine (pilote heatmap, timeline et calendrier). */
+  shiftWeek(delta: number): void {
+    const d = new Date(this.selectedDate() + 'T00:00:00');
+    d.setDate(d.getDate() + delta * 7);
+    this.setDate(localIsoDay(d));
+  }
+
+  goToToday(): void { this.setDate(localIsoDay(new Date())); }
 
   // ── Alert helpers ─────────────────────────────────────────────────
   sevColor(s: string): string {
@@ -345,10 +430,11 @@ export class TeamAvailability implements OnInit, OnDestroy {
     return (h || 0) + (m || 0) / 60;
   }
 
+  /** Lundi de la semaine du jour sélectionné (filtre « date »). */
   private _mondayOfCurrentWeek(): Date {
-    const today = new Date();
-    const monday = new Date(today);
-    monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+    const ref = new Date(this.selectedDate() + 'T00:00:00');
+    const monday = new Date(ref);
+    monday.setDate(ref.getDate() - ((ref.getDay() + 6) % 7));
     monday.setHours(0, 0, 0, 0);
     return monday;
   }
@@ -405,19 +491,20 @@ export class TeamAvailability implements OnInit, OnDestroy {
   /** Un événement de calendrier réel par planning assigné à une équipe affichée. */
   private _buildCalendarEvents(): EventInput[] {
     const teamById = new Map(this.filteredTeams().map(t => [t.id, t]));
+    const colors = this.teamColors();
 
     return this.planningSvc.plannings()
       .filter(p => p.teamId && teamById.has(p.teamId) && p.status !== 'annule')
       .map(p => {
         const team = teamById.get(p.teamId!);
         const dateKey = this._dateKey(p.date);
-        const color = team?.color ?? this.statusColor('on_mission');
+        const color = colors.get(p.teamId!) ?? this.statusColor('on_mission');
         return {
           id: p.id,
           title: `${team?.name ?? ''} · ${p.libelle}`,
           start: `${dateKey}T${p.startTime}`,
           end:   p.endTime ? `${dateKey}T${p.endTime}` : undefined,
-          backgroundColor: color + 'cc',
+          backgroundColor: color,
           borderColor:     color,
           textColor: '#fff',
           extendedProps: { team, planning: p },
@@ -493,13 +580,10 @@ export class TeamAvailability implements OnInit, OnDestroy {
     });
   }
 
+  /** Un clic sur un créneau ouvre la fiche du planning concerné. */
   private _onCalClick(info: EventClickArg): void {
-    const team     = info.event.extendedProps['team'] as Team | undefined;
+    info.jsEvent.preventDefault();
     const planning = info.event.extendedProps['planning'] as Planning;
-    this.msg.add({
-      severity: 'info',
-      summary:  team?.name ?? planning.libelle,
-      detail:   `${planning.libelle} · ${planning.startTime}${planning.endTime ? ' – ' + planning.endTime : ''}`,
-    });
+    if (planning?.id) this.router.navigate(['/planning/detail', planning.id]);
   }
 }
