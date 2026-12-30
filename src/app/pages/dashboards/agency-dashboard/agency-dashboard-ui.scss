@@ -37,9 +37,8 @@
   border-radius: 10px;
 }
 
-// ── Cartes des onglets (collectes, plannings, avis, engins) ──────────────────
+// ── Cartes des onglets (collectes, avis, engins) ─────────────────────────────
 .collection-card,
-.schedule-card,
 .avis-card,
 .vehicle-card {
   @include dui.soft-card;

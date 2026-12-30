@@ -232,7 +232,6 @@ interface DashboardTab {
 type TabId =
   | "collections"
   | "zones"
-  | "schedules"
   | "reports"
   | "demandes"
   | "messages"
@@ -557,7 +556,6 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   isLoadingReports: boolean = false;
   isLoadingMessages: boolean = false;
   isLoadingTariffs: boolean = false;
-  isLoadingSchedules: boolean = false;
 
   // Cache pour les valeurs calculées afin d'éviter ExpressionChangedAfterItHasBeenCheckedError
   private _cachedWorkloadPercentage: number | null = null;
@@ -579,7 +577,6 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       badge: 0,
     },
     { id: "zones", label: "Zones", icon: "map", badge: null },
-    { id: "schedules", label: "Plannings", icon: "schedule", badge: null },
     { id: "clients", label: "Clients", icon: "person", badge: null },
     { id: "reports", label: "Signalements", icon: "report_problem", badge: 0 },
     { id: "avis", label: "Avis clients", icon: "star", badge: null },
@@ -590,16 +587,6 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     { id: "analytics", label: "Rapports", icon: "analytics", badge: null },
   ];
 
-  weekDays = [
-    "Lundi",
-    "Mardi",
-    "Mercredi",
-    "Jeudi",
-    "Vendredi",
-    "Samedi",
-    "Dimanche",
-  ];
-  currentWeek = new Date();
   unreadMessageCount: any;
   receivedMessages: any[] = [];
 
@@ -627,7 +614,6 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
 
   vehicleViewMode: 'card' | 'table' = 'table';
   zoneViewMode: 'card' | 'table' = 'table';
-  scheduleViewMode: 'card' | 'table' = 'table';
   avisViewMode: 'card' | 'table' = 'table';
   showVehicleModal = false;
   isEditingVehicle = false;
@@ -2455,8 +2441,8 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
    * Recalculé désormais depuis les VRAIS plannings déjà chargés (`this.schedules`,
    * `loadPlannings()`) : un employé est "en tournée" s'il est membre d'une équipe
    * assignée à un planning dont le statut réel est `'en_cours'` (voir
-   * models/planning.js enum, même valeur que le badge "En cours" affiché dans l'onglet
-   * Plannings). Un même employé sur plusieurs plannings en cours n'est compté qu'une fois.
+   * models/planning.js enum, même valeur que le badge "En cours" de la liste
+   * /planning/list). Un même employé sur plusieurs plannings en cours n'est compté qu'une fois.
    */
   getActiveCollectorsToday(): number {
     const idsEnTournee = new Set<string>();
@@ -2554,12 +2540,6 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
   }
 
 
-  getZoneName(schedule: any): string {
-    if (!schedule) return 'Zone inconnue';
-    return schedule.zone || schedule.quartier || schedule.secteur || schedule.ville
-      || schedule.libelle || 'Zone inconnue';
-  }
-
   getSubscriptionStatusText(status: string): string {
     const statusTexts = {
       active: "Actif",
@@ -2586,180 +2566,6 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       resolved: "Résolu",
     };
     return statusTexts[status as keyof typeof statusTexts] || status;
-  }
-
-  getCurrentWeekText(): string {
-    const startOfWeek = new Date(this.currentWeek);
-    startOfWeek.setDate(
-      this.currentWeek.getDate() - this.currentWeek.getDay() + 1,
-    );
-    const endOfWeek = new Date(startOfWeek);
-    endOfWeek.setDate(startOfWeek.getDate() + 6);
-
-    return `${startOfWeek.toLocaleDateString("fr-FR", {
-      day: "numeric",
-      month: "short",
-    })} - ${endOfWeek.toLocaleDateString("fr-FR", {
-      day: "numeric",
-      month: "short",
-    })}`;
-  }
-
-  // getSchedulesForDay(dayIndex: number): any[] {
-  //   return this.schedules.filter(s => s.dayOfWeek === dayIndex + 1);
-  // }
-  // getSchedulesForDay(dayIndex: number): any[] {
-  //   const startOfWeek = new Date(this.currentWeek);
-  //   startOfWeek.setDate(
-  //     this.currentWeek.getDate() - this.currentWeek.getDay() + 1
-  //   ); // Lundi
-  //   const targetDate = new Date(startOfWeek);
-  //   targetDate.setDate(startOfWeek.getDate() + dayIndex);
-
-  //   return this.plannings.filter((schedule) => {
-  //     const scheduleDate = new Date(schedule.date);
-  //     return (
-  //       scheduleDate.toDateString() === targetDate.toDateString() &&
-  //       schedule.dayOfWeek === dayIndex + 1
-  //     );
-  //   });
-  // }
-
-  getSchedulesForDay(dayIndex: number): any[] {
-    if (!Array.isArray(this.schedules)) {
-      console.log(
-        "getSchedulesForDay: schedules n'est pas un tableau",
-        this.schedules,
-      );
-      return [];
-    }
-
-    const startOfWeek = new Date(this.currentWeek);
-    const day = this.currentWeek.getDay();
-    const diff = this.currentWeek.getDate() - day + (day === 0 ? -6 : 1);
-    startOfWeek.setDate(diff);
-    startOfWeek.setHours(0, 0, 0, 0);
-
-    const targetDate = new Date(startOfWeek);
-    targetDate.setDate(startOfWeek.getDate() + dayIndex);
-
-    // console.log(
-    //   `Recherche plannings pour le jour ${dayIndex} (${targetDate.toLocaleDateString()})`,
-    // );
-    // console.log("Nombre total de plannings:", this.schedules.length);
-
-    const filteredSchedules = this.schedules.filter((schedule) => {
-      if (!schedule.date) return false;
-      // Extraire YYYY-MM-DD depuis une date ISO ou une date simple
-      const rawDate: string = schedule.date;
-      const datePart = rawDate.includes('T') ? rawDate.split('T')[0] : rawDate;
-      const scheduleDate = new Date(datePart + 'T00:00:00');
-      scheduleDate.setHours(0, 0, 0, 0);
-      return scheduleDate.getTime() === targetDate.getTime();
-    });
-
-    // console.log(
-    //   `Plannings trouvés pour le jour ${dayIndex}:`,
-    //   filteredSchedules,
-    // );
-    return filteredSchedules;
-  }
-
-  /**
-   * Vérifie si un planning est nouveau (créé dans les dernières 24h)
-   */
-  isNewSchedule(schedule: any): boolean {
-    if (!schedule.createdAt) return false;
-    const now = new Date();
-    const createdAt = new Date(schedule.createdAt);
-    const diffInHours =
-      (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
-    return diffInHours <= 24;
-  }
-
-  /**
-   * Vérifie si un planning est en cours de chargement
-   */
-  isScheduleLoading(schedule: any): boolean {
-    // Vous pouvez implémenter votre logique de chargement ici
-    // Par exemple, si vous avez un tableau d'IDs en cours de traitement
-    return this.loadingScheduleIds?.includes(schedule._id) || false;
-  }
-
-  // Propriété pour tracker les plannings en cours de chargement
-  loadingScheduleIds: string[] = [];
-
-  /**
-   * Crée un nouveau planning pour un jour spécifique
-   */
-  createNewScheduleForDay(dayIndex: number): void {
-    const targetDate = this.getDateForDay(dayIndex);
-    const dateStr = this.formatDateForInput(targetDate);
-    this.router.navigate(['/planning/create'], { queryParams: { date: dateStr } });
-  }
-
-  /**
-   * Calcule la date pour un index de jour donné
-   */
-  getDateForDay(dayIndex: number): Date {
-    const startOfWeek = new Date(this.currentWeek);
-    const day = startOfWeek.getDay();
-    const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1);
-    startOfWeek.setDate(diff);
-    startOfWeek.setHours(0, 0, 0, 0);
-
-    const targetDate = new Date(startOfWeek);
-    targetDate.setDate(startOfWeek.getDate() + dayIndex);
-    return targetDate;
-  }
-
-  /**
-   * Vérifie si le jour à l'index donné correspond à aujourd'hui
-   */
-  isToday(dayIndex: number): boolean {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const dayDate = this.getDateForDay(dayIndex);
-    dayDate.setHours(0, 0, 0, 0);
-    return today.getTime() === dayDate.getTime();
-  }
-
-  /**
-   * Obtient le nom du jour en français
-   */
-  getDayName(dayIndex: number): string {
-    const dayNames = [
-      "Lundi",
-      "Mardi",
-      "Mercredi",
-      "Jeudi",
-      "Vendredi",
-      "Samedi",
-      "Dimanche",
-    ];
-    return dayNames[dayIndex] || "";
-  }
-
-  /**
-   * Formate la date pour affichage (ex: "14 Nov")
-   */
-  getFormattedDate(dayIndex: number): string {
-    const targetDate = this.getDateForDay(dayIndex);
-    const options: Intl.DateTimeFormatOptions = {
-      day: "numeric",
-      month: "short",
-    };
-    return targetDate.toLocaleDateString("fr-FR", options);
-  }
-
-  /**
-   * Formate la date pour l'input HTML (YYYY-MM-DD)
-   */
-  formatDateForInput(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
   }
 
   // Filter methods
@@ -3018,14 +2824,6 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
     this.contactClient(clientId);
   }
 
-  previousWeek(): void {
-    this.currentWeek.setDate(this.currentWeek.getDate() - 7);
-  }
-
-  nextWeek(): void {
-    this.currentWeek.setDate(this.currentWeek.getDate() + 7);
-  }
-
   updateAnalytics(): void {
     // No need to call notificationService.showInfo here, as it's already handled in the template
   }
@@ -3173,11 +2971,6 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
           console.log("_id du premier tarif:", this.tariffs[0]._id);
         }
 
-        // Mettre à jour le badge des tarifs
-        // const tariffsTab = this.tabs.find((tab) => tab.id === "schedules"); // Tariffs tab doesn't exist, using schedules instead
-        // if (tariffsTab) {
-        //   tariffsTab.badge = this.tariffs.length;
-        // }
 
         this.isLoadingTariffs = false;
       },
@@ -3285,139 +3078,11 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
 
   //recupere les planning d une agence
   schedules: any[] = [];
-  schedulesTeams: any[] = []; // équipes V2 pour résolution des noms
-
-  // ── Vue tableau des plannings : KPI, recherche, filtre statut et pagination
-  //    faits par le backend (GET /planning/stats → byStatus, GET /planning?page&search&planningStatus).
-  readonly scheduleStatuses = [
-    { value: 'planifie', label: 'Planifiés', icon: 'event', color: '#2563eb' },
-    { value: 'en_cours', label: 'En cours', icon: 'autorenew', color: '#d97706' },
-    { value: 'termine', label: 'Terminés', icon: 'task_alt', color: '#16a34a' },
-    { value: 'annule', label: 'Annulés', icon: 'event_busy', color: '#dc2626' },
-  ];
-  schedulesSearch = '';
-  schedulesStatusFilter = 'all';
-  schedulesPage = 1;
-  schedulesPerPage = 10;
-  pagedSchedules: any[] = [];
-  schedulesTotal = 0;
-  schedulesTotalPages = 1;
-  isLoadingSchedulesTable = false;
-  scheduleStats: { totalPlannings: number; byStatus: Record<string, number> } | null = null;
-  private _schedulesTableSub?: Subscription;
-  private _schedulesSearchTimer?: ReturnType<typeof setTimeout>;
-
-  getScheduleStatusText(status: string): string {
-    const map: Record<string, string> = {
-      brouillon: 'Brouillon', planifie: 'Planifié', en_cours: 'En cours', termine: 'Terminé', annule: 'Annulé',
-    };
-    return map[status] || status;
-  }
-
-  countSchedulesByStatus(status: string): number {
-    return this.scheduleStats?.byStatus?.[status] ?? 0;
-  }
-
-  /** KPI par statut (agence entière, indépendants des filtres du tableau). */
-  loadScheduleStats(): void {
-    const agencyId = this.currentUser?.agencyId;
-    if (!agencyId) return;
-    this.agencyService.getPlanningStats$(agencyId).subscribe({
-      next: (stats) => {
-        this.scheduleStats = stats
-          ? { totalPlannings: stats.totalPlannings ?? 0, byStatus: stats.byStatus ?? {} }
-          : null;
-        this.cdr.detectChanges();
-      },
-      error: () => { this.scheduleStats = null; },
-    });
-  }
-
-  /** Page courante du tableau, filtrée et paginée par le backend. Une requête plus
-   *  récente annule la précédente (pas de réponse obsolète affichée). */
-  loadSchedulesTable(): void {
-    const agencyId = this.currentUser?.agencyId;
-    if (!agencyId) return;
-    this._schedulesTableSub?.unsubscribe();
-    this.isLoadingSchedulesTable = true;
-    this._schedulesTableSub = this.agencyService.getPlanningsPage$(agencyId, {
-      page: this.schedulesPage,
-      pageSize: this.schedulesPerPage,
-      planningStatus: this.schedulesStatusFilter,
-      search: this.schedulesSearch,
-    }).subscribe({
-      next: ({ data, total, totalPages }) => {
-        this.pagedSchedules = data.map((p: any) => this._mapPlanning(p, this.schedulesTeams));
-        this.schedulesTotal = total;
-        this.schedulesTotalPages = Math.max(1, totalPages);
-        // Page devenue vide (ex. suppression de la dernière ligne) → page précédente.
-        if (!data.length && this.schedulesPage > 1) {
-          this.schedulesPage = this.schedulesTotalPages;
-          this.loadSchedulesTable();
-          return;
-        }
-        this.isLoadingSchedulesTable = false;
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.isLoadingSchedulesTable = false;
-        this.notificationService.showError('Erreur', 'Impossible de charger les plannings.');
-      },
-    });
-  }
-
-  getSchedulesPageNumbers(): number[] {
-    const total = this.schedulesTotalPages;
-    const max = 5;
-    let start = Math.max(1, this.schedulesPage - Math.floor(max / 2));
-    const end = Math.min(total, start + max - 1);
-    if (end - start + 1 < max) start = Math.max(1, end - max + 1);
-    const pages: number[] = [];
-    for (let i = start; i <= end; i++) pages.push(i);
-    return pages;
-  }
-
-  getSchedulesEndItem(): number {
-    return Math.min(this.schedulesPage * this.schedulesPerPage, this.schedulesTotal);
-  }
-
-  goToSchedulesPage(page: number): void {
-    if (page < 1 || page > this.schedulesTotalPages || page === this.schedulesPage) return;
-    this.schedulesPage = page;
-    this.loadSchedulesTable();
-  }
-
-  /** Filtre statut / taille de page : retour en page 1 et rechargement immédiat. */
-  onSchedulesFilterChange(): void {
-    this.schedulesPage = 1;
-    this.loadSchedulesTable();
-  }
-
-  /** Saisie de recherche : rechargement après 300 ms sans frappe. */
-  onSchedulesSearchInput(): void {
-    clearTimeout(this._schedulesSearchTimer);
-    this._schedulesSearchTimer = setTimeout(() => this.onSchedulesFilterChange(), 300);
-  }
-
-  toggleScheduleStatusFilter(status: string): void {
-    this.schedulesStatusFilter = this.schedulesStatusFilter === status ? 'all' : status;
-    this.onSchedulesFilterChange();
-  }
-
-  /** Zone affichée sous le libellé seulement si elle apporte une info distincte. */
-  getScheduleSubtitle(schedule: any): string {
-    const zone = (schedule?.zone || '').trim();
-    return zone && zone !== (schedule?.libelle || '').trim() ? zone : '';
-  }
+  schedulesTeams: any[] = []; // équipes V2 complètes (membres) pour getActiveCollectorsToday()
 
   loadPlannings(): void {
-    this.isLoadingSchedules = true;
     const agencyId = this.currentUser?.agencyId;
-
-    if (!agencyId) {
-      this.isLoadingSchedules = false;
-      return;
-    }
+    if (!agencyId) return;
 
     // Chargement en parallèle : plannings V2 + équipes V2
     forkJoin([
@@ -3429,121 +3094,24 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       next: ([plannings, teams]) => {
         if (teams.length) this.schedulesTeams = teams;
 
-        this.schedules = plannings.map((p: any) => this._mapPlanning(p, teams));
+        this.schedules = plannings.map((p: any) => this._mapPlanning(p));
 
-        const schedulesTab = this.tabs.find(t => t.id === "schedules");
-        if (schedulesTab) schedulesTab.badge = this.schedules.length;
-        this.isLoadingSchedules = false;
         this.cdr.detectChanges();
-
-        // Vue tableau + KPI : rechargés à chaque rafraîchissement des plannings
-        // (ouverture d'onglet, création, modification, suppression…).
-        this.loadSchedulesTable();
-        this.loadScheduleStats();
       },
-      error: () => { this.isLoadingSchedules = false; },
     });
   }
 
-  /** Planning V2 brut (API) → forme affichée par le calendrier et le tableau. */
-  private _mapPlanning(p: any, teams: any[]): any {
+  /** Planning V2 brut (API) → champs lus par getActiveCollectorsToday() (statut, équipes).
+   *  La liste des plannings elle-même est dans le module Planning (/planning/list). */
+  private _mapPlanning(p: any): any {
     return {
       _id: p._id,
-      libelle: p.libelle || "",
-      reference: p.reference || "",
       date: p.date || "",
       startTime: p.startTime || "08:00",
       endTime: p.endTime || "",
       status: p.planningStatus || p.status || "brouillon",
-      type: p.type || "",
-      zone: p.zone || p.quartier || p.secteur || p.ville
-        || p.quartierId?.name || p.secteurId?.name || "",
-      teamId: p.teamId || null,
       teamIds: Array.isArray(p.equipeIds) ? p.equipeIds : [],
-      teamName: this._resolveTeamName(p, teams),
-      collectors: [],
-      createdAt: p.createdAt,
     };
-  }
-
-  private _resolveTeamName(p: any, teams: any[]): string {
-    // Plannings de type zone/secteur/groupe : équipes dans equipeIds (peuplé par le backend)
-    if (Array.isArray(p.equipeIds) && p.equipeIds.length) {
-      return p.equipeIds
-        .map((e: any) => (typeof e === "string" ? teams.find((t: any) => t._id === e)?.name : e?.name))
-        .filter(Boolean)
-        .join(", ");
-    }
-    // Champ legacy : teamId (ObjectId string ou objet peuplé)
-    if (p.teamId) {
-      if (typeof p.teamId === "object") return p.teamId?.name ?? "";
-      const team = teams.find((t: any) => t._id === p.teamId);
-      return team?.name ?? "";
-    }
-    return "";
-  }
-
-
-  // supprimer un planning
-  async deletePlanning(schedulesId: string): Promise<void> {
-    if (this.isDeleting) return;
-    if (!schedulesId) {
-      console.warn("Aucun ID de planning fourni.");
-      this.notificationService.showWarning(
-        "Attention",
-        "ID de planning manquant",
-      );
-      return;
-    }
-
-    const ok = await this.confirmDialog.confirm({
-      title: 'Supprimer ce planning ?',
-      message: 'Êtes-vous sûr de vouloir supprimer ce planning ?',
-      variant: 'danger',
-      confirmLabel: 'Supprimer',
-    });
-    if (!ok) return;
-
-    this.isDeleting = true;
-    console.log("Suppression du planning:", schedulesId);
-
-    this.agencyService.deletePlanning$(schedulesId).subscribe({
-      next: () => {
-        this.notificationService.showSuccess(
-          "Succès",
-          "Le planning a été supprimé avec succès.",
-        );
-        this.loadPlannings(); // Recharger la liste
-        this.isDeleting = false;
-      },
-      error: (error) => {
-        console.error(
-          "Erreur complète lors de la suppression du planning:",
-          error,
-        );
-        let errorMessage = "Impossible de supprimer le planning";
-
-        // Gestion détaillée des erreurs du backend — `error.error.error.message`
-        // en premier : forme renvoyée par deletePlanningV2 (ex. BUSINESS_RULE_
-        // VIOLATION quand le planning n'est plus au statut 'brouillon'), migré
-        // depuis l'ancien endpoint V1 qui renvoyait un `message` à plat.
-        if (error.error?.error?.message) {
-          errorMessage = error.error.error.message;
-        } else if (error.error?.message) {
-          errorMessage = error.error.message;
-        } else if (typeof error.error?.error === 'string') {
-          errorMessage = error.error.error;
-        } else if (error.message) {
-          errorMessage = error.message;
-        }
-
-        this.notificationService.showError(
-          "Erreur de suppression",
-          errorMessage,
-        );
-        this.isDeleting = false;
-      },
-    });
   }
 
   tariffToUpdate: Tarif | null = null;
@@ -3909,51 +3477,6 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       },
     });
   }
-  selectedSchedule: any = null;
-
-  openScheduleDetails(schedule: any): void {
-    console.log("L'equipe assigné >>>>>>>", schedule);
-    this.selectedSchedule = schedule;
-  }
-
-  closeModal(): void {
-    this.selectedSchedule = null;
-  }
-
-  getScheduleDateString(schedule: any): string {
-    if (!schedule?.date) return "—";
-    const raw: string = schedule.date;
-    const datePart = raw.includes("T") ? raw.split("T")[0] : raw;
-    const parts = datePart.split("-");
-    if (parts.length !== 3) return raw;
-    const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-    return d.toLocaleDateString("fr-FR", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-  }
-
-  duplicateSchedule(schedule: any): void {
-    if (!schedule?._id) return;
-    this.closeModal();
-    this.router.navigate(["/planning/create"], { queryParams: { duplicate: schedule._id } });
-  }
-
-  navigateEditSchedule(schedule: any): void {
-    if (!schedule?._id) return;
-    this.closeModal();
-    this.router.navigate(["/planning/create"], { queryParams: { edit: schedule._id } });
-  }
-
-  viewScheduleDetail(schedule: any): void {
-    if (!schedule?._id) return;
-    this.closeModal();
-    this.router.navigate(["/planning/detail", schedule._id]);
-  }
-
-  editSchedule(schedule: any): void {
-    if (!schedule?._id) return;
-    this.router.navigate(['/planning/create'], { queryParams: { edit: schedule._id } });
-  }
-
-
   // ── T66 — types de déchets et fréquence d'une offre ──────────
   readonly tariffWasteTypeOptions = TARIF_WASTE_TYPE_OPTIONS;
   readonly tariffFrequencyOptions = TARIF_FREQUENCY_OPTIONS;

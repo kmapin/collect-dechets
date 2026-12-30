@@ -29,7 +29,7 @@ export const PLANNING_ROUTES: Routes = [
       {
         path: 'list',
         loadComponent: () =>
-          import('./dashboard/planning-dashboard').then(m => m.PlanningDashboard),
+          import('./planning-list/planning-list').then(m => m.PlanningList),
         title: 'Planning – Liste des plannings',
       },
       {

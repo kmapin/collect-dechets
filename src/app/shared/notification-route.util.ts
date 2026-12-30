@@ -39,12 +39,12 @@ export function dashboardLabelForRole(role: string | null | undefined): string {
 
 const AGENCY_TAB_BY_TYPE: Record<string, string> = {
   Signalement: 'reports',
-  Planning: 'schedules',
   Zone: 'zones',
 };
 
 /** Pages dédiées du personnel d'agence, par type de notification. */
 const MANAGER_PAGE_BY_TYPE: Record<string, string> = {
+  Planning: '/planning/list',
   Equipe: '/teams',
   DroitsAdministration: '/dashboard/agency/administration',
   DroitsFinance: '/dashboard/financial',

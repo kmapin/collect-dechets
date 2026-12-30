@@ -89,11 +89,10 @@ describe('notification-route.util', () => {
       });
     });
 
-    it('manager + Planning sans target -> /dashboard/agency?tab=schedules', () => {
+    it('manager + Planning sans target -> /planning/list (liste unique du module Planning)', () => {
       const notif = { type: 'Planning' as const, target: null };
       expect(resolveNotificationNavigation(notif, '/dashboard/agency', 'manager')).toEqual({
-        commands: ['/dashboard/agency'],
-        extras: { queryParams: { tab: 'schedules', source: 'notification' } },
+        commands: ['/planning/list'],
       });
     });
 

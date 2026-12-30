@@ -305,16 +305,6 @@
     right: 8px;
   }
 
-  .search-loading {
-    position: absolute;
-    right: 42px;
-    top: 50%;
-    margin-top: -9px;
-    font-size: 18px;
-    color: #94a3b8;
-    animation: spin 1s linear infinite;
-  }
-
   .filter-select {
     height: 44px;
     padding: 0 14px;
@@ -507,7 +497,6 @@
   font-weight: 600;
 }
 
-
 .vstatus-disponible {
   background: rgba(22, 101, 52, 0.1);
   color: #166534;
@@ -530,116 +519,6 @@
   background: rgba(153, 27, 27, 0.08);
   color: #991b1b;
   border: 1px solid rgba(153, 27, 27, 0.22);
-}
-
-/* ═══════════ Plannings — vue tableau (réutilise .vehicle-kpis/.vehicle-filters/.vehicles-table) ═══════════ */
-.schedules-table {
-  min-width: 860px;
-}
-
-.express-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px 9px 3px 6px;
-  border-radius: 6px;
-  background: #fef3c7;
-  color: #92400e;
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
-
-  .material-icons {
-    font-size: 15px;
-  }
-}
-
-.sched-cell-title {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 200px;
-}
-
-.sched-cell-libelle {
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.sched-cell-sub {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 0.78rem;
-  color: #64748b;
-
-  .material-icons {
-    font-size: 14px;
-    color: #94a3b8;
-  }
-}
-
-.sched-cell-date {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.3;
-  font-variant-numeric: tabular-nums;
-
-  small {
-    font-size: 0.75rem;
-    color: #94a3b8;
-    text-transform: capitalize;
-  }
-}
-
-.sched-cell-time {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-variant-numeric: tabular-nums;
-  color: #334155;
-
-  .material-icons {
-    font-size: 16px;
-    color: #94a3b8;
-  }
-}
-
-.team-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 10px 3px 7px;
-  border-radius: 999px;
-  background: #f1f5f9;
-  color: #334155;
-  font-size: 0.8rem;
-  font-weight: 500;
-  white-space: nowrap;
-
-  .material-icons {
-    font-size: 15px;
-    color: #64748b;
-  }
-}
-
-/* Badge statut lisible (le .sched-status-badge des cartes calendrier est volontairement minuscule) */
-.sched-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
-
-  .sched-pill-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: currentColor;
-  }
 }
 
 /* Vue cartes */
@@ -875,19 +754,6 @@
   color: rgba(255, 255, 255, 0.9);
 }
 
-.modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
-
 .modal {
   background: white;
   padding: 20px;
@@ -901,10 +767,6 @@
   transition: transform 0.2s ease, opacity 0.2s ease;
   transform: scale(1);
   opacity: 1;
-}
-
-.modal-backdrop {
-  animation: fadeIn 0.2s ease;
 }
 
 @keyframes fadeIn {
@@ -924,7 +786,6 @@
   // Aligné à droite en desktop ; centré uniquement en mobile (@media plus bas).
   justify-content: flex-end;
 }
-
 
 .error-message {
   color: red;
@@ -1027,28 +888,7 @@
   color: var(--text-primary);
 }
 
-/* Modal backdrop */
-.modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 9999;
-}
-
 /* Modal content */
-/* Backdrop du modal */
-.modal-backdrop {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.5);
-  z-index: 9999;
-}
 
 /* Contenu du modal */
 .tariffs-modal .modal-content {
@@ -1548,7 +1388,6 @@
 .collections-header,
 .employees-header,
 .zones-header,
-.schedules-header,
 .clients-header,
 .reports-header,
 .analytics-header {
@@ -2265,387 +2104,6 @@
   text-align: right;
 }
 
-.schedules-calendar {
-  background: white;
-  border-radius: 12px;
-  border: 1px solid #e5e7eb;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
-  overflow: hidden;
-}
-
-
-
-/* Style moderne pour l'en-tête des plannings (héritage du style générique) */
-.schedules-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 32px;
-  padding: 24px 32px;
-  background: linear-gradient(135deg, #ffffff, #f8fafc);
-  border-radius: 20px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.8);
-}
-
-.schedules-header h2 {
-  margin: 0;
-  font-size: 1.75rem;
-  font-weight: 700;
-  background: linear-gradient(135deg, #1f2937, #374151);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.schedules-actions .btn {
-  background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-  border: none;
-  padding: 12px 24px;
-  border-radius: 16px;
-  color: white;
-  font-weight: 600;
-  font-size: 0.95rem;
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 8px 20px rgba(59, 130, 246, 0.3);
-}
-
-.schedules-actions .btn:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 30px rgba(59, 130, 246, 0.4);
-  background: linear-gradient(135deg, #1d4ed8, #1e40af);
-}
-
-.schedules-actions .btn .material-icons {
-  margin-right: 8px;
-  font-size: 1.2rem;
-}
-
-.calendar-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  background: white;
-  border-bottom: 1px solid #f0f0f0;
-}
-
-.calendar-week-info {
-  text-align: center;
-}
-
-.calendar-week-info .week-label {
-  display: block;
-  font-size: 0.68rem;
-  font-weight: 600;
-  color: #9ca3af;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  margin-bottom: 2px;
-}
-
-.calendar-week-info h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
-  color: #111827;
-}
-
-.calendar-nav {
-  background: transparent;
-  border: 1px solid #e5e7eb;
-  color: #6b7280;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.calendar-nav:hover {
-  background: #f3f4f6;
-  border-color: #d1d5db;
-  color: #374151;
-}
-
-.calendar-nav .material-icons {
-  font-size: 1.2rem;
-}
-
-.calendar-grid {
-  overflow: hidden;
-}
-
-/* Day headers row */
-.calendar-days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  border-bottom: 2px solid #e5e7eb;
-}
-
-.day-header {
-  padding: 10px 6px 8px;
-  text-align: center;
-  border-right: 1px solid #f0f0f0;
-  background: #fafafa;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  transition: background 0.1s;
-}
-
-.day-header:last-child {
-  border-right: none;
-}
-
-.day-header.today {
-  background: #eff6ff;
-}
-
-.day-header .day-name {
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.6px;
-  color: #9ca3af;
-}
-
-.day-header.today .day-name {
-  color: #3b82f6;
-}
-
-.day-header .day-number {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #374151;
-  width: 30px;
-  height: 30px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  line-height: 1;
-}
-
-.day-header.today .day-number {
-  background: #3b82f6;
-  color: white;
-}
-
-.today-dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: #3b82f6;
-}
-
-/* Calendar content */
-.calendar-content {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  align-items: stretch;
-}
-
-.day-column {
-  padding: 6px 5px;
-  border-right: 1px solid #f0f0f0;
-  height: 320px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: #d1d5db transparent;
-}
-
-.day-column::-webkit-scrollbar {
-  width: 4px;
-}
-
-.day-column::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.day-column::-webkit-scrollbar-thumb {
-  background: #d1d5db;
-  border-radius: 2px;
-}
-
-.day-column::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
-}
-
-.day-column:last-child {
-  border-right: none;
-}
-
-.day-column.today-column {
-  background: #fafeff;
-}
-
-/* Schedule card - compact */
-.schedule-card {
-  background: white;
-  border: 1px solid #e5e7eb;
-  border-left: 3px solid #059669;
-  border-radius: 6px;
-  padding: 6px 7px 4px;
-  cursor: pointer;
-  transition: box-shadow 0.15s ease;
-  position: relative;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.schedule-card:hover {
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.09);
-  transform: translateY(-1px);
-  border-left-color: #047857;
-}
-
-.schedule-card.new {
-  border-left-color: #f59e0b;
-  animation: newCardPulse 2s ease-in-out 3;
-}
-
-@keyframes newCardPulse {
-
-  0%,
-  100% {
-    box-shadow: none;
-  }
-
-  50% {
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15);
-  }
-}
-
-.schedule-card.loading {
-  opacity: 0.6;
-  pointer-events: none;
-}
-
-/* Couleur de la barre gauche selon statut V2 */
-.schedule-card.sched-planifie {
-  border-left-color: #3b82f6;
-}
-
-.schedule-card.sched-en-cours {
-  border-left-color: #f59e0b;
-}
-
-.schedule-card.sched-termine {
-  border-left-color: #16a34a;
-}
-
-.schedule-card.sched-annule {
-  border-left-color: #ef4444;
-  opacity: .7;
-}
-
-/* En-tête de la carte (ref + badge statut) */
-.sched-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  margin-bottom: 2px;
-}
-
-.sched-ref {
-  font-size: 0.63rem;
-  color: #9ca3af;
-  font-weight: 600;
-  letter-spacing: .3px;
-}
-
-.sched-status-badge {
-  font-size: 0.6rem;
-  font-weight: 700;
-  padding: 1px 5px;
-  border-radius: 3px;
-  white-space: nowrap;
-}
-
-.sched-status-brouillon {
-  background: #f1f5f9;
-  color: #64748b;
-}
-
-.sched-status-planifie {
-  background: #eff6ff;
-  color: #3b82f6;
-}
-
-.sched-status-en_cours {
-  background: #fffbeb;
-  color: #d97706;
-}
-
-.sched-status-termine {
-  background: #f0fdf4;
-  color: #15803d;
-}
-
-.sched-status-annule {
-  background: #fef2f2;
-  color: #dc2626;
-}
-
-/* Libellé principal */
-.sched-libelle {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: #111827;
-  margin-bottom: 3px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Équipe */
-.sched-team {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 2px;
-}
-
-.sched-team .material-icons {
-  font-size: 11px;
-  color: #8b5cf6;
-  flex-shrink: 0;
-}
-
-.sched-team span {
-  font-size: 0.68rem;
-  color: #374151;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sched-team--no-name span {
-  color: #9ca3af;
-  font-weight: 500;
-}
-
-.schedule-card.loading::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
-  animation: shimmer 1.2s infinite;
-}
-
 @keyframes shimmer {
   0% {
     left: -100%;
@@ -2654,58 +2112,6 @@
   100% {
     left: 100%;
   }
-}
-
-/* Zone row */
-.sched-zone {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 2px;
-}
-
-.sched-zone .material-icons {
-  font-size: 11px;
-  color: #059669;
-  flex-shrink: 0;
-}
-
-.sched-zone .zone-name {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: #111827;
-  line-height: 1.2;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-/* Time row */
-.sched-time {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 2px;
-}
-
-.sched-time .material-icons {
-  font-size: 10px;
-  color: #9ca3af;
-  flex-shrink: 0;
-}
-
-.sched-time span {
-  font-size: 0.69rem;
-  color: #6b7280;
-  font-weight: 500;
-}
-
-/* Collector chips */
-.sched-collectors {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  margin-bottom: 1px;
 }
 
 .collector-chip {
@@ -2730,119 +2136,9 @@
   flex-shrink: 0;
 }
 
-/* Action buttons (show on hover) */
-.schedule-actions {
-  display: flex;
-  gap: 3px;
-  justify-content: flex-end;
-  margin-top: 3px;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.schedule-card:hover .schedule-actions {
-  opacity: 1;
-}
-
 // Mini-boutons des cartes du calendrier : même modèle, taille réduite.
-.schedule-actions .action-btn {
-  width: 26px;
-  height: 26px;
-  min-width: 26px;
-  border-radius: 6px;
-
-  .material-icons {
-    font-size: 15px;
-  }
-}
-
-/* Empty day placeholder */
-.empty-day-clickable {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  min-height: 70px;
-  border: 1.5px dashed #e5e7eb;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  padding: 10px 6px;
-  flex: 1;
-}
-
-.empty-day-clickable .material-icons {
-  font-size: 1.2rem;
-  color: #d1d5db;
-  transition: color 0.15s ease;
-}
-
-.empty-day-clickable span {
-  font-size: 0.68rem;
-  color: #d1d5db;
-  font-weight: 500;
-  transition: color 0.15s ease;
-}
-
-.empty-day-clickable:hover {
-  border-color: #3b82f6;
-  background: #eff6ff;
-}
-
-.empty-day-clickable:hover .material-icons,
-.empty-day-clickable:hover span {
-  color: #3b82f6;
-}
-
-/* Add more button */
-.add-more-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding: 4px;
-  background: transparent;
-  border: 1px dashed #e5e7eb;
-  border-radius: 6px;
-  color: #d1d5db;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  margin-top: 2px;
-}
-
-.add-more-btn .material-icons {
-  font-size: 14px;
-}
-
-.add-more-btn:hover {
-  border-color: #3b82f6;
-  color: #3b82f6;
-  background: #eff6ff;
-}
 
 /* Responsive */
-@media (max-width: 900px) {
-  .calendar-grid {
-    overflow-x: auto;
-  }
-
-  .calendar-days,
-  .calendar-content {
-    grid-template-columns: repeat(7, minmax(110px, 1fr));
-  }
-}
-
-@media (max-width: 768px) {
-  .schedule-actions {
-    opacity: 1;
-  }
-
-  .sched-zone .zone-name {
-    -webkit-line-clamp: 1;
-    line-clamp: 1;
-  }
-}
 
 .employees-search-section,
 .clients-search-section {
@@ -3409,11 +2705,6 @@
   border-radius: 6px;
 }
 
-.zone-name {
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
 .zone-metrics {
   display: flex;
   gap: 16px;
@@ -3512,8 +2803,7 @@ button:disabled {
 }
 
 .employee-form,
-.zone-form,
-.schedule-form {
+.zone-form {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -4025,15 +3315,6 @@ button:disabled {
     width: calc(100% - 40px);
   }
 
-  .calendar-content {
-    grid-template-columns: 1fr;
-  }
-
-  .day-column {
-    border-right: none;
-    border-bottom: 1px solid var(--medium-gray);
-  }
-
   .tab-btn {
     padding: 10px 14px;
     font-size: 13px;
@@ -4046,7 +3327,6 @@ button:disabled {
   .quick-actions {
     justify-content: center;
   }
-
 
 }
 
@@ -6225,178 +5505,6 @@ select[disabled]:focus {
     outline: 2px solid #3b82f6;
     border-color: transparent;
   }
-}
-
-.sched-detail-modal {
-  background: #fff;
-  border-radius: 14px;
-  width: 90%;
-  max-width: 440px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.22);
-  overflow: hidden;
-  animation: sdmSlideUp 0.2s ease;
-}
-
-@keyframes sdmSlideUp {
-  from {
-    transform: translateY(16px);
-    opacity: 0;
-  }
-
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-.sdm-header {
-  padding: 18px 20px 14px;
-  border-bottom: 1px solid #f1f5f9;
-  position: relative;
-}
-
-.sdm-title-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  flex-wrap: wrap;
-}
-
-.sdm-ref {
-  font-size: 0.72rem;
-  color: #64748b;
-  font-weight: 600;
-  font-family: monospace;
-  background: #f1f5f9;
-  padding: 2px 8px;
-  border-radius: 4px;
-  letter-spacing: 0.3px;
-}
-
-.sdm-libelle {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #1e293b;
-  margin: 0;
-  padding-right: 32px;
-  line-height: 1.3;
-}
-
-.sdm-close {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #94a3b8;
-  padding: 4px;
-  border-radius: 6px;
-  display: flex;
-  align-items: center;
-  line-height: 1;
-  transition: background 0.15s, color 0.15s;
-
-  .material-icons {
-    font-size: 20px;
-  }
-
-  &:hover {
-    background: #f1f5f9;
-    color: #475569;
-  }
-}
-
-.sdm-body {
-  padding: 16px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.sdm-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-
-  .material-icons {
-    font-size: 18px;
-    color: #64748b;
-    margin-top: 2px;
-    flex-shrink: 0;
-  }
-}
-
-.sdm-info {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.sdm-label {
-  font-size: 0.68rem;
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 700;
-}
-
-.sdm-value {
-  font-size: 0.88rem;
-  color: #334155;
-  font-weight: 500;
-}
-
-.sdm-footer {
-  padding: 12px 16px 16px;
-  border-top: 1px solid #f1f5f9;
-  display: flex;
-  gap: 8px;
-}
-
-.sdm-btn {
-  flex: 1;
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: none;
-  cursor: pointer;
-  font-size: 0.8rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  transition: opacity 0.15s, transform 0.1s;
-
-  .material-icons {
-    font-size: 15px;
-  }
-
-  &:hover {
-    opacity: 0.82;
-    transform: translateY(-1px);
-  }
-
-  &:active {
-    opacity: 0.95;
-    transform: translateY(0);
-  }
-}
-
-.sdm-btn-detail {
-  background: #f5f3ff;
-  color: #7c3aed;
-}
-
-.sdm-btn-edit {
-  background: #eff6ff;
-  color: #3b82f6;
-}
-
-.sdm-btn-duplicate {
-  background: #f0fdf4;
-  color: #16a34a;
 }
 
 .finance-role-item {
