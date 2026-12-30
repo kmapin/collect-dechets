@@ -136,7 +136,7 @@
       <!-- Navigation par onglets -->
       <div class="tabs-navigation">
         @for (tab of tabs; track tab) {
-          <button class="tab-btn" [class.active]="activeTab === tab.id" (click)="activeTab = tab.id">
+          <button class="tab-btn" [class.active]="activeTab === tab.id" [attr.data-tab]="tab.id" (click)="activeTab = tab.id">
             <i class="material-icons">{{ tab.icon }}</i>
             {{ tab.label }}
             @if (tab.label === "Messages" && unreadMessageCount > 0) {

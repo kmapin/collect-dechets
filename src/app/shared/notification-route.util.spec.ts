@@ -1,4 +1,4 @@
-import { resolveNotificationNavigation, dashboardRouteForRole } from './notification-route.util';
+import { resolveNotificationNavigation, dashboardRouteForRole, scrollToNotificationSection } from './notification-route.util';
 
 describe('notification-route.util', () => {
   describe('dashboardRouteForRole', () => {
@@ -174,6 +174,7 @@ describe('notification-route.util', () => {
       expect(vers('Equipe')).toEqual(['/teams']);
       expect(vers('DroitsAdministration')).toEqual(['/dashboard/agency/administration']);
       expect(vers('DroitsFinance')).toEqual(['/dashboard/financial']);
+      expect(vers('StatutAgence')).toEqual(['/dashboard/agency']);
     });
 
     it('client + Redevance -> /contrat (règlement des redevances)', () => {
@@ -184,6 +185,45 @@ describe('notification-route.util', () => {
     it('rôle/dashboardRoute absent -> repli racine, jamais un segment undefined', () => {
       const notif = { type: 'Communication' as const, target: null };
       expect(resolveNotificationNavigation(notif, '', null)).toEqual({ commands: ['/'] });
+    });
+  });
+
+  describe('scrollToNotificationSection', () => {
+    let host: HTMLElement;
+    beforeEach(() => {
+      jasmine.clock().install();
+      host = document.createElement('div');
+      host.innerHTML = '<div class="tabs-navigation"><button class="tab-btn active" data-tab="overview"></button><button class="tab-btn" data-tab="agencies"></button></div>';
+      document.body.appendChild(host);
+    });
+    afterEach(() => { jasmine.clock().uninstall(); host.remove(); });
+
+    it('fait défiler jusqu\'à la barre d\'onglets et active l\'onglet visé', () => {
+      const scroll = spyOn(window, 'scrollTo');
+      const agencies = host.querySelector<HTMLElement>('[data-tab="agencies"]')!;
+      const click = spyOn(agencies, 'click');
+      scrollToNotificationSection({ commands: ['/dashboard/admin'], extras: { queryParams: { tab: 'agencies' } } });
+      jasmine.clock().tick(60);
+      expect(click).toHaveBeenCalled();
+      expect(scroll).toHaveBeenCalled();
+    });
+
+    it('ne fait rien sans onglet ciblé', () => {
+      const scroll = spyOn(window, 'scrollTo');
+      scrollToNotificationSection({ commands: ['/notifications'] });
+      jasmine.clock().tick(200);
+      expect(scroll).not.toHaveBeenCalled();
+    });
+
+    it('attend que la barre d\'onglets soit rendue', () => {
+      host.remove();
+      const scroll = spyOn(window, 'scrollTo');
+      scrollToNotificationSection({ commands: ['/dashboard/admin'], extras: { queryParams: { tab: 'agencies' } } });
+      jasmine.clock().tick(160);
+      expect(scroll).not.toHaveBeenCalled();
+      document.body.appendChild(host);
+      jasmine.clock().tick(110);
+      expect(scroll).toHaveBeenCalled();
     });
   });
 });

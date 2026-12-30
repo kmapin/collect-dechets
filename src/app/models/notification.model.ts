@@ -15,7 +15,8 @@ export type NotificationType =
   | 'Equipe'
   | 'DroitsFinance'
   | 'DroitsAdministration'
-  | 'Sauvegarde';
+  | 'Sauvegarde'
+  | 'StatutAgence';
 
 // Fusion Subscription -> Contrat : 'subscription' retiré — une notification type:
 // 'Subscribed' (texte utilisateur inchangé) cible désormais un Contrat (kind: 'contrat'),
@@ -85,6 +86,7 @@ export const NOTIFICATION_TYPE_LABELS: Record<string, string> = {
   DroitsFinance: 'Droits financiers',
   DroitsAdministration: 'Droits d\'administration',
   Sauvegarde: 'Sauvegarde',
+  StatutAgence: 'Statut de l\'agence',
 };
 
 export const NOTIFICATION_TYPE_ICONS: Record<string, string> = {
@@ -105,6 +107,7 @@ export const NOTIFICATION_TYPE_ICONS: Record<string, string> = {
   DroitsFinance: 'admin_panel_settings',
   DroitsAdministration: 'admin_panel_settings',
   Sauvegarde: 'backup',
+  StatutAgence: 'storefront',
 };
 
 export function notificationTypeLabel(type: string): string {

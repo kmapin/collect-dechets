@@ -4053,10 +4053,14 @@ export class AdminDashboard implements OnInit, OnDestroy {
     });
   }
 
-  deactivateAgency(id: string) {
+  async deactivateAgency(id: string, nomAgence?: string) {
     if (this.agencyMutationEnCours.has(id)) return;
+    const motif = await this.agencyService.demanderMotifDesactivation(this.confirmDialog, nomAgence);
+    if (!motif) return; // annulé
     this.agencyMutationEnCours.add(id);
-    this.agencyService.deActivateAgency(id).subscribe({
+    // Appel direct (et non deActivateAgency, qui avale les erreurs) : un refus du
+    // backend doit s'afficher.
+    this.agencyService.activateAgency(id, 'deactivate', motif).subscribe({
       next: (response: any) => {
         this.agencyMutationEnCours.delete(id);
         console.log("agency deactivated in dashboard", response);

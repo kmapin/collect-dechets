@@ -612,9 +612,26 @@ export class AgencyService {
 
 
   //Activer ou desactiver une agence 
-  activateAgency(id: string, status: string): Observable<any> {
+  // `reason` : motif communiqué à l'agence dans sa notification (obligatoire pour une
+  // désactivation, refusée sans motif par le backend).
+  activateAgency(id: string, status: string, reason?: string): Observable<any> {
     let queryParams = new HttpParams().append('action', status);
-    return this.http.patch(`${environment.apiUrl}/agencies_validation/${id}/validate`, {}, { params: queryParams }).pipe();
+    const body = reason ? { reason } : {};
+    return this.http.patch(`${environment.apiUrl}/agencies_validation/${id}/validate`, body, { params: queryParams }).pipe();
+  }
+
+  /** Demande le motif de la désactivation (null si l'administrateur annule). Partagé par le
+   *  tableau de bord admin et la fiche agence. */
+  async demanderMotifDesactivation(confirmDialog: { confirmWithInput: (o: any) => Promise<string | null> }, nomAgence?: string): Promise<string | null> {
+    const saisie = await confirmDialog.confirmWithInput({
+      title: 'Désactiver cette agence ?',
+      message: `${nomAgence ? '« ' + nomAgence + ' » ne sera plus visible des clients. ' : "L'agence ne sera plus visible des clients. "}Le motif sera communiqué à l'agence dans sa notification.`,
+      variant: 'danger',
+      confirmLabel: 'Désactiver',
+      inputField: { placeholder: 'Motif de la désactivation (ex. documents expirés, plaintes répétées…)', multiline: true, required: true },
+    });
+    if (saisie === null) return null;
+    return saisie.trim() || null;
   }
 
   /**
@@ -625,8 +642,8 @@ export class AgencyService {
    * agence supprimée...) — un seul chemin pour activer/désactiver, plus de
    * divergence de comportement entre les deux actions.
    */
-  deActivateAgency(id: string): Observable<any> {
-    return this.activateAgency(id, 'deactivate').pipe(
+  deActivateAgency(id: string, reason?: string): Observable<any> {
+    return this.activateAgency(id, 'deactivate', reason).pipe(
       catchError((err) => { console.error('deActivateAgency error:', err); return of(null); })
     );
   }

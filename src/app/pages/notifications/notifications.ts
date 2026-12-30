@@ -9,7 +9,7 @@ import { NotificationService } from '../../services/notification.service';
 import { Webstockets } from '../../core/services/webstockets';
 import { LoadingSpinnerComponent } from '../../components/loading-spinner/loading-spinner.component';
 import { NotificationItem, notificationTypeLabel, notificationTypeIcon } from '../../models/notification.model';
-import { resolveNotificationNavigation, dashboardRouteForRole } from '../../shared/notification-route.util';
+import { resolveNotificationNavigation, dashboardRouteForRole, scrollToNotificationSection } from '../../shared/notification-route.util';
 import { formatFrRelative, formatFrDateTime } from '../../shared/format.util';
 import { PlanningSummaryDrawer } from '../../components/planning-summary-drawer/planning-summary-drawer';
 import { PageHeroComponent } from '../../shared/page-hero/page-hero';
@@ -172,7 +172,7 @@ export class NotificationsComponent implements OnInit, OnDestroy {
       this.planningSummaryId.set(nav.openPlanningSummary);
       return;
     }
-    this.router.navigate(nav.commands, nav.extras);
+    this.router.navigate(nav.commands, nav.extras).then(() => scrollToNotificationSection(nav));
   }
 
   markRead(item: NotificationItem, event?: Event): void {

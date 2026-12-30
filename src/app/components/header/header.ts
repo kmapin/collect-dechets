@@ -7,7 +7,7 @@ import { User,RegisterUserData } from '../../models/user.model';
 import { NotificationService } from '../../services/notification.service';
 import { Webstockets } from '../../core/services/webstockets';
 import { NotificationItem, notificationTypeLabel } from '../../models/notification.model';
-import { resolveNotificationNavigation, dashboardRouteForRole } from '../../shared/notification-route.util';
+import { resolveNotificationNavigation, dashboardRouteForRole, scrollToNotificationSection } from '../../shared/notification-route.util';
 import { ScrollLockDirective } from '../../shared/scroll-lock.directive';
 import { MatIconModule } from '@angular/material/icon';
 import { filter, Subscription } from 'rxjs';
@@ -220,7 +220,8 @@ navigateToNotification(notif: NotificationItem): void {
     this.planningSummaryId = nav.openPlanningSummary;
     return;
   }
-  this.router.navigate(nav.commands, nav.extras);
+  this.showNotifications = false;
+  this.router.navigate(nav.commands, nav.extras).then(() => scrollToNotificationSection(nav));
 }
 }
 

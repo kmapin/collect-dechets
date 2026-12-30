@@ -48,6 +48,7 @@ const MANAGER_PAGE_BY_TYPE: Record<string, string> = {
   Equipe: '/teams',
   DroitsAdministration: '/dashboard/agency/administration',
   DroitsFinance: '/dashboard/financial',
+  StatutAgence: '/dashboard/agency',
 };
 
 /** Onglets du tableau de bord super admin, par type de notification. */
@@ -69,6 +70,44 @@ function navigationFromLink(link: string | null | undefined): NotificationNaviga
   const queryParams: Record<string, string> = {};
   new URLSearchParams(query).forEach((v, k) => (queryParams[k] = v));
   return Object.keys(queryParams).length ? { commands: [path], extras: { queryParams } } : { commands: [path] };
+}
+
+/** Barre d'onglets commune aux tableaux de bord (admin, agence, client, mairie). */
+const DASHBOARD_TABS_SELECTOR = '.tabs-navigation';
+
+/**
+ * Après une navigation issue d'une notification qui ouvre un onglet de tableau de bord,
+ * fait défiler la page jusqu'à la barre d'onglets : la section concernée est alors
+ * visible au lieu de rester sous les raccourcis et les indicateurs du haut de page.
+ * Fonctionne aussi quand l'URL ne change pas (déjà sur le bon onglet). Attend que la
+ * barre soit rendue (chargement asynchrone) pendant au plus `timeoutMs`.
+ */
+export function scrollToNotificationSection(
+  nav: NotificationNavigation,
+  doc: Document = document,
+  timeoutMs = 3000,
+): void {
+  const tab = nav.extras?.queryParams?.['tab'];
+  if (!tab) return;
+  const start = Date.now();
+  const attempt = () => {
+    const target = doc.querySelector<HTMLElement>(DASHBOARD_TABS_SELECTOR);
+    if (!target) {
+      if (Date.now() - start < timeoutMs) setTimeout(attempt, 100);
+      return;
+    }
+    // URL inchangée (?tab= déjà présent) mais onglet changé à la main entre-temps : le
+    // tableau de bord ne réagit pas, on active donc l'onglet visé directement.
+    const tabBtn = target.querySelector<HTMLElement>(`[data-tab="${CSS.escape(String(tab))}"]`);
+    if (tabBtn && !tabBtn.classList.contains('active')) tabBtn.click();
+    const view = doc.defaultView;
+    if (!view) return;
+    // L'en-tête est collant (position: sticky) : on décale pour ne pas masquer la barre.
+    const headerHeight = doc.querySelector<HTMLElement>('app-header .navbar')?.offsetHeight ?? 0;
+    const top = target.getBoundingClientRect().top + view.scrollY - headerHeight - 12;
+    view.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+  };
+  setTimeout(attempt, 50);
 }
 
 export function resolveNotificationNavigation(

@@ -1,4 +1,5 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, signal } from "@angular/core";
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, ViewChild, inject, signal } from "@angular/core";
+import { ConfirmDialogService } from "../../services/confirm-dialog.service";
 import { DatePipe, DecimalPipe } from "@angular/common";
 
 import { ActivatedRoute, Router, RouterModule } from "@angular/router";
@@ -1107,17 +1108,25 @@ export class AgencyDetails implements OnInit, OnDestroy {
   //Activer ou desactiver une agence
   agencyStatus: string = "";
   isTogglingAgencyStatus = false;
-  activateAgency(id: string) {
+  private readonly confirmDialog = inject(ConfirmDialogService);
+  async activateAgency(id: string) {
     if (this.isTogglingAgencyStatus) return;
     if (this.agency?.status === "active") {
       this.agencyStatus = "deactivate";
     } else {
       this.agencyStatus = "activate";
     }
+    // Désactivation : motif obligatoire, transmis à l'agence dans sa notification.
+    let motif: string | undefined;
+    if (this.agencyStatus === "deactivate") {
+      const saisie = await this.agencyService.demanderMotifDesactivation(this.confirmDialog, this.agency?.name);
+      if (!saisie) return;
+      motif = saisie;
+    }
 
     console.log("agency status", this.agencyStatus);
     this.isTogglingAgencyStatus = true;
-    this.agencyService.activateAgency(id, this.agencyStatus).subscribe({
+    this.agencyService.activateAgency(id, this.agencyStatus, motif).subscribe({
       next: (response: any) => {
         this.isTogglingAgencyStatus = false;
         console.log("agency activated  in dashboard", response);

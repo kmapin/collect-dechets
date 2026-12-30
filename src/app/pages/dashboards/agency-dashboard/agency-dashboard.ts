@@ -1254,6 +1254,14 @@ export class AgencyDashboard implements OnInit, AfterViewChecked, OnDestroy {
       if (notification?.type === 'Subscribed') {
         this.filterClients();
       }
+      // Agence activée / désactivée par le super_admin : le bandeau « agence inactive »
+      // suit le nouveau statut sans rechargement de la page.
+      if (notification?.type === 'StatutAgence' && this.currentUser?.agencyId) {
+        this.agencyService.getAgencyByIdFromApi(this.currentUser.agencyId).subscribe({
+          next: (res) => { this.agencyStatus = res?.data?.status ?? null; },
+          error: () => {},
+        });
+      }
       // Onglet "Contrats" déplacé vers le dashboard financier (chantier "Contrats ->
       // dashboard financier") — ce rafraîchissement en direct vit désormais dans
       // features/contracts/contracts.component.ts, plus rien à faire ici.

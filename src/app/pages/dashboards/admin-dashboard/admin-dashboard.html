@@ -126,7 +126,7 @@
       <!-- Navigation par onglets -->
       <div class="tabs-navigation">
         <button *ngFor="let tab of tabs" class="tab-btn" [class.active]="activeTab === tab.id"
-          (click)="switchTab(tab.id)">
+          [attr.data-tab]="tab.id" (click)="switchTab(tab.id)">
           <i class="material-icons">{{ tab.icon }}</i>
           {{ tab.label }}
           <span *ngIf="getTabBadge(tab.id) > 0" class="tab-badge" [class.tab-badge--neutral]="!estBadgeActionnable(tab.id)">
@@ -561,7 +561,7 @@
                         <ng-container *ngIf="agency?.status === 'active'; else actTpl">
                           <button class="action-btn" (click)="contactAgency(agency.id)" title="Contacter"><i
                               class="material-icons">message</i></button>
-                          <button class="action-btn toggle-btn toggle-active" [disabled]="agencyMutationEnCours.has(agency.id)" (click)="deactivateAgency(agency.id)"
+                          <button class="action-btn toggle-btn toggle-active" [disabled]="agencyMutationEnCours.has(agency.id)" (click)="deactivateAgency(agency.id, agency.name)"
                             title="Désactiver"><i class="material-icons">block</i></button>
                         </ng-container>
                         <ng-template #actTpl>
@@ -648,7 +648,7 @@
                   <!-- Une agence supprimée n'a plus rien à activer, désactiver ou supprimer. -->
                   @if (agency.status !== 'deleted') {
                     @if (agency.status === 'active') {
-                      <button type="button" class="mda-btn mda-btn--ghost" [disabled]="agencyMutationEnCours.has(agency.id)" (click)="deactivateAgency(agency.id)">
+                      <button type="button" class="mda-btn mda-btn--ghost" [disabled]="agencyMutationEnCours.has(agency.id)" (click)="deactivateAgency(agency.id, agency.name)">
                         <i class="material-icons" aria-hidden="true">pause_circle_outline</i>Désactiver
                       </button>
                     } @else {
